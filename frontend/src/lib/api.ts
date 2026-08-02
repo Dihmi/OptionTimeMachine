@@ -1,7 +1,13 @@
 import type { DecisionRequest, RevealResponse, Scenario, TickerInfo } from "./types";
 
+// In local dev, Vite's server.proxy forwards /api to localhost:8010 (see
+// vite.config.ts), so a relative path works. In production the frontend and
+// backend are separate deployments with different domains, so this must be
+// set at build time to the backend's full URL.
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
   });
