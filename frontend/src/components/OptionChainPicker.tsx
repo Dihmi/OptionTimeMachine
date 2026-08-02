@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import type { Scenario, Strategy } from "@/lib/types";
 import {
   STRATEGY_BLURB,
@@ -24,7 +25,7 @@ export function OptionChainPicker({
   disabled,
 }: {
   scenario: Scenario;
-  onConfirm: (d: { strategy: Strategy; strike: number; expiryDate: string; premium: number }) => void;
+  onConfirm: (d: { strategy: Strategy; strike: number; expiryDate: string; premium: number; contracts: number }) => void;
   onSkip?: () => void;
   onPreviewChange?: (preview: { strike: number | null; expiryDate: string | null }) => void;
   disabled?: boolean;
@@ -32,6 +33,11 @@ export function OptionChainPicker({
   const [strategy, setStrategy] = useState<Strategy>("long_call");
   const [expiryIdx, setExpiryIdx] = useState(0);
   const [strike, setStrike] = useState<number | null>(null);
+  const [contracts, setContracts] = useState(1);
+
+  function adjustContracts(delta: number) {
+    setContracts((c) => Math.min(500, Math.max(1, c + delta)));
+  }
 
   const chain = scenario.chains[expiryIdx];
 
@@ -59,7 +65,9 @@ export function OptionChainPicker({
     : null;
   const sigma = selectedQuote ? (optionType === "call" ? selectedQuote.call_iv : selectedQuote.put_iv) : null;
   const econ =
-    strike !== null && premium !== null ? computeTradeEconomics(strategy, strike, premium, scenario.spot) : null;
+    strike !== null && premium !== null
+      ? computeTradeEconomics(strategy, strike, premium, scenario.spot, contracts)
+      : null;
   // For long options, "capital required" and "premium paid" are the same
   // number — only show it once, and the premium-as-%-of-trade-value figure
   // is only meaningful for the credit strategies (for long options it'd
@@ -213,9 +221,46 @@ export function OptionChainPicker({
 
       {strike !== null && econ && (
         <div className="rounded-xl glass p-4 animate-rise">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">Trade summary</p>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Trade summary</p>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-faint">Contracts</span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => adjustContracts(-1)}
+                  disabled={contracts <= 1}
+                  aria-label="Decrease contracts"
+                  className="flex items-center justify-center h-6 w-6 rounded-md border border-line bg-elevated/60 text-subtle hover:bg-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Minus size={12} />
+                </button>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={500}
+                  value={contracts}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    setContracts(Number.isFinite(n) ? Math.min(500, Math.max(1, n)) : 1);
+                  }}
+                  className="w-12 text-center font-mono text-sm bg-elevated/60 border border-line rounded-md py-0.5 text-text [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => adjustContracts(1)}
+                  disabled={contracts >= 500}
+                  aria-label="Increase contracts"
+                  className="flex items-center justify-center h-6 w-6 rounded-md border border-line bg-elevated/60 text-subtle hover:bg-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Plus size={12} />
+                </button>
+              </div>
+            </div>
+          </div>
           <p className="text-[13px] leading-relaxed text-subtle mb-3">
-            {explainTrade(strategy, scenario.ticker, strike, econ)}
+            {explainTrade(strategy, scenario.ticker, strike, econ, contracts)}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <EconStat
@@ -273,7 +318,11 @@ export function OptionChainPicker({
         <button
           type="button"
           disabled={disabled || strike === null || premium === null}
-          onClick={() => strike !== null && premium !== null && onConfirm({ strategy, strike, expiryDate: chain.expiry_date, premium })}
+          onClick={() =>
+            strike !== null &&
+            premium !== null &&
+            onConfirm({ strategy, strike, expiryDate: chain.expiry_date, premium, contracts })
+          }
           className={cn(
             "flex-1 rounded-xl py-3 text-sm font-bold tracking-wide transition-all",
             strike !== null && !disabled

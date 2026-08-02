@@ -14,6 +14,9 @@ export function ResultsCard({ result, onPlayAgain }: { result: RevealResponse; o
       <div className="flex items-center gap-1.5 mb-2.5">
         <StrategyIcon size={13} className="text-violet" />
         <p className="text-xs font-semibold uppercase tracking-wide text-violet">{STRATEGY_LABEL[result.strategy]}</p>
+        {result.contracts > 1 && (
+          <span className="text-[11px] font-mono text-muted">· {result.contracts} contracts</span>
+        )}
       </div>
 
       <div className="flex items-center gap-2 mb-1">

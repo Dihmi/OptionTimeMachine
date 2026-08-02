@@ -38,6 +38,10 @@ def settle_decision(req: DecisionRequest) -> RevealResponse:
     intrinsic = max(0.0, expiry_price - K) if option_type == "call" else max(0.0, K - expiry_price)
     in_the_money = intrinsic > 0
 
+    # Total shares controlled across all contracts — every dollar figure
+    # below (premium, capital at risk, P&L) scales linearly with this.
+    shares = CONTRACT_SIZE * req.contracts
+
     # Every strategy's P&L splits cleanly into two pieces: what the premium
     # itself contributed (paid for long options, collected for short ones),
     # and what the underlying position contributed (intrinsic value for a
@@ -46,32 +50,32 @@ def settle_decision(req: DecisionRequest) -> RevealResponse:
     # strategy_pnl — that's the breakdown the results screen shows.
     if req.strategy == "long_call":
         premium = ask  # buyer pays the ask
-        capital_at_risk = premium * CONTRACT_SIZE
-        premium_component = -premium * CONTRACT_SIZE
-        position_component = intrinsic * CONTRACT_SIZE
+        capital_at_risk = premium * shares
+        premium_component = -premium * shares
+        position_component = intrinsic * shares
         explanation = _long_explanation(entry_price, expiry_price, K, premium, intrinsic)
     elif req.strategy == "long_put":
         premium = ask
-        capital_at_risk = premium * CONTRACT_SIZE
-        premium_component = -premium * CONTRACT_SIZE
-        position_component = intrinsic * CONTRACT_SIZE
+        capital_at_risk = premium * shares
+        premium_component = -premium * shares
+        position_component = intrinsic * shares
         explanation = _long_explanation(entry_price, expiry_price, K, premium, intrinsic)
     elif req.strategy == "covered_call":
         premium = bid  # seller receives the bid
-        capital_at_risk = entry_price * CONTRACT_SIZE
+        capital_at_risk = entry_price * shares
         capped_value = min(expiry_price, K)
-        premium_component = premium * CONTRACT_SIZE
-        position_component = (capped_value - entry_price) * CONTRACT_SIZE
+        premium_component = premium * shares
+        position_component = (capped_value - entry_price) * shares
         explanation = _covered_call_explanation(entry_price, expiry_price, K, premium)
     else:  # cash_secured_put
         premium = bid
-        capital_at_risk = K * CONTRACT_SIZE
-        premium_component = premium * CONTRACT_SIZE
-        position_component = -max(0.0, K - expiry_price) * CONTRACT_SIZE
+        capital_at_risk = K * shares
+        premium_component = premium * shares
+        position_component = -max(0.0, K - expiry_price) * shares
         explanation = _csp_explanation(entry_price, expiry_price, K, premium)
 
     pnl = premium_component + position_component
-    buy_hold_pnl = (expiry_price - entry_price) * CONTRACT_SIZE
+    buy_hold_pnl = (expiry_price - entry_price) * shares
     pnl_pct = (pnl / capital_at_risk) if capital_at_risk > 0 else 0.0
 
     path = [RevealPoint(date=d.date().isoformat(), close=round(float(rw.close), 2)) for d, rw in path_df.iterrows()]
@@ -79,6 +83,7 @@ def settle_decision(req: DecisionRequest) -> RevealResponse:
     return RevealResponse(
         path=path,
         strategy=req.strategy,
+        contracts=req.contracts,
         entry_price=round(entry_price, 2),
         expiry_price=round(expiry_price, 2),
         premium_per_share=round(premium, 2),

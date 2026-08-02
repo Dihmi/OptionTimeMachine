@@ -45,6 +45,7 @@ export interface DecisionRequest {
   strategy: Strategy;
   strike: number;
   expiry_date: string;
+  contracts: number;
 }
 
 export interface RevealPoint {
@@ -55,6 +56,7 @@ export interface RevealPoint {
 export interface RevealResponse {
   path: RevealPoint[];
   strategy: Strategy;
+  contracts: number;
   entry_price: number;
   expiry_price: number;
   premium_per_share: number;

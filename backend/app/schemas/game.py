@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Strategy = Literal["long_call", "long_put", "covered_call", "cash_secured_put"]
 
@@ -52,6 +52,7 @@ class DecisionRequest(BaseModel):
     strategy: Strategy
     strike: float
     expiry_date: str
+    contracts: int = Field(default=1, ge=1, le=500)
 
 
 class RevealPoint(BaseModel):
@@ -62,6 +63,7 @@ class RevealPoint(BaseModel):
 class RevealResponse(BaseModel):
     path: list[RevealPoint]
     strategy: Strategy
+    contracts: int
     entry_price: float
     expiry_price: float
     premium_per_share: float

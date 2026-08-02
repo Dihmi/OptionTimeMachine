@@ -61,7 +61,13 @@ export function Play() {
     loadScenario();
   }
 
-  async function handleConfirm(d: { strategy: Strategy; strike: number; expiryDate: string; premium: number }) {
+  async function handleConfirm(d: {
+    strategy: Strategy;
+    strike: number;
+    expiryDate: string;
+    premium: number;
+    contracts: number;
+  }) {
     if (!scenario) return;
     try {
       const res = await api.reveal({
@@ -70,6 +76,7 @@ export function Play() {
         strategy: d.strategy,
         strike: d.strike,
         expiry_date: d.expiryDate,
+        contracts: d.contracts,
       });
       setResult(res);
       setPhase("revealing");
