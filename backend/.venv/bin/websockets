@@ -1,4 +1,4 @@
-#!/Users/dimitri/option-trading-game/backend/.venv/bin/python3
+#!/Users/dimitri/option-trading-game/OptionTimeMachine/backend/.venv/bin/python3
 import sys
 from websockets.cli import main
 if __name__ == '__main__':

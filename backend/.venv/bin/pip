@@ -1,4 +1,4 @@
-#!/Users/dimitri/option-trading-game/backend/.venv/bin/python3
+#!/Users/dimitri/option-trading-game/OptionTimeMachine/backend/.venv/bin/python3
 # -*- coding: utf-8 -*-
 import re
 import sys
