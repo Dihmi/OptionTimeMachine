@@ -95,7 +95,10 @@ export function Play() {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      <div className="pointer-events-none fixed inset-0 -z-10">
+      {/* absolute (not fixed) so it scrolls with the page instead of being
+          recomposited on every scroll frame — fixed + heavy blur caused a
+          visible seam/tearing artifact on mobile browsers during scroll. */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-violet/25 blur-3xl animate-float" />
         <div
           className="absolute top-1/3 -right-32 h-96 w-96 rounded-full bg-cyan/20 blur-3xl animate-float"
