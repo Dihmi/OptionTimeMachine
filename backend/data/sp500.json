@@ -1,0 +1,2948 @@
+[
+  {
+    "symbol": "A",
+    "display_symbol": "A",
+    "name": "Agilent Technologies",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "AAPL",
+    "display_symbol": "AAPL",
+    "name": "Apple Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ABBV",
+    "display_symbol": "ABBV",
+    "name": "AbbVie",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "ABNB",
+    "display_symbol": "ABNB",
+    "name": "Airbnb",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "ABT",
+    "display_symbol": "ABT",
+    "name": "Abbott Laboratories",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "ACGL",
+    "display_symbol": "ACGL",
+    "name": "Arch Capital Group",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "ACN",
+    "display_symbol": "ACN",
+    "name": "Accenture",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ADBE",
+    "display_symbol": "ADBE",
+    "name": "Adobe Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ADI",
+    "display_symbol": "ADI",
+    "name": "Analog Devices",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ADM",
+    "display_symbol": "ADM",
+    "name": "Archer Daniels Midland",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "ADP",
+    "display_symbol": "ADP",
+    "name": "Automatic Data Processing",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "ADSK",
+    "display_symbol": "ADSK",
+    "name": "Autodesk",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "AEE",
+    "display_symbol": "AEE",
+    "name": "Ameren",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "AEP",
+    "display_symbol": "AEP",
+    "name": "American Electric Power",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "AES",
+    "display_symbol": "AES",
+    "name": "AES Corporation",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "AFL",
+    "display_symbol": "AFL",
+    "name": "Aflac",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AIG",
+    "display_symbol": "AIG",
+    "name": "American International Group",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AIZ",
+    "display_symbol": "AIZ",
+    "name": "Assurant",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AJG",
+    "display_symbol": "AJG",
+    "name": "Arthur J. Gallagher & Co.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AKAM",
+    "display_symbol": "AKAM",
+    "name": "Akamai Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ALB",
+    "display_symbol": "ALB",
+    "name": "Albemarle Corporation",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "ALGN",
+    "display_symbol": "ALGN",
+    "name": "Align Technology",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "ALL",
+    "display_symbol": "ALL",
+    "name": "Allstate",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "ALLE",
+    "display_symbol": "ALLE",
+    "name": "Allegion",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "AMAT",
+    "display_symbol": "AMAT",
+    "name": "Applied Materials",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "AMCR",
+    "display_symbol": "AMCR",
+    "name": "Amcor",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "AMD",
+    "display_symbol": "AMD",
+    "name": "Advanced Micro Devices",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "AME",
+    "display_symbol": "AME",
+    "name": "Ametek",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "AMGN",
+    "display_symbol": "AMGN",
+    "name": "Amgen",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "AMP",
+    "display_symbol": "AMP",
+    "name": "Ameriprise Financial",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AMT",
+    "display_symbol": "AMT",
+    "name": "American Tower",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "AMZN",
+    "display_symbol": "AMZN",
+    "name": "Amazon",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "ANET",
+    "display_symbol": "ANET",
+    "name": "Arista Networks",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "AON",
+    "display_symbol": "AON",
+    "name": "Aon plc",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AOS",
+    "display_symbol": "AOS",
+    "name": "A. O. Smith",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "APA",
+    "display_symbol": "APA",
+    "name": "APA Corporation",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "APD",
+    "display_symbol": "APD",
+    "name": "Air Products",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "APH",
+    "display_symbol": "APH",
+    "name": "Amphenol",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "APO",
+    "display_symbol": "APO",
+    "name": "Apollo Global Management",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "APP",
+    "display_symbol": "APP",
+    "name": "AppLovin",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "APTV",
+    "display_symbol": "APTV",
+    "name": "Aptiv",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "ARE",
+    "display_symbol": "ARE",
+    "name": "Alexandria Real Estate Equities",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "ARES",
+    "display_symbol": "ARES",
+    "name": "Ares Management",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "ATO",
+    "display_symbol": "ATO",
+    "name": "Atmos Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "AVB",
+    "display_symbol": "AVB",
+    "name": "AvalonBay Communities",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "AVGO",
+    "display_symbol": "AVGO",
+    "name": "Broadcom",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "AVY",
+    "display_symbol": "AVY",
+    "name": "Avery Dennison",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "AWK",
+    "display_symbol": "AWK",
+    "name": "American Water Works",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "AXON",
+    "display_symbol": "AXON",
+    "name": "Axon Enterprise",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "AXP",
+    "display_symbol": "AXP",
+    "name": "American Express",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "AZO",
+    "display_symbol": "AZO",
+    "name": "AutoZone",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "BA",
+    "display_symbol": "BA",
+    "name": "Boeing",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "BAC",
+    "display_symbol": "BAC",
+    "name": "Bank of America",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BALL",
+    "display_symbol": "BALL",
+    "name": "Ball Corporation",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "BAX",
+    "display_symbol": "BAX",
+    "name": "Baxter International",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "BBY",
+    "display_symbol": "BBY",
+    "name": "Best Buy",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "BDX",
+    "display_symbol": "BDX",
+    "name": "Becton Dickinson",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "BEN",
+    "display_symbol": "BEN",
+    "name": "Franklin Resources",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BF-B",
+    "display_symbol": "BF.B",
+    "name": "Brown\u2013Forman",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "BG",
+    "display_symbol": "BG",
+    "name": "Bunge Global",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "BIIB",
+    "display_symbol": "BIIB",
+    "name": "Biogen",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "BKNG",
+    "display_symbol": "BKNG",
+    "name": "Booking Holdings",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "BKR",
+    "display_symbol": "BKR",
+    "name": "Baker Hughes",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "BLDR",
+    "display_symbol": "BLDR",
+    "name": "Builders FirstSource",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "BLK",
+    "display_symbol": "BLK",
+    "name": "BlackRock",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BMY",
+    "display_symbol": "BMY",
+    "name": "Bristol Myers Squibb",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "BNY",
+    "display_symbol": "BNY",
+    "name": "BNY Mellon",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BR",
+    "display_symbol": "BR",
+    "name": "Broadridge Financial Solutions",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "BRK-B",
+    "display_symbol": "BRK.B",
+    "name": "Berkshire Hathaway",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BRO",
+    "display_symbol": "BRO",
+    "name": "Brown & Brown",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BSX",
+    "display_symbol": "BSX",
+    "name": "Boston Scientific",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "BX",
+    "display_symbol": "BX",
+    "name": "Blackstone Inc.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "BXP",
+    "display_symbol": "BXP",
+    "name": "BXP, Inc.",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "C",
+    "display_symbol": "C",
+    "name": "Citigroup",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CAH",
+    "display_symbol": "CAH",
+    "name": "Cardinal Health",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "CARR",
+    "display_symbol": "CARR",
+    "name": "Carrier Global",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CASY",
+    "display_symbol": "CASY",
+    "name": "Casey's",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "CAT",
+    "display_symbol": "CAT",
+    "name": "Caterpillar Inc.",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CB",
+    "display_symbol": "CB",
+    "name": "Chubb Limited",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CBOE",
+    "display_symbol": "CBOE",
+    "name": "Cboe Global Markets",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CBRE",
+    "display_symbol": "CBRE",
+    "name": "CBRE Group",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "CCI",
+    "display_symbol": "CCI",
+    "name": "Crown Castle",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "CCL",
+    "display_symbol": "CCL",
+    "name": "Carnival Corporation",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "CDNS",
+    "display_symbol": "CDNS",
+    "name": "Cadence Design Systems",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CDW",
+    "display_symbol": "CDW",
+    "name": "CDW Corporation",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CEG",
+    "display_symbol": "CEG",
+    "name": "Constellation Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "CF",
+    "display_symbol": "CF",
+    "name": "CF Industries",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "CFG",
+    "display_symbol": "CFG",
+    "name": "Citizens Financial Group",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CHD",
+    "display_symbol": "CHD",
+    "name": "Church & Dwight",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "CHRW",
+    "display_symbol": "CHRW",
+    "name": "C.H. Robinson",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CHTR",
+    "display_symbol": "CHTR",
+    "name": "Charter Communications",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "CI",
+    "display_symbol": "CI",
+    "name": "Cigna",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "CIEN",
+    "display_symbol": "CIEN",
+    "name": "Ciena",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CINF",
+    "display_symbol": "CINF",
+    "name": "Cincinnati Financial",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CL",
+    "display_symbol": "CL",
+    "name": "Colgate-Palmolive",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "CLX",
+    "display_symbol": "CLX",
+    "name": "Clorox",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "CMCSA",
+    "display_symbol": "CMCSA",
+    "name": "Comcast",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "CME",
+    "display_symbol": "CME",
+    "name": "CME Group",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CMG",
+    "display_symbol": "CMG",
+    "name": "Chipotle Mexican Grill",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "CMI",
+    "display_symbol": "CMI",
+    "name": "Cummins",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CMS",
+    "display_symbol": "CMS",
+    "name": "CMS Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "CNC",
+    "display_symbol": "CNC",
+    "name": "Centene Corporation",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "CNP",
+    "display_symbol": "CNP",
+    "name": "CenterPoint Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "COF",
+    "display_symbol": "COF",
+    "name": "Capital One",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "COHR",
+    "display_symbol": "COHR",
+    "name": "Coherent Corp.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "COIN",
+    "display_symbol": "COIN",
+    "name": "Coinbase",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "COO",
+    "display_symbol": "COO",
+    "name": "Cooper Companies (The)",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "COP",
+    "display_symbol": "COP",
+    "name": "ConocoPhillips",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "COR",
+    "display_symbol": "COR",
+    "name": "Cencora",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "COST",
+    "display_symbol": "COST",
+    "name": "Costco",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "CPAY",
+    "display_symbol": "CPAY",
+    "name": "Corpay",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "CPRT",
+    "display_symbol": "CPRT",
+    "name": "Copart",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CPT",
+    "display_symbol": "CPT",
+    "name": "Camden Property Trust",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "CRH",
+    "display_symbol": "CRH",
+    "name": "CRH plc",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "CRL",
+    "display_symbol": "CRL",
+    "name": "Charles River Laboratories",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "CRM",
+    "display_symbol": "CRM",
+    "name": "Salesforce",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CRWD",
+    "display_symbol": "CRWD",
+    "name": "CrowdStrike",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CSCO",
+    "display_symbol": "CSCO",
+    "name": "Cisco",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CSGP",
+    "display_symbol": "CSGP",
+    "name": "CoStar Group",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "CSX",
+    "display_symbol": "CSX",
+    "name": "CSX Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CTAS",
+    "display_symbol": "CTAS",
+    "name": "Cintas",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "CTSH",
+    "display_symbol": "CTSH",
+    "name": "Cognizant",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "CTVA",
+    "display_symbol": "CTVA",
+    "name": "Corteva",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "CVNA",
+    "display_symbol": "CVNA",
+    "name": "Carvana",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "CVS",
+    "display_symbol": "CVS",
+    "name": "CVS Health",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "CVX",
+    "display_symbol": "CVX",
+    "name": "Chevron Corporation",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "D",
+    "display_symbol": "D",
+    "name": "Dominion Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "DAL",
+    "display_symbol": "DAL",
+    "name": "Delta Air Lines",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "DASH",
+    "display_symbol": "DASH",
+    "name": "DoorDash",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "DD",
+    "display_symbol": "DD",
+    "name": "DuPont",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "DDOG",
+    "display_symbol": "DDOG",
+    "name": "Datadog",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "DE",
+    "display_symbol": "DE",
+    "name": "Deere & Company",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "DECK",
+    "display_symbol": "DECK",
+    "name": "Deckers Brands",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "DELL",
+    "display_symbol": "DELL",
+    "name": "Dell Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "DG",
+    "display_symbol": "DG",
+    "name": "Dollar General",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "DGX",
+    "display_symbol": "DGX",
+    "name": "Quest Diagnostics",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "DHI",
+    "display_symbol": "DHI",
+    "name": "D. R. Horton",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "DHR",
+    "display_symbol": "DHR",
+    "name": "Danaher Corporation",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "DIS",
+    "display_symbol": "DIS",
+    "name": "Walt Disney Company (The)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "DLR",
+    "display_symbol": "DLR",
+    "name": "Digital Realty",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "DLTR",
+    "display_symbol": "DLTR",
+    "name": "Dollar Tree",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "DOC",
+    "display_symbol": "DOC",
+    "name": "Healthpeak Properties",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "DOV",
+    "display_symbol": "DOV",
+    "name": "Dover Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "DOW",
+    "display_symbol": "DOW",
+    "name": "Dow Inc.",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "DPZ",
+    "display_symbol": "DPZ",
+    "name": "Domino's",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "DRI",
+    "display_symbol": "DRI",
+    "name": "Darden Restaurants",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "DTE",
+    "display_symbol": "DTE",
+    "name": "DTE Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "DUK",
+    "display_symbol": "DUK",
+    "name": "Duke Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "DVA",
+    "display_symbol": "DVA",
+    "name": "DaVita",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "DVN",
+    "display_symbol": "DVN",
+    "name": "Devon Energy",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "DXCM",
+    "display_symbol": "DXCM",
+    "name": "Dexcom",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "EA",
+    "display_symbol": "EA",
+    "name": "Electronic Arts",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "EBAY",
+    "display_symbol": "EBAY",
+    "name": "eBay Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "ECHO",
+    "display_symbol": "ECHO",
+    "name": "EchoStar",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "ECL",
+    "display_symbol": "ECL",
+    "name": "Ecolab",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "ED",
+    "display_symbol": "ED",
+    "name": "Consolidated Edison",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "EFX",
+    "display_symbol": "EFX",
+    "name": "Equifax",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "EG",
+    "display_symbol": "EG",
+    "name": "Everest Group",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "EIX",
+    "display_symbol": "EIX",
+    "name": "Edison International",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "EL",
+    "display_symbol": "EL",
+    "name": "Est\u00e9e Lauder Companies (The)",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "ELV",
+    "display_symbol": "ELV",
+    "name": "Elevance Health",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "EME",
+    "display_symbol": "EME",
+    "name": "Emcor",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "EMR",
+    "display_symbol": "EMR",
+    "name": "Emerson Electric",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "EOG",
+    "display_symbol": "EOG",
+    "name": "EOG Resources",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "EQIX",
+    "display_symbol": "EQIX",
+    "name": "Equinix",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "EQR",
+    "display_symbol": "EQR",
+    "name": "Equity Residential",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "EQT",
+    "display_symbol": "EQT",
+    "name": "EQT Corporation",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "ERIE",
+    "display_symbol": "ERIE",
+    "name": "Erie Indemnity",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "ES",
+    "display_symbol": "ES",
+    "name": "Eversource Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "ESS",
+    "display_symbol": "ESS",
+    "name": "Essex Property Trust",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "ETN",
+    "display_symbol": "ETN",
+    "name": "Eaton Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "ETR",
+    "display_symbol": "ETR",
+    "name": "Entergy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "EVRG",
+    "display_symbol": "EVRG",
+    "name": "Evergy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "EW",
+    "display_symbol": "EW",
+    "name": "Edwards Lifesciences",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "EXC",
+    "display_symbol": "EXC",
+    "name": "Exelon",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "EXE",
+    "display_symbol": "EXE",
+    "name": "Expand Energy",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "EXPD",
+    "display_symbol": "EXPD",
+    "name": "Expeditors International",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "EXPE",
+    "display_symbol": "EXPE",
+    "name": "Expedia Group",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "EXR",
+    "display_symbol": "EXR",
+    "name": "Extra Space Storage",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "F",
+    "display_symbol": "F",
+    "name": "Ford Motor Company",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "FANG",
+    "display_symbol": "FANG",
+    "name": "Diamondback Energy",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "FAST",
+    "display_symbol": "FAST",
+    "name": "Fastenal",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "FCX",
+    "display_symbol": "FCX",
+    "name": "Freeport-McMoRan",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "FDS",
+    "display_symbol": "FDS",
+    "name": "FactSet",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "FDX",
+    "display_symbol": "FDX",
+    "name": "FedEx",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "FE",
+    "display_symbol": "FE",
+    "name": "FirstEnergy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "FFIV",
+    "display_symbol": "FFIV",
+    "name": "F5 Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "FICO",
+    "display_symbol": "FICO",
+    "name": "Fair Isaac",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "FIS",
+    "display_symbol": "FIS",
+    "name": "Fidelity National Information Services",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "FISV",
+    "display_symbol": "FISV",
+    "name": "Fiserv",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "FITB",
+    "display_symbol": "FITB",
+    "name": "Fifth Third Bancorp",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "FIX",
+    "display_symbol": "FIX",
+    "name": "Comfort Systems USA",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "FLEX",
+    "display_symbol": "FLEX",
+    "name": "Flex Ltd.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "FOX",
+    "display_symbol": "FOX",
+    "name": "Fox Corporation (Class B)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "FOXA",
+    "display_symbol": "FOXA",
+    "name": "Fox Corporation (Class A)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "FRT",
+    "display_symbol": "FRT",
+    "name": "Federal Realty Investment Trust",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "FSLR",
+    "display_symbol": "FSLR",
+    "name": "First Solar",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "FTNT",
+    "display_symbol": "FTNT",
+    "name": "Fortinet",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "FTV",
+    "display_symbol": "FTV",
+    "name": "Fortive",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "GD",
+    "display_symbol": "GD",
+    "name": "General Dynamics",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "GDDY",
+    "display_symbol": "GDDY",
+    "name": "GoDaddy",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "GE",
+    "display_symbol": "GE",
+    "name": "GE Aerospace",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "GEHC",
+    "display_symbol": "GEHC",
+    "name": "GE HealthCare",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "GEN",
+    "display_symbol": "GEN",
+    "name": "Gen Digital",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "GEV",
+    "display_symbol": "GEV",
+    "name": "GE Vernova",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "GILD",
+    "display_symbol": "GILD",
+    "name": "Gilead Sciences",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "GIS",
+    "display_symbol": "GIS",
+    "name": "General Mills",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "GL",
+    "display_symbol": "GL",
+    "name": "Globe Life",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "GLW",
+    "display_symbol": "GLW",
+    "name": "Corning Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "GM",
+    "display_symbol": "GM",
+    "name": "General Motors",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "GNRC",
+    "display_symbol": "GNRC",
+    "name": "Generac",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "GOOG",
+    "display_symbol": "GOOG",
+    "name": "Alphabet Inc. (Class C)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "GOOGL",
+    "display_symbol": "GOOGL",
+    "name": "Alphabet Inc. (Class A)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "GPC",
+    "display_symbol": "GPC",
+    "name": "Genuine Parts Company",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "GPN",
+    "display_symbol": "GPN",
+    "name": "Global Payments",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "GRMN",
+    "display_symbol": "GRMN",
+    "name": "Garmin",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "GS",
+    "display_symbol": "GS",
+    "name": "Goldman Sachs",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "GWW",
+    "display_symbol": "GWW",
+    "name": "W. W. Grainger",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "HAL",
+    "display_symbol": "HAL",
+    "name": "Halliburton",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "HAS",
+    "display_symbol": "HAS",
+    "name": "Hasbro",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "HBAN",
+    "display_symbol": "HBAN",
+    "name": "Huntington Bancshares",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "HCA",
+    "display_symbol": "HCA",
+    "name": "HCA Healthcare",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "HD",
+    "display_symbol": "HD",
+    "name": "Home Depot (The)",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "HIG",
+    "display_symbol": "HIG",
+    "name": "Hartford (The)",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "HII",
+    "display_symbol": "HII",
+    "name": "Huntington Ingalls Industries",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "HLT",
+    "display_symbol": "HLT",
+    "name": "Hilton Worldwide",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "HON",
+    "display_symbol": "HON",
+    "name": "Honeywell",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "HOOD",
+    "display_symbol": "HOOD",
+    "name": "Robinhood Markets",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "HPE",
+    "display_symbol": "HPE",
+    "name": "Hewlett Packard Enterprise",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "HPQ",
+    "display_symbol": "HPQ",
+    "name": "HP Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "HRL",
+    "display_symbol": "HRL",
+    "name": "Hormel Foods",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "HSIC",
+    "display_symbol": "HSIC",
+    "name": "Henry Schein",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "HST",
+    "display_symbol": "HST",
+    "name": "Host Hotels & Resorts",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "HSY",
+    "display_symbol": "HSY",
+    "name": "Hershey Company (The)",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "HUBB",
+    "display_symbol": "HUBB",
+    "name": "Hubbell Incorporated",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "HUM",
+    "display_symbol": "HUM",
+    "name": "Humana",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "HWM",
+    "display_symbol": "HWM",
+    "name": "Howmet Aerospace",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "IBKR",
+    "display_symbol": "IBKR",
+    "name": "Interactive Brokers",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "IBM",
+    "display_symbol": "IBM",
+    "name": "IBM",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ICE",
+    "display_symbol": "ICE",
+    "name": "Intercontinental Exchange",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "IDXX",
+    "display_symbol": "IDXX",
+    "name": "Idexx Laboratories",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "IEX",
+    "display_symbol": "IEX",
+    "name": "IDEX Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "IFF",
+    "display_symbol": "IFF",
+    "name": "International Flavors & Fragrances",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "INCY",
+    "display_symbol": "INCY",
+    "name": "Incyte",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "INTC",
+    "display_symbol": "INTC",
+    "name": "Intel",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "INTU",
+    "display_symbol": "INTU",
+    "name": "Intuit",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "INVH",
+    "display_symbol": "INVH",
+    "name": "Invitation Homes",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "IP",
+    "display_symbol": "IP",
+    "name": "International Paper",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "IQV",
+    "display_symbol": "IQV",
+    "name": "IQVIA",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "IR",
+    "display_symbol": "IR",
+    "name": "Ingersoll Rand",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "IRM",
+    "display_symbol": "IRM",
+    "name": "Iron Mountain",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "ISRG",
+    "display_symbol": "ISRG",
+    "name": "Intuitive Surgical",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "IT",
+    "display_symbol": "IT",
+    "name": "Gartner",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ITW",
+    "display_symbol": "ITW",
+    "name": "Illinois Tool Works",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "IVZ",
+    "display_symbol": "IVZ",
+    "name": "Invesco",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "J",
+    "display_symbol": "J",
+    "name": "Jacobs Solutions",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "JBHT",
+    "display_symbol": "JBHT",
+    "name": "J.B. Hunt",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "JBL",
+    "display_symbol": "JBL",
+    "name": "Jabil",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "JCI",
+    "display_symbol": "JCI",
+    "name": "Johnson Controls",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "JKHY",
+    "display_symbol": "JKHY",
+    "name": "Jack Henry & Associates",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "JNJ",
+    "display_symbol": "JNJ",
+    "name": "Johnson & Johnson",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "JPM",
+    "display_symbol": "JPM",
+    "name": "JPMorgan Chase",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "KDP",
+    "display_symbol": "KDP",
+    "name": "Keurig Dr Pepper",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "KEY",
+    "display_symbol": "KEY",
+    "name": "KeyCorp",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "KEYS",
+    "display_symbol": "KEYS",
+    "name": "Keysight Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "KHC",
+    "display_symbol": "KHC",
+    "name": "Kraft Heinz",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "KIM",
+    "display_symbol": "KIM",
+    "name": "Kimco Realty",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "KKR",
+    "display_symbol": "KKR",
+    "name": "KKR & Co.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "KLAC",
+    "display_symbol": "KLAC",
+    "name": "KLA Corporation",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "KMB",
+    "display_symbol": "KMB",
+    "name": "Kimberly-Clark",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "KMI",
+    "display_symbol": "KMI",
+    "name": "Kinder Morgan",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "KO",
+    "display_symbol": "KO",
+    "name": "Coca-Cola Company (The)",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "KR",
+    "display_symbol": "KR",
+    "name": "Kroger",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "KVUE",
+    "display_symbol": "KVUE",
+    "name": "Kenvue",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "L",
+    "display_symbol": "L",
+    "name": "Loews Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "LDOS",
+    "display_symbol": "LDOS",
+    "name": "Leidos",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "LEN",
+    "display_symbol": "LEN",
+    "name": "Lennar",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "LH",
+    "display_symbol": "LH",
+    "name": "Labcorp",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "LHX",
+    "display_symbol": "LHX",
+    "name": "L3Harris",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "LII",
+    "display_symbol": "LII",
+    "name": "Lennox International",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "LIN",
+    "display_symbol": "LIN",
+    "name": "Linde plc",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "LITE",
+    "display_symbol": "LITE",
+    "name": "Lumentum",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "LLY",
+    "display_symbol": "LLY",
+    "name": "Lilly (Eli)",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "LMT",
+    "display_symbol": "LMT",
+    "name": "Lockheed Martin",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "LNT",
+    "display_symbol": "LNT",
+    "name": "Alliant Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "LOW",
+    "display_symbol": "LOW",
+    "name": "Lowe's",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "LRCX",
+    "display_symbol": "LRCX",
+    "name": "Lam Research",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "LULU",
+    "display_symbol": "LULU",
+    "name": "Lululemon Athletica",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "LUV",
+    "display_symbol": "LUV",
+    "name": "Southwest Airlines",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "LVS",
+    "display_symbol": "LVS",
+    "name": "Las Vegas Sands",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "LYB",
+    "display_symbol": "LYB",
+    "name": "LyondellBasell",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "LYV",
+    "display_symbol": "LYV",
+    "name": "Live Nation Entertainment",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "MA",
+    "display_symbol": "MA",
+    "name": "Mastercard",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "MAA",
+    "display_symbol": "MAA",
+    "name": "Mid-America Apartment Communities",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "MAR",
+    "display_symbol": "MAR",
+    "name": "Marriott International",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "MAS",
+    "display_symbol": "MAS",
+    "name": "Masco",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "MCD",
+    "display_symbol": "MCD",
+    "name": "McDonald's",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "MCHP",
+    "display_symbol": "MCHP",
+    "name": "Microchip Technology",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "MCK",
+    "display_symbol": "MCK",
+    "name": "McKesson Corporation",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "MCO",
+    "display_symbol": "MCO",
+    "name": "Moody's Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "MDLZ",
+    "display_symbol": "MDLZ",
+    "name": "Mondelez International",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "MDT",
+    "display_symbol": "MDT",
+    "name": "Medtronic",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "MET",
+    "display_symbol": "MET",
+    "name": "MetLife",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "META",
+    "display_symbol": "META",
+    "name": "Meta Platforms",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "MGM",
+    "display_symbol": "MGM",
+    "name": "MGM Resorts",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "MKC",
+    "display_symbol": "MKC",
+    "name": "McCormick & Company",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "MLM",
+    "display_symbol": "MLM",
+    "name": "Martin Marietta Materials",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "MMC",
+    "display_symbol": "MMC",
+    "name": "Marsh McLennan",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "MMM",
+    "display_symbol": "MMM",
+    "name": "3M",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "MNST",
+    "display_symbol": "MNST",
+    "name": "Monster Beverage",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "MO",
+    "display_symbol": "MO",
+    "name": "Altria",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "MOS",
+    "display_symbol": "MOS",
+    "name": "Mosaic Company (The)",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "MPC",
+    "display_symbol": "MPC",
+    "name": "Marathon Petroleum",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "MPWR",
+    "display_symbol": "MPWR",
+    "name": "Monolithic Power Systems",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "MRK",
+    "display_symbol": "MRK",
+    "name": "Merck & Co.",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "MRNA",
+    "display_symbol": "MRNA",
+    "name": "Moderna",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "MRVL",
+    "display_symbol": "MRVL",
+    "name": "Marvell Technology",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "MS",
+    "display_symbol": "MS",
+    "name": "Morgan Stanley",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "MSCI",
+    "display_symbol": "MSCI",
+    "name": "MSCI Inc.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "MSFT",
+    "display_symbol": "MSFT",
+    "name": "Microsoft",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "MSI",
+    "display_symbol": "MSI",
+    "name": "Motorola Solutions",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "MTB",
+    "display_symbol": "MTB",
+    "name": "M&T Bank",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "MTD",
+    "display_symbol": "MTD",
+    "name": "Mettler Toledo",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "MU",
+    "display_symbol": "MU",
+    "name": "Micron Technology",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "NCLH",
+    "display_symbol": "NCLH",
+    "name": "Norwegian Cruise Line Holdings",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "NDAQ",
+    "display_symbol": "NDAQ",
+    "name": "Nasdaq Inc.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "NDSN",
+    "display_symbol": "NDSN",
+    "name": "Nordson Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "NEE",
+    "display_symbol": "NEE",
+    "name": "NextEra Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "NEM",
+    "display_symbol": "NEM",
+    "name": "Newmont",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "NFLX",
+    "display_symbol": "NFLX",
+    "name": "Netflix",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "NI",
+    "display_symbol": "NI",
+    "name": "NiSource",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "NKE",
+    "display_symbol": "NKE",
+    "name": "Nike Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "NOC",
+    "display_symbol": "NOC",
+    "name": "Northrop Grumman",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "NOW",
+    "display_symbol": "NOW",
+    "name": "ServiceNow",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "NRG",
+    "display_symbol": "NRG",
+    "name": "NRG Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "NSC",
+    "display_symbol": "NSC",
+    "name": "Norfolk Southern",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "NTAP",
+    "display_symbol": "NTAP",
+    "name": "NetApp",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "NTRS",
+    "display_symbol": "NTRS",
+    "name": "Northern Trust",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "NUE",
+    "display_symbol": "NUE",
+    "name": "Nucor",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "NVDA",
+    "display_symbol": "NVDA",
+    "name": "Nvidia",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "NVR",
+    "display_symbol": "NVR",
+    "name": "NVR Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "NWS",
+    "display_symbol": "NWS",
+    "name": "News Corp (Class B)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "NWSA",
+    "display_symbol": "NWSA",
+    "name": "News Corp (Class A)",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "NXPI",
+    "display_symbol": "NXPI",
+    "name": "NXP Semiconductors",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "O",
+    "display_symbol": "O",
+    "name": "Realty Income",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "ODFL",
+    "display_symbol": "ODFL",
+    "name": "Old Dominion",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "OKE",
+    "display_symbol": "OKE",
+    "name": "Oneok",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "OMC",
+    "display_symbol": "OMC",
+    "name": "Omnicom Group",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "ON",
+    "display_symbol": "ON",
+    "name": "ON Semiconductor",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ORCL",
+    "display_symbol": "ORCL",
+    "name": "Oracle Corporation",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ORLY",
+    "display_symbol": "ORLY",
+    "name": "O'Reilly Automotive",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "OTIS",
+    "display_symbol": "OTIS",
+    "name": "Otis Worldwide",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "OXY",
+    "display_symbol": "OXY",
+    "name": "Occidental Petroleum",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "PANW",
+    "display_symbol": "PANW",
+    "name": "Palo Alto Networks",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "PARA",
+    "display_symbol": "PARA",
+    "name": "Paramount Skydance Corporation",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "PAYX",
+    "display_symbol": "PAYX",
+    "name": "Paychex",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "PCAR",
+    "display_symbol": "PCAR",
+    "name": "Paccar",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "PCG",
+    "display_symbol": "PCG",
+    "name": "PG&E Corporation",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "PEG",
+    "display_symbol": "PEG",
+    "name": "Public Service Enterprise Group",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "PEP",
+    "display_symbol": "PEP",
+    "name": "PepsiCo",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "PFE",
+    "display_symbol": "PFE",
+    "name": "Pfizer",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "PFG",
+    "display_symbol": "PFG",
+    "name": "Principal Financial Group",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "PG",
+    "display_symbol": "PG",
+    "name": "Procter & Gamble",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "PGR",
+    "display_symbol": "PGR",
+    "name": "Progressive Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "PH",
+    "display_symbol": "PH",
+    "name": "Parker Hannifin",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "PHM",
+    "display_symbol": "PHM",
+    "name": "PulteGroup",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "PKG",
+    "display_symbol": "PKG",
+    "name": "Packaging Corporation of America",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "PLD",
+    "display_symbol": "PLD",
+    "name": "Prologis",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "PLTR",
+    "display_symbol": "PLTR",
+    "name": "Palantir Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "PM",
+    "display_symbol": "PM",
+    "name": "Philip Morris International",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "PNC",
+    "display_symbol": "PNC",
+    "name": "PNC Financial Services",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "PNR",
+    "display_symbol": "PNR",
+    "name": "Pentair",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "PNW",
+    "display_symbol": "PNW",
+    "name": "Pinnacle West Capital",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "PODD",
+    "display_symbol": "PODD",
+    "name": "Insulet Corporation",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "PPG",
+    "display_symbol": "PPG",
+    "name": "PPG Industries",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "PPL",
+    "display_symbol": "PPL",
+    "name": "PPL Corporation",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "PRU",
+    "display_symbol": "PRU",
+    "name": "Prudential Financial",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "PSA",
+    "display_symbol": "PSA",
+    "name": "Public Storage",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "PSX",
+    "display_symbol": "PSX",
+    "name": "Phillips 66",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "PTC",
+    "display_symbol": "PTC",
+    "name": "PTC Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "PWR",
+    "display_symbol": "PWR",
+    "name": "Quanta Services",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "PYPL",
+    "display_symbol": "PYPL",
+    "name": "PayPal",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "QCOM",
+    "display_symbol": "QCOM",
+    "name": "Qualcomm",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "RCL",
+    "display_symbol": "RCL",
+    "name": "Royal Caribbean Group",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "REG",
+    "display_symbol": "REG",
+    "name": "Regency Centers",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "REGN",
+    "display_symbol": "REGN",
+    "name": "Regeneron Pharmaceuticals",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "RF",
+    "display_symbol": "RF",
+    "name": "Regions Financial Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "RJF",
+    "display_symbol": "RJF",
+    "name": "Raymond James Financial",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "RL",
+    "display_symbol": "RL",
+    "name": "Ralph Lauren Corporation",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "RMD",
+    "display_symbol": "RMD",
+    "name": "ResMed",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "ROK",
+    "display_symbol": "ROK",
+    "name": "Rockwell Automation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "ROL",
+    "display_symbol": "ROL",
+    "name": "Rollins Inc.",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "ROP",
+    "display_symbol": "ROP",
+    "name": "Roper Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ROST",
+    "display_symbol": "ROST",
+    "name": "Ross Stores",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "RSG",
+    "display_symbol": "RSG",
+    "name": "Republic Services",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "RTX",
+    "display_symbol": "RTX",
+    "name": "RTX Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "RVTY",
+    "display_symbol": "RVTY",
+    "name": "Revvity",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "SBAC",
+    "display_symbol": "SBAC",
+    "name": "SBA Communications",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "SBUX",
+    "display_symbol": "SBUX",
+    "name": "Starbucks",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "SCHW",
+    "display_symbol": "SCHW",
+    "name": "Charles Schwab Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "SHW",
+    "display_symbol": "SHW",
+    "name": "Sherwin-Williams",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "SJM",
+    "display_symbol": "SJM",
+    "name": "J.M. Smucker Company (The)",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "SLB",
+    "display_symbol": "SLB",
+    "name": "Schlumberger",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "SNA",
+    "display_symbol": "SNA",
+    "name": "Snap-on",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "SNPS",
+    "display_symbol": "SNPS",
+    "name": "Synopsys",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "SO",
+    "display_symbol": "SO",
+    "name": "Southern Company",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "SPG",
+    "display_symbol": "SPG",
+    "name": "Simon Property Group",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "SPGI",
+    "display_symbol": "SPGI",
+    "name": "S&P Global",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "SRE",
+    "display_symbol": "SRE",
+    "name": "Sempra",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "STE",
+    "display_symbol": "STE",
+    "name": "Steris",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "STLD",
+    "display_symbol": "STLD",
+    "name": "Steel Dynamics",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "STT",
+    "display_symbol": "STT",
+    "name": "State Street Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "STX",
+    "display_symbol": "STX",
+    "name": "Seagate Technology",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "STZ",
+    "display_symbol": "STZ",
+    "name": "Constellation Brands",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "SWK",
+    "display_symbol": "SWK",
+    "name": "Stanley Black & Decker",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "SWKS",
+    "display_symbol": "SWKS",
+    "name": "Skyworks Solutions",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "SYF",
+    "display_symbol": "SYF",
+    "name": "Synchrony Financial",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "SYK",
+    "display_symbol": "SYK",
+    "name": "Stryker Corporation",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "SYY",
+    "display_symbol": "SYY",
+    "name": "Sysco",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "T",
+    "display_symbol": "T",
+    "name": "AT&T",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "TAP",
+    "display_symbol": "TAP",
+    "name": "Molson Coors Beverage Company",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "TDG",
+    "display_symbol": "TDG",
+    "name": "TransDigm Group",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "TDY",
+    "display_symbol": "TDY",
+    "name": "Teledyne Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "TECH",
+    "display_symbol": "TECH",
+    "name": "Bio-Techne",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "TEL",
+    "display_symbol": "TEL",
+    "name": "TE Connectivity",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "TER",
+    "display_symbol": "TER",
+    "name": "Teradyne",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "TFC",
+    "display_symbol": "TFC",
+    "name": "Truist Financial",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "TGT",
+    "display_symbol": "TGT",
+    "name": "Target Corporation",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "TJX",
+    "display_symbol": "TJX",
+    "name": "TJX Companies",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "TMO",
+    "display_symbol": "TMO",
+    "name": "Thermo Fisher Scientific",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "TMUS",
+    "display_symbol": "TMUS",
+    "name": "T-Mobile US",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "TPR",
+    "display_symbol": "TPR",
+    "name": "Tapestry Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "TRGP",
+    "display_symbol": "TRGP",
+    "name": "Targa Resources",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "TRMB",
+    "display_symbol": "TRMB",
+    "name": "Trimble Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "TROW",
+    "display_symbol": "TROW",
+    "name": "T. Rowe Price",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "TRV",
+    "display_symbol": "TRV",
+    "name": "Travelers Companies (The)",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "TSCO",
+    "display_symbol": "TSCO",
+    "name": "Tractor Supply",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "TSLA",
+    "display_symbol": "TSLA",
+    "name": "Tesla Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "TSN",
+    "display_symbol": "TSN",
+    "name": "Tyson Foods",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "TT",
+    "display_symbol": "TT",
+    "name": "Trane Technologies",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "TTWO",
+    "display_symbol": "TTWO",
+    "name": "Take-Two Interactive",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "TXN",
+    "display_symbol": "TXN",
+    "name": "Texas Instruments",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "TXT",
+    "display_symbol": "TXT",
+    "name": "Textron",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "TYL",
+    "display_symbol": "TYL",
+    "name": "Tyler Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "UAL",
+    "display_symbol": "UAL",
+    "name": "United Airlines Holdings",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "UBER",
+    "display_symbol": "UBER",
+    "name": "Uber",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "UDR",
+    "display_symbol": "UDR",
+    "name": "UDR Inc.",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "UHS",
+    "display_symbol": "UHS",
+    "name": "Universal Health Services",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "ULTA",
+    "display_symbol": "ULTA",
+    "name": "Ulta Beauty",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "UNH",
+    "display_symbol": "UNH",
+    "name": "UnitedHealth Group",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "UNP",
+    "display_symbol": "UNP",
+    "name": "Union Pacific Corporation",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "UPS",
+    "display_symbol": "UPS",
+    "name": "United Parcel Service",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "URI",
+    "display_symbol": "URI",
+    "name": "United Rentals",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "USB",
+    "display_symbol": "USB",
+    "name": "U.S. Bancorp",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "V",
+    "display_symbol": "V",
+    "name": "Visa Inc.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "VICI",
+    "display_symbol": "VICI",
+    "name": "Vici Properties",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "VLO",
+    "display_symbol": "VLO",
+    "name": "Valero Energy",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "VLTO",
+    "display_symbol": "VLTO",
+    "name": "Veralto",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "VMC",
+    "display_symbol": "VMC",
+    "name": "Vulcan Materials Company",
+    "sector": "Materials"
+  },
+  {
+    "symbol": "VRSK",
+    "display_symbol": "VRSK",
+    "name": "Verisk Analytics",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "VRSN",
+    "display_symbol": "VRSN",
+    "name": "Verisign",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "VRTX",
+    "display_symbol": "VRTX",
+    "name": "Vertex Pharmaceuticals",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "VST",
+    "display_symbol": "VST",
+    "name": "Vistra Corp.",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "VTR",
+    "display_symbol": "VTR",
+    "name": "Ventas",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "VTRS",
+    "display_symbol": "VTRS",
+    "name": "Viatris",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "VZ",
+    "display_symbol": "VZ",
+    "name": "Verizon",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "WAB",
+    "display_symbol": "WAB",
+    "name": "Wabtec",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "WAT",
+    "display_symbol": "WAT",
+    "name": "Waters Corporation",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "WBD",
+    "display_symbol": "WBD",
+    "name": "Warner Bros. Discovery",
+    "sector": "Communication Services"
+  },
+  {
+    "symbol": "WDAY",
+    "display_symbol": "WDAY",
+    "name": "Workday Inc.",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "WDC",
+    "display_symbol": "WDC",
+    "name": "Western Digital",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "WEC",
+    "display_symbol": "WEC",
+    "name": "WEC Energy Group",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "WELL",
+    "display_symbol": "WELL",
+    "name": "Welltower",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "WFC",
+    "display_symbol": "WFC",
+    "name": "Wells Fargo",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "WM",
+    "display_symbol": "WM",
+    "name": "Waste Management",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "WMB",
+    "display_symbol": "WMB",
+    "name": "Williams Companies",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "WMT",
+    "display_symbol": "WMT",
+    "name": "Walmart",
+    "sector": "Consumer Staples"
+  },
+  {
+    "symbol": "WRB",
+    "display_symbol": "WRB",
+    "name": "W. R. Berkley Corporation",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "WSM",
+    "display_symbol": "WSM",
+    "name": "Williams-Sonoma Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "WST",
+    "display_symbol": "WST",
+    "name": "West Pharmaceutical Services",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "WTW",
+    "display_symbol": "WTW",
+    "name": "Willis Towers Watson",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "WY",
+    "display_symbol": "WY",
+    "name": "Weyerhaeuser",
+    "sector": "Real Estate"
+  },
+  {
+    "symbol": "WYNN",
+    "display_symbol": "WYNN",
+    "name": "Wynn Resorts",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "XEL",
+    "display_symbol": "XEL",
+    "name": "Xcel Energy",
+    "sector": "Utilities"
+  },
+  {
+    "symbol": "XOM",
+    "display_symbol": "XOM",
+    "name": "ExxonMobil",
+    "sector": "Energy"
+  },
+  {
+    "symbol": "XYL",
+    "display_symbol": "XYL",
+    "name": "Xylem Inc.",
+    "sector": "Industrials"
+  },
+  {
+    "symbol": "XYZ",
+    "display_symbol": "XYZ",
+    "name": "Block, Inc.",
+    "sector": "Financials"
+  },
+  {
+    "symbol": "YUM",
+    "display_symbol": "YUM",
+    "name": "Yum! Brands",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "symbol": "ZBH",
+    "display_symbol": "ZBH",
+    "name": "Zimmer Biomet",
+    "sector": "Health Care"
+  },
+  {
+    "symbol": "ZBRA",
+    "display_symbol": "ZBRA",
+    "name": "Zebra Technologies",
+    "sector": "Information Technology"
+  },
+  {
+    "symbol": "ZTS",
+    "display_symbol": "ZTS",
+    "name": "Zoetis",
+    "sector": "Health Care"
+  }
+]
