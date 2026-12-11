@@ -4,6 +4,7 @@ Learn options trading by making a call on real historical S&P 500 price action, 
 watching what actually happened.
 
 ```
+day-change/ # Day Change Radar: standalone stdlib app, see day-change/README.md
 backend/   # FastAPI + Black-Scholes pricing engine + Tiingo historical price client
 frontend/  # Vite + React + TypeScript + Tailwind + lightweight-charts
 ```
