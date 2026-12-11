@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Day Change Radar</title>
+<meta name="claude:search" content="A stock day-change analyzer: load a year of daily prices from a downloaded CSV and see a histogram of daily percentage moves with today's move highlighted. It reports percentile, z-score and a typical-versus-outlier verdict. Clean, modern finance tool, like a volatility or price-action distribution chart.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --surface-1: #ffffff;
+    --border: #e6e8ec;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --text-tertiary: #8a8f98;
+    --grid: #eef0f3;
+    --bar: #9dc8f7;          /* blue step 200: the history */
+    --bar-hover: #6aabf1;
+    --today: #f47230;        /* orange: today's bin + marker */
+    --band-1: rgba(37,125,224,.07);
+    --band-2: rgba(37,125,224,.035);
+    --good: #0aac23;
+    --good-text: #006c10;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --critical-text: #b42324;
+    --accent: #257de0;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --bg: #111214;
+      --surface-1: #191919;
+      --border: #2a2c30;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --text-tertiary: #767a82;
+      --grid: #24262a;
+      --bar: #1b64be;
+      --bar-hover: #338ced;
+      --today: #e76624;
+      --band-1: rgba(51,140,237,.10);
+      --band-2: rgba(51,140,237,.05);
+      --good-text: #3fcf55;
+      --critical-text: #f07b7c;
+      --accent: #338ced;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111214;
+      --surface-1: #191919;
+      --border: #2a2c30;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --text-tertiary: #767a82;
+      --grid: #24262a;
+      --bar: #1b64be;
+      --bar-hover: #338ced;
+      --today: #e76624;
+      --band-1: rgba(51,140,237,.10);
+      --band-2: rgba(51,140,237,.05);
+      --good-text: #3fcf55;
+      --critical-text: #f07b7c;
+      --accent: #338ced;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 20px 64px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--text-primary); color: var(--surface-1);
+  }
+  header h1 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 0 0 0 auto; color: var(--text-tertiary); font-size: 13px; }
+  @media (max-width: 600px) { header p { display: none; } .wrap { padding-top: 24px; } .hero .price { font-size: 32px; } }
+
+  form.search { display: flex; gap: 8px; }
+  .field {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 0 14px; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s;
+  }
+  .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .field svg { color: var(--text-tertiary); flex: none; }
+  .field input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit;
+    font: inherit; font-size: 16px; font-weight: 550; padding: 14px 0; text-transform: uppercase; letter-spacing: .02em;
+  }
+  .field input::placeholder { text-transform: none; font-weight: 400; color: var(--text-tertiary); letter-spacing: 0; }
+  button.go {
+    border: 0; border-radius: 12px; padding: 0 22px; font: inherit; font-weight: 600;
+    background: var(--text-primary); color: var(--surface-1); cursor: pointer; transition: opacity .15s;
+  }
+  button.go:hover { opacity: .88; }
+  button.go:disabled { opacity: .5; cursor: progress; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+  .chip {
+    border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
+    padding: 4px 11px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer;
+  }
+  .chip:hover { color: var(--text-primary); border-color: var(--text-tertiary); }
+
+  .load { padding: 18px; display: grid; gap: 14px; }
+  .drop {
+    border: 1.5px dashed var(--border); border-radius: 12px; padding: 22px 16px; text-align: center;
+    color: var(--text-secondary); cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+  .drop b { color: var(--text-primary); }
+  .drop small { display: block; margin-top: 4px; color: var(--text-tertiary); font-size: 12.5px; }
+  .drop input { display: none; }
+  .how { font-size: 13px; color: var(--text-secondary); margin: 0; }
+  .how a { color: var(--accent); }
+  .row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 10px; align-items: end; }
+  .row input { width: 100%; }
+  .row label { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; color: var(--text-secondary); }
+  .row input, textarea {
+    font: inherit; font-size: 16px; color: inherit; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; min-height: 44px; outline: 0;
+  }
+  .row input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  #ticker { text-transform: uppercase; font-weight: 600; }
+  button.go { min-height: 44px; }
+  button.go:focus-visible, .chip:focus-visible, .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  details.paste { margin-top: 0; }
+  details.paste textarea { width: 100%; min-height: 110px; margin-top: 8px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .sample-note { font-size: 12.5px; color: var(--text-tertiary); margin-top: 10px; }
+  @media (max-width: 600px) { .row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .row button { grid-column: 1 / -1; } }
+  .msg { margin-top: 28px; padding: 16px 18px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary); }
+  .msg.err { border-color: color-mix(in srgb, var(--critical) 40%, var(--border)); color: var(--critical-text); }
+
+  #result { margin-top: 28px; display: none; }
+  #result.show { display: block; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .hero .sym { font-size: 13px; color: var(--text-secondary); font-weight: 550; }
+  .hero .sym b { color: var(--text-primary); font-size: 15px; margin-right: 6px; }
+  .hero .price { font-size: 38px; font-weight: 680; letter-spacing: -.02em; line-height: 1.1; margin-top: 4px; }
+  .hero .chg { font-size: 17px; font-weight: 600; margin-left: 10px; letter-spacing: 0; }
+  .up { color: var(--good-text); }
+  .down { color: var(--critical-text); }
+  .asof { font-size: 12.5px; color: var(--text-tertiary); margin-top: 4px; }
+
+  .verdict {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px;
+    font-weight: 650; font-size: 14px; background: var(--surface-1); border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .verdict .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 16px; }
+  .tile { padding: 16px 18px; }
+  .tile + .tile { border-left: 1px solid var(--border); }
+  .tile .label { font-size: 12.5px; color: var(--text-secondary); }
+  .tile .value { font-size: 22px; font-weight: 650; margin-top: 2px; letter-spacing: -.01em; }
+  .tile .sub { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .tile:nth-child(3) { border-left: 0; }
+    .tile:nth-child(n+3) { border-top: 1px solid var(--border); }
+  }
+
+  .chart-card { padding: 18px 18px 10px; position: relative; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 0 4px 6px; }
+  .chart-head h2 { font-size: 14.5px; font-weight: 620; margin: 0; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.band { background: var(--band-1); outline: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+  #chart { width: 100%; display: block; }
+  #chart text { font-family: inherit; }
+
+  .tip {
+    position: absolute; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .1s;
+    background: var(--text-primary); color: var(--surface-1); padding: 8px 10px; border-radius: 8px;
+    font-size: 12.5px; line-height: 1.4; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px));
+  }
+  .tip b { font-weight: 650; }
+  .tip .muted { opacity: .7; }
+
+  .insight { padding: 16px 20px; margin-top: 16px; color: var(--text-secondary); font-size: 14px; }
+  .insight strong { color: var(--text-primary); font-weight: 620; }
+
+  .extremes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .extremes .card { padding: 14px 18px; }
+  .extremes h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .extremes ol { list-style: none; padding: 0; margin: 0; }
+  .extremes li { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13.5px; border-top: 1px solid var(--grid); }
+  .extremes li:first-child { border-top: 0; }
+  .extremes li span:first-child { color: var(--text-secondary); }
+  @media (max-width: 600px) { .extremes { grid-template-columns: 1fr; } }
+
+  details { margin-top: 16px; font-size: 13px; color: var(--text-secondary); }
+  details summary { cursor: pointer; padding: 4px; }
+  details table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  details th, details td { text-align: right; padding: 5px 10px; border-bottom: 1px solid var(--grid); }
+  details th:first-child, details td:first-child { text-align: left; }
+  details tr.is-today td { color: var(--text-primary); font-weight: 650; }
+  footer { margin-top: 36px; font-size: 12px; color: var(--text-tertiary); text-align: center; }
+
+  .skeleton { height: 360px; border-radius: 16px; margin-top: 28px;
+    background: linear-gradient(90deg, var(--surface-1) 25%, var(--grid) 50%, var(--surface-1) 75%);
+    background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="9" width="2.6" height="6" rx="1"/><rect x="4.8" y="5" width="2.6" height="10" rx="1"/><rect x="8.6" y="2" width="2.6" height="13" rx="1"/><rect x="12.4" y="7" width="2.6" height="8" rx="1"/></svg>
+    </div>
+    <h1>Day Change Radar</h1>
+    <p>Is today's move typical — or an outlier?</p>
+  </header>
+
+  <form class="card load" id="form" autocomplete="off">
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept=".csv,text/csv,text/plain" />
+      <b>Drop a price-history CSV here</b> or click to choose a file
+      <small>Daily prices covering the past year. Yahoo Finance and Nasdaq downloads both work.</small>
+    </label>
+    <p class="how">To get one, open the ticker on
+      <a href="https://finance.yahoo.com/" target="_blank" rel="noopener">Yahoo Finance</a> → Historical Data → 1Y → Download, or
+      <a href="https://www.nasdaq.com/market-activity/quotes/historical" target="_blank" rel="noopener">Nasdaq</a> → Historical Quotes → 1Y → Download.</p>
+    <details class="paste"><summary>Or paste CSV text</summary>
+      <textarea id="paste" placeholder="Date,Close&#10;2025-12-10,195.21&#10;…" spellcheck="false"></textarea>
+    </details>
+    <div class="row">
+      <label>Ticker<input id="ticker" maxlength="15" placeholder="e.g. AAPL" spellcheck="false" /></label>
+      <label>Today's price (optional)<input id="live" inputmode="decimal" placeholder="e.g. 231.40" /></label>
+      <button class="go" id="go" type="submit">Analyze</button>
+    </div>
+  </form>
+  <div id="status"></div>
+
+  <section id="result" aria-live="polite">
+    <div class="hero">
+      <div>
+        <div class="sym"><b id="r-sym"></b><span id="r-name"></span></div>
+        <div class="price"><span id="r-price"></span><span class="chg" id="r-chg"></span></div>
+        <div class="asof" id="r-asof"></div>
+      </div>
+      <div class="verdict" id="r-verdict"><span class="dot"></span><span></span></div>
+    </div>
+
+    <div class="card tiles">
+      <div class="tile"><div class="label">Percentile (size of move)</div><div class="value" id="t-pct"></div><div class="sub" id="t-pct-sub"></div></div>
+      <div class="tile"><div class="label">Z-score</div><div class="value" id="t-z"></div><div class="sub">std devs from the mean</div></div>
+      <div class="tile"><div class="label">Typical day (±1σ)</div><div class="value" id="t-sd"></div><div class="sub" id="t-sd-sub"></div></div>
+      <div class="tile"><div class="label">Bigger moves</div><div class="value" id="t-bigger"></div><div class="sub" id="t-bigger-sub"></div></div>
+    </div>
+
+    <div class="card chart-card" id="chart-card">
+      <div class="chart-head">
+        <h2>Daily % change · past 12 months</h2>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--bar)"></i>Past days</span>
+          <span><i class="sw" style="background:var(--today)"></i>Today</span>
+          <span><i class="sw band"></i>±1σ / ±2σ range</span>
+        </div>
+      </div>
+      <svg id="chart" role="img" aria-label="Histogram of daily percentage changes"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <div class="card insight" id="insight"></div>
+
+    <div class="extremes">
+      <div class="card"><h3>Biggest up days</h3><ol id="ups"></ol></div>
+      <div class="card"><h3>Biggest down days</h3><ol id="downs"></ol></div>
+    </div>
+
+    <details>
+      <summary>View histogram as a table</summary>
+      <table id="table"></table>
+    </details>
+  </section>
+
+  <footer id="foot">Day change = close vs. prior close, using the CSV you load (Adj Close when present). Your data stays in this browser. Not investment advice.</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null, csvText = "", csvName = "";
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const fmtPct = (v, d = 2) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d) + "%";
+const ordinal = (n) => { const s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+
+function splitRow(line) {
+  const out = []; let cur = "", q = false;
+  for (const ch of line) {
+    if (ch === '"') q = !q; else if ((ch === "," || ch === "\t" || ch === ";") && !q) { out.push(cur); cur = ""; } else cur += ch;
+  }
+  out.push(cur); return out.map((x) => x.trim());
+}
+function parseDate(str) {
+  str = str.replace(/"/g, "").trim();
+  let m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return Date.UTC(+m[1], m[2] - 1, +m[3]) / 1000;
+  m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); // US m/d/y (Nasdaq)
+  if (m) return Date.UTC(+m[3], m[1] - 1, +m[2]) / 1000;
+  const t = Date.parse(str + " UTC");
+  return isNaN(t) ? null : Math.floor(t / 1000);
+}
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 3) throw new Error("That file has too few rows. It needs about a year of daily prices.");
+  const head = splitRow(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z]/g, ""));
+  const di = head.findIndex((h) => h === "date" || h.startsWith("date") || h === "time" || h === "timestamp");
+  let ci = head.findIndex((h) => h === "adjclose" || h === "adjustedclose");
+  if (ci < 0) ci = head.findIndex((h) => h === "close" || h === "closelast" || h === "price" || h === "last");
+  if (di < 0 || ci < 0) throw new Error("Couldn't find Date and Close columns in that file.");
+  const bars = [];
+  for (const line of lines.slice(1)) {
+    const cells = splitRow(line);
+    const t = parseDate(cells[di] || "");
+    const c = parseFloat((cells[ci] || "").replace(/[$,"\s]/g, ""));
+    if (t != null && isFinite(c) && c > 0) bars.push({ t, c });
+  }
+  bars.sort((x, y) => x.t - y.t);
+  const dedup = bars.filter((b, i) => i === 0 || b.t !== bars[i - 1].t);
+  if (dedup.length < 30) throw new Error("Need at least 30 days of prices. Download the 1-year history.");
+  return dedup;
+}
+
+function handleText(text, name) {
+  csvText = text; csvName = name || "";
+  const guess = (name || "").replace(/\.(csv|txt)$/i, "").replace(/[^A-Za-z0-9.\-^]/g, " ").trim().split(/\s+/)[0];
+  if (guess && /^[A-Za-z.\-^]{1,10}$/.test(guess) && !/^(HistoricalData|download|data|prices)$/i.test(guess)) $("ticker").value = guess.toUpperCase();
+  $("drop").querySelector("b").textContent = name ? `Loaded ${name}` : "CSV loaded";
+  run();
+}
+$("file").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then((t) => handleText(t, f.name));
+});
+const drop = $("drop");
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault(); const f = e.dataTransfer.files[0];
+  if (f) f.text().then((t) => handleText(t, f.name));
+});
+$("paste").addEventListener("input", (e) => { if (e.target.value.trim().split(/\n/).length > 30) { csvText = e.target.value; csvName = ""; } });
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const p = $("paste").value.trim(); if (p) csvText = p;
+  run();
+});
+
+function run() {
+  $("result").classList.remove("show");
+  if (!csvText) { $("status").innerHTML = '<div class="msg">Load a CSV of daily prices to begin, or <button type="button" class="chip" id="demo">see a synthetic example</button>.</div>'; bindDemo(); return; }
+  try {
+    const bars = parseCSV(csvText);
+    const live = parseFloat(($("live").value || "").replace(/[$,\s]/g, ""));
+    let state = "CLOSE";
+    if (isFinite(live) && live > 0) {
+      const now = new Date(), todayT = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 1000;
+      if (bars[bars.length - 1].t >= todayT) bars[bars.length - 1].c = live; else bars.push({ t: todayT, c: live });
+      state = "MANUAL";
+    }
+    const ticker = ($("ticker").value.trim() || "Stock").toUpperCase().slice(0, 15);
+    current = analyze({ ticker, name: csvName === "synthetic" ? "Synthetic example, not real prices" : "", currency: "USD", exchangeTz: "UTC", marketState: state, bars });
+    $("status").innerHTML = "";
+    render(current);
+    if (csvName !== "synthetic") { store.set("dcr.csv", csvText.length < 400000 ? csvText : ""); store.set("dcr.name", csvName); store.set("dcr.ticker", ticker); }
+  } catch (err) {
+    $("status").innerHTML = `<div class="msg err">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function bindDemo() {
+  const b = document.getElementById("demo"); if (!b) return;
+  b.onclick = () => {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+    let p = 150, d = new Date(); d.setUTCDate(d.getUTCDate() - 380); const rows = ["Date,Close"];
+    while (d < new Date()) { if (d.getUTCDay() % 6) { p *= 1 + gauss() * 0.016 * (rnd() < 0.05 ? 2.3 : 1); rows.push(d.toISOString().slice(0, 10) + "," + p.toFixed(2)); } d.setUTCDate(d.getUTCDate() + 1); }
+    const last = rows.pop().split(","); const prev = +rows[rows.length - 1].split(",")[1];
+    rows.push(last[0] + "," + (prev * 1.041).toFixed(2));
+    $("ticker").value = "DEMO"; $("live").value = ""; csvName = "synthetic"; csvText = rows.join("\n"); run();
+  };
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+function analyze(data) {
+  const bars = data.bars;
+  const last = bars[bars.length - 1];
+  const start = last.t - 365 * 86400;
+  const days = [];
+  for (let i = 1; i < bars.length; i++) {
+    if (bars[i].t < start) continue;
+    days.push({ t: bars[i].t, close: bars[i].c, chg: (bars[i].c / bars[i - 1].c - 1) * 100 });
+  }
+  const today = days[days.length - 1];
+  const past = days.slice(0, -1);
+  const xs = past.map((d) => d.chg);
+  const n = xs.length;
+  const mean = xs.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+  const z = (today.chg - mean) / sd;
+  const absT = Math.abs(today.chg);
+  const smaller = xs.filter((x) => Math.abs(x) < absT).length;
+  const magPct = (smaller / n) * 100;
+  const bigger = n - smaller;
+  const sameDirBigger = xs.filter((x) => (today.chg >= 0 ? x >= today.chg : x <= today.chg)).length;
+
+  // Bin width: Freedman–Diaconis, snapped to a "nice" step; 0 is always a bin edge.
+  const sorted = [...xs].sort((a, b) => a - b);
+  const q = (p) => { const i = (sorted.length - 1) * p, lo = Math.floor(i); return sorted[lo] + (sorted[Math.ceil(i)] - sorted[lo]) * (i - lo); };
+  const iqr = q(0.75) - q(0.25);
+  let raw = (1.2 * iqr) / Math.cbrt(n) || 0.5; // a bit finer than Freedman–Diaconis
+  const nice = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10];
+  let w = [...nice].reverse().find((s) => s <= raw) || 0.1;
+  const lo = Math.min(sorted[0], today.chg), hi = Math.max(sorted[n - 1], today.chg);
+  // Keep the bin count readable for very fat-tailed names.
+  while ((hi - lo) / w > 60) w = nice[nice.indexOf(w) + 1] || w * 2;
+  const binLo = Math.floor(lo / w) * w;
+  const binHi = Math.max(Math.ceil(hi / w) * w, binLo + w);
+  const nb = Math.round((binHi - binLo) / w);
+  const bins = Array.from({ length: nb }, (_, i) => ({ x0: binLo + i * w, x1: binLo + (i + 1) * w, count: 0 }));
+  const binOf = (v) => Math.min(nb - 1, Math.max(0, Math.floor((v - binLo) / w + 1e-9)));
+  xs.forEach((x) => bins[binOf(x)].count++);
+  const todayBin = binOf(today.chg);
+
+  let verdict;
+  if (magPct >= 99) verdict = { label: "Extreme outlier", color: "var(--critical)" };
+  else if (magPct >= 95) verdict = { label: "Outlier", color: "var(--critical)" };
+  else if (magPct >= 80) verdict = { label: "Unusual move", color: "var(--warning)" };
+  else verdict = { label: "Typical day", color: "var(--good)" };
+
+  const byChg = [...past].sort((a, b) => b.chg - a.chg);
+  return {
+    ...data, days, today, past, n, mean, sd, z, magPct, bigger, sameDirBigger,
+    bins, w, todayBin, verdict, prevClose: today.close / (1 + today.chg / 100),
+    ups: byChg.slice(0, 5), downs: byChg.slice(-5).reverse(),
+  };
+}
+
+function fmtDate(t, tz, opts) {
+  return new Date(t * 1000).toLocaleDateString(undefined, { timeZone: tz, ...opts });
+}
+
+function render(a) {
+  const tz = a.exchangeTz;
+  const up = a.today.chg >= 0;
+  $("r-sym").textContent = a.ticker;
+  $("r-name").textContent = a.name;
+  $("r-price").textContent = a.today.close.toLocaleString(undefined, { style: "currency", currency: a.currency || "USD" });
+  const chgAbs = a.today.close - a.prevClose;
+  $("r-chg").textContent = `${chgAbs >= 0 ? "+" : "−"}${Math.abs(chgAbs).toFixed(2)} (${fmtPct(a.today.chg)})`;
+  $("r-chg").className = "chg " + (up ? "up" : "down");
+  const label = a.marketState === "MANUAL" ? "Your price · " : "Close · ";
+  $("r-asof").textContent = `${label}${fmtDate(a.today.t, tz, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}`;
+
+  const v = $("r-verdict");
+  v.querySelector(".dot").style.background = a.verdict.color;
+  v.querySelector("span:last-child").textContent = a.verdict.label;
+
+  $("t-pct").textContent = ordinal(Math.round(a.magPct));
+  $("t-pct-sub").textContent = `larger than ${Math.round(a.magPct)}% of days`;
+  $("t-z").textContent = (a.z >= 0 ? "+" : "−") + Math.abs(a.z).toFixed(2) + "σ";
+  $("t-sd").textContent = "±" + a.sd.toFixed(2) + "%";
+  $("t-sd-sub").textContent = `mean ${fmtPct(a.mean, 2)} · ${a.n} days`;
+  $("t-bigger").textContent = a.bigger;
+  $("t-bigger-sub").textContent = `days moved more (either way)`;
+
+  const dir = up ? "up" : "down";
+  const art = up ? "An" : "A";
+  const freq = a.sameDirBigger === 0
+    ? `This is the <strong>biggest ${dir} day</strong> in the past 12 months.`
+    : `${art} ${dir} move this large or larger happened on <strong>${a.sameDirBigger} of ${a.n} days</strong> — ${freqPhrase(a.sameDirBigger, a.n)}.`;
+  const blurb = {
+    "Typical day": "Today's price action sits well inside the normal range for this stock.",
+    "Unusual move": "Today is bigger than most days, but moves like this still happen regularly.",
+    "Outlier": "Today's move is in the tail of the distribution — worth checking for news or a catalyst.",
+    "Extreme outlier": "Today's move is among the most extreme of the past year.",
+  }[a.verdict.label];
+  $("insight").innerHTML = `<strong>${a.verdict.label}.</strong> ${blurb} ${freq}`;
+
+  const li = (d) => `<li><span>${fmtDate(d.t, tz, { month: "short", day: "numeric", year: "numeric" })}</span><span class="${d.chg >= 0 ? "up" : "down"}">${fmtPct(d.chg)}</span></li>`;
+  $("ups").innerHTML = a.ups.map(li).join("");
+  $("downs").innerHTML = a.downs.map(li).join("");
+
+  $("table").innerHTML = `<tr><th>Range</th><th>Days</th><th>Share</th></tr>` + a.bins.map((b, i) =>
+    `<tr class="${i === a.todayBin ? "is-today" : ""}"><td>${fmtPct(b.x0, 2)} to ${fmtPct(b.x1, 2)}${i === a.todayBin ? " · today" : ""}</td><td>${b.count}</td><td>${((b.count / a.n) * 100).toFixed(1)}%</td></tr>`).join("");
+
+  $("result").classList.add("show");
+  drawChart(a);
+}
+
+function freqPhrase(k, n) {
+  const perYear = (k / n) * 252;
+  if (perYear >= 40) return "about once a week";
+  if (perYear >= 15) return `about ${Math.round(perYear / 12)}× a month`;
+  if (perYear >= 9) return "about once a month";
+  if (perYear >= 3) return `about ${Math.round(perYear)}× a year`;
+  return "only a handful of times a year";
+}
+
+function drawChart(a) {
+  const svg = $("chart");
+  const W = svg.clientWidth || 900;
+  const H = Math.max(260, Math.min(380, W * 0.42));
+  const m = { t: 34, r: 12, b: 34, l: 38 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+
+  const x0 = a.bins[0].x0, x1 = a.bins[a.bins.length - 1].x1;
+  const X = (v) => m.l + ((v - x0) / (x1 - x0)) * iw;
+  const maxC = Math.max(...a.bins.map((b) => b.count));
+  const yStep = niceStep(maxC / 4);
+  const yMax = Math.ceil(maxC / yStep) * yStep;
+  const Y = (c) => m.t + ih - (c / yMax) * ih;
+  const ns = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  svg.innerHTML = "";
+
+  // σ bands (clipped to plot)
+  const clampX = (v) => Math.max(m.l, Math.min(m.l + iw, X(v)));
+  [[2, "var(--band-2)"], [1, "var(--band-1)"]].forEach(([k, fill]) => {
+    const a0 = clampX(a.mean - k * a.sd), a1 = clampX(a.mean + k * a.sd);
+    el("rect", { x: a0, y: m.t, width: Math.max(0, a1 - a0), height: ih, fill });
+  });
+
+  // gridlines + y labels
+  for (let c = 0; c <= yMax; c += yStep) {
+    el("line", { x1: m.l, x2: m.l + iw, y1: Y(c), y2: Y(c), stroke: "var(--grid)", "stroke-width": 1 });
+    const t = el("text", { x: m.l - 8, y: Y(c) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-tertiary)" });
+    t.textContent = c;
+  }
+  const yl = el("text", { x: m.l - 8, y: m.t - 14, "text-anchor": "end", "font-size": 11, fill: "var(--text-tertiary)" });
+  yl.textContent = "days";
+
+  // x ticks: aim for ~8 labels
+  const span = x1 - x0;
+  const xStep = niceStep(span / Math.max(4, Math.floor(iw / 90)));
+  for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1 + 1e-9; v += xStep) {
+    const t = el("text", { x: X(v), y: m.t + ih + 20, "text-anchor": "middle", "font-size": 11, fill: "var(--text-tertiary)" });
+    t.textContent = (Math.abs(v) < 1e-9 ? "0" : fmtPct(v, xStep < 1 ? (xStep < 0.5 ? 2 : 1) : 0));
+  }
+
+  // σ reference lines with labels
+  [-2, -1, 1, 2].forEach((k) => {
+    const v = a.mean + k * a.sd;
+    if (v <= x0 || v >= x1) return;
+    el("line", { x1: X(v), x2: X(v), y1: m.t, y2: m.t + ih, stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "4 4", opacity: Math.abs(k) === 2 ? .45 : .3 });
+    const t = el("text", { x: X(v), y: m.t - 6, "text-anchor": "middle", "font-size": 10.5, fill: "var(--text-tertiary)" });
+    t.textContent = (k > 0 ? "+" : "−") + Math.abs(k) + "σ";
+  });
+
+  // bars (2px surface gap between neighbors, 4px rounded tops anchored to baseline)
+  const bw = iw / a.bins.length;
+  const gap = bw > 6 ? 2 : bw > 3 ? 1 : 0;
+  const tip = $("tip"), card = $("chart-card");
+  a.bins.forEach((b, i) => {
+    const isToday = i === a.todayBin;
+    const bx = X(b.x0) + gap / 2, w = Math.max(1, bw - gap);
+    const g = el("g", {});
+    if (b.count > 0) {
+      const h = ih - (Y(b.count) - m.t);
+      const r = Math.min(4, w / 2, h);
+      const y = Y(b.count);
+      el("path", {
+        d: `M${bx},${m.t + ih} V${y + r} Q${bx},${y} ${bx + r},${y} H${bx + w - r} Q${bx + w},${y} ${bx + w},${y + r} V${m.t + ih} Z`,
+        fill: isToday ? "var(--today)" : "var(--bar)", class: "bar",
+      }, g);
+    }
+    // generous hit target: full column height
+    const hit = el("rect", { x: X(b.x0), y: m.t, width: bw, height: ih, fill: "transparent" }, g);
+    hit.addEventListener("mouseenter", () => {
+      const p = g.querySelector(".bar"); if (p && !isToday) p.setAttribute("fill", "var(--bar-hover)");
+      tip.innerHTML = `<b>${fmtPct(b.x0)} to ${fmtPct(b.x1)}</b><br>${b.count} day${b.count === 1 ? "" : "s"} <span class="muted">· ${((b.count / a.n) * 100).toFixed(1)}% of the year</span>${isToday ? `<br><b>Today: ${fmtPct(a.today.chg)}</b>` : ""}`;
+      const sr = svg.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      const scale = sr.width / W;
+      tip.style.left = (sr.left - cr.left + (X(b.x0) + bw / 2) * scale) + "px";
+      tip.style.top = (sr.top - cr.top + Math.min(Y(b.count), m.t + ih - 10) * scale) + "px";
+      tip.style.opacity = 1;
+    });
+    hit.addEventListener("mouseleave", () => {
+      const p = g.querySelector(".bar"); if (p && !isToday) p.setAttribute("fill", "var(--bar)");
+      tip.style.opacity = 0;
+    });
+  });
+
+  // baseline
+  el("line", { x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih, stroke: "var(--text-tertiary)", "stroke-width": 1, opacity: .6 });
+
+  // today marker: exact value, with a pill label
+  const tx = X(a.today.chg);
+  el("line", { x1: tx, x2: tx, y1: m.t + 8, y2: m.t + ih, stroke: "var(--today)", "stroke-width": 2 });
+  el("circle", { cx: tx, cy: m.t + ih, r: 5, fill: "var(--today)", stroke: "var(--surface-1)", "stroke-width": 2 });
+  const label = `Today ${fmtPct(a.today.chg)}`;
+  const lw = label.length * 6.6 + 16, lh = 22;
+  let lx = Math.max(m.l, Math.min(m.l + iw - lw, tx - lw / 2));
+  const pill = el("g", {});
+  el("rect", { x: lx, y: m.t + 8, width: lw, height: lh, rx: 11, fill: "var(--text-primary)" }, pill);
+  const lt = el("text", { x: lx + lw / 2, y: m.t + 8 + 15, "text-anchor": "middle", "font-size": 12, "font-weight": 650, fill: "var(--surface-1)" }, pill);
+  lt.textContent = label;
+  // fit pill to actual text width
+  const real = lt.getComputedTextLength() + 18;
+  lx = Math.max(m.l, Math.min(m.l + iw - real, tx - real / 2));
+  pill.firstChild.setAttribute("x", lx); pill.firstChild.setAttribute("width", real);
+  lt.setAttribute("x", lx + real / 2);
+  // keep the marker line from running through the pill
+  svg.querySelector("line[stroke='var(--today)']").setAttribute("y1", m.t + 8 + lh);
+}
+
+function niceStep(raw) {
+  if (raw <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+
+let rz;
+window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => current && drawChart(current), 120); });
+
+{
+  const saved = store.get("dcr.csv");
+  if (saved) { csvText = saved; csvName = store.get("dcr.name") || ""; $("ticker").value = store.get("dcr.ticker") || "";
+    if (csvName) $("drop").querySelector("b").textContent = `Loaded ${csvName}`; }
+  run();
+}
+</script>
+</body>
+</html>
