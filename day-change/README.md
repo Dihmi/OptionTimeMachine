@@ -14,6 +14,13 @@ and proxies daily closes from Yahoo Finance's public chart endpoint, since
 browsers can't call it directly (CORS). You can link straight to a ticker:
 `http://localhost:8020/?t=NVDA`.
 
+## Put it online (Vercel, free)
+
+1. On vercel.com: **Add New → Project**, import this repo.
+2. Set **Root Directory** to `day-change` (Framework preset: Other). Pick the branch the code is on.
+3. Optional: add env var `TIINGO_API_KEY`. It's used automatically if Yahoo refuses requests from Vercel's servers.
+4. Deploy. The page is at `/` and the data endpoint at `/api/history?ticker=AAPL`.
+
 ## What it shows
 
 - **Histogram** of the past ~251 trading days' close-to-close % changes, with
