@@ -179,6 +179,15 @@
   #series:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
   #series text { font-family: inherit; }
   .series-card { margin-top: 16px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--grid); border: 1px solid var(--border); }
+  .seg button {
+    border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 600;
+    min-width: 44px; height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .seg button:hover { color: var(--text-primary); }
+  .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .chart-sub { font-size: 12.5px; color: var(--text-tertiary); margin-top: 2px; }
   .hint { text-align: center; font-size: 12px; color: var(--text-tertiary); padding: 4px 0 2px; }
   #chart text { font-family: inherit; }
@@ -306,7 +315,16 @@
 
     <div class="card chart-card series-card" id="series-card">
       <div class="chart-head">
-        <div><h2>Price &amp; daily change · past 12 months</h2><div class="chart-sub" id="series-sub"></div></div>
+        <div>
+          <div class="title-row">
+            <h2 id="series-title">Price &amp; daily change · past 12 months</h2>
+            <div class="seg" id="range" role="group" aria-label="Chart period">
+              <button type="button" data-r="12M" aria-pressed="true">12M</button>
+              <button type="button" data-r="3M" aria-pressed="false">3M</button>
+            </div>
+          </div>
+          <div class="chart-sub" id="series-sub"></div>
+        </div>
         <div class="legend">
           <span><i class="sw line"></i>Close</span>
           <span><i class="sw" style="background:var(--up-bar)"></i>Up day</span>
@@ -315,7 +333,7 @@
         </div>
       </div>
       <svg id="series" role="img" aria-label="Daily closing price and daily percentage change over the past 12 months. Use left and right arrow keys to step through days."></svg>
-      <div class="hint">Solid bars moved more than 2σ. Hover or drag across either chart to check any day.</div>
+      <div class="hint">Solid bars moved more than 2σ (based on the past 12 months). Hover or drag across either chart to check any day.</div>
       <div class="tip" id="tip2"></div>
     </div>
 
@@ -725,11 +743,24 @@ function drawChart(a) {
   }
 }
 
+let seriesRange = "12M";
+try { if (localStorage.getItem("dcr.range") === "3M") seriesRange = "3M"; } catch (e) {}
+function syncRange() {
+  document.querySelectorAll("#range button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === seriesRange)));
+}
+document.querySelectorAll("#range button").forEach((b) => b.addEventListener("click", () => {
+  seriesRange = b.dataset.r;
+  try { localStorage.setItem("dcr.range", seriesRange); } catch (e) {}
+  syncRange();
+  if (current) { $("series")._cur = undefined; drawSeries(current); }
+}));
+syncRange();
+
 function drawSeries(a) {
   const svg = $("series"), ns = "http://www.w3.org/2000/svg";
   const W = svg.clientWidth || 900, narrow = W < 520;
   const H = narrow ? 400 : 460;
-  const m = { t: 14, r: narrow ? 8 : 14, b: 26, l: narrow ? 46 : 58 }, gapP = 26;
+  const m = { t: 14, r: narrow ? 26 : 30, b: 26, l: narrow ? 46 : 58 }, gapP = 26;
   const iw = W - m.l - m.r, inner = H - m.t - m.b - gapP;
   const ph = Math.round(inner * 0.58), ch = inner - ph;
   const pTop = m.t, pBot = m.t + ph, cTop = pBot + gapP, cBot = cTop + ch;
@@ -737,7 +768,10 @@ function drawSeries(a) {
   svg.innerHTML = "";
   const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
   const txt = (attrs, str, parent) => { const t = el("text", { "font-size": 11, fill: "var(--text-tertiary)", ...attrs }, parent); t.textContent = str; return t; };
-  const d = a.days, n = d.length, tz = a.exchangeTz;
+  const tz = a.exchangeTz, short = seriesRange === "3M";
+  const lastT = a.days[a.days.length - 1].t;
+  const d = short ? a.days.filter((x) => x.t > lastT - 91 * 86400) : a.days, n = d.length;
+  $("series-title").textContent = `Price & daily change · past ${short ? "3" : "12"} months`;
   const X = (i) => m.l + ((i + 0.5) / n) * iw;
   const money = (v, dec) => v.toLocaleString(undefined, { style: "currency", currency: a.currency || "USD", minimumFractionDigits: dec, maximumFractionDigits: dec });
 
@@ -745,7 +779,7 @@ function drawSeries(a) {
   const start = d[0].close / (1 + d[0].chg / 100), end = d[n - 1].close;
   const closes = d.map((x) => x.close), lo = Math.min(...closes), hi = Math.max(...closes);
   const period = (end / start - 1) * 100;
-  $("series-sub").textContent = `${fmtPct(period, 1)} over 12 months · range ${money(lo, 2)}\u00a0to\u00a0${money(hi, 2)}`;
+  $("series-sub").textContent = `${fmtPct(period, 1)} over ${short ? "3" : "12"} months · range ${money(lo, 2)}\u00a0to\u00a0${money(hi, 2)}`;
 
   // ── price panel ──
   const pStep = niceStep((hi - lo) / 8 || 1);
@@ -778,9 +812,9 @@ function drawSeries(a) {
   [-2, 2].forEach((k) => {
     const v = a.mean + k * a.sd; if (Math.abs(v) >= R) return;
     el("line", { x1: m.l, x2: m.l + iw, y1: Yc(v), y2: Yc(v), stroke: "var(--text-secondary)", "stroke-dasharray": "4 4", opacity: .4 });
-    txt({ x: m.l + iw - 2, y: Yc(v) + (k > 0 ? -4 : 12), "text-anchor": "end", "font-size": 10.5 }, (k > 0 ? "+" : "−") + "2σ");
+    txt({ x: m.l + iw + 4, y: Yc(v) + 4, "text-anchor": "start", "font-size": 10.5 }, (k > 0 ? "+" : "−") + "2σ");
   });
-  const bw = iw / n, gap = bw > 3.5 ? 1 : 0, y0 = Yc(0);
+  const bw = iw / n, gap = bw > 9 ? 2 : bw > 3.5 ? 1 : 0, y0 = Yc(0);
   const bars = d.map((x, i) => {
     const y1 = Yc(x.chg), big = Math.abs((x.chg - a.mean) / a.sd) >= 2, last = i === n - 1;
     return el("rect", {
@@ -793,12 +827,23 @@ function drawSeries(a) {
   // month ticks on the shared time axis
   const mon = (t) => new Date(t * 1000).toLocaleDateString("en-US", { timeZone: tz, month: "short" });
   const yr = (t) => new Date(t * 1000).toLocaleDateString("en-US", { timeZone: tz, year: "numeric" });
-  let prev = mon(d[0].t), shown = 0;
+  const dow = (t) => new Date(t * 1000).getUTCDay();
+  const md = (t) => new Date(t * 1000).toLocaleDateString("en-US", { timeZone: tz, month: "short", day: "numeric" });
+  let prev = short ? dow(d[0].t) : mon(d[0].t), shown = 0;
   for (let i = 1; i < n; i++) {
-    const mm = mon(d[i].t); if (mm === prev) continue; prev = mm;
-    if (narrow && shown++ % 2) continue;
+    let label;
+    if (short) {                       // a tick at the first trading day of each week
+      const w = dow(d[i].t), newWeek = w < prev || d[i].t - d[i - 1].t > 3 * 86400; prev = w;
+      if (!newWeek) continue;
+      if (shown++ % (narrow ? 3 : 2)) continue;
+      label = md(d[i].t);
+    } else {
+      const mm = mon(d[i].t); if (mm === prev) continue; prev = mm;
+      if (narrow && shown++ % 2) continue;
+      label = mm === "Jan" ? yr(d[i].t) : mm;
+    }
     el("line", { x1: X(i), x2: X(i), y1: cBot - 4, y2: cBot, stroke: "var(--text-tertiary)", opacity: .5 });
-    txt({ x: X(i), y: cBot + 16, "text-anchor": "middle" }, mm === "Jan" ? yr(d[i].t) : mm);
+    txt({ x: X(i), y: cBot + 16, "text-anchor": "middle" }, label);
   }
 
   // ── shared crosshair ──
