@@ -195,6 +195,15 @@
   #series:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
   #series text { font-family: inherit; }
   .series-card { margin-top: 16px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--grid); border: 1px solid var(--border); }
+  .seg button {
+    border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 600;
+    min-width: 44px; height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .seg button:hover { color: var(--text-primary); }
+  .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .chart-sub { font-size: 12.5px; color: var(--text-tertiary); margin-top: 2px; }
   .hint { text-align: center; font-size: 12px; color: var(--text-tertiary); padding: 4px 0 2px; }
   #chart text { font-family: inherit; }
@@ -211,12 +220,14 @@
   @media (max-width: 720px) { .duo { grid-template-columns: minmax(0, 1fr); } }
   .gauge-card { padding: 18px 18px 20px; text-align: center; }
   .gauge-card .chart-head { text-align: left; }
-  #gauge { width: 100%; max-width: 380px; display: block; margin: 4px auto 0; overflow: visible; }
+  .gwrap { position: relative; width: 100%; max-width: 380px; margin: 6px auto 0; }
+  #gauge { width: 100%; display: block; overflow: visible; }
   #gauge text { font-family: inherit; }
-  #needle { transition: transform 1.1s cubic-bezier(.2, .9, .25, 1.05); }
-  @media (prefers-reduced-motion: reduce) { #needle { transition: none; } }
-  .g-val { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin-top: -6px; }
-  .g-sub { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  #g-knob { filter: drop-shadow(0 0 6px var(--g-glow)); }
+  .gread { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; pointer-events: none; }
+  .g-cap { font-size: 12px; font-weight: 600; color: var(--text-tertiary); letter-spacing: .02em; }
+  .g-val { font-size: clamp(30px, 9vw, 40px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+  .g-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; padding: 0 18%; }
   .insight { padding: 18px 20px; color: var(--text-secondary); font-size: 14.5px; display: flex; flex-direction: column; gap: 12px; }
   .insight p { margin: 0; }
   .insight .facts { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 13px; }
@@ -297,9 +308,14 @@
     <div class="duo">
       <div class="card gauge-card">
         <div class="chart-head"><h2>Today on the dial</h2></div>
-        <svg id="gauge" viewBox="0 0 380 208" role="img" aria-label="Gauge showing today's change from big down days on the left to big up days on the right"></svg>
-        <div class="g-val" id="g-val"></div>
-        <div class="g-sub" id="g-sub"></div>
+        <div class="gwrap">
+          <svg id="gauge" viewBox="0 0 380 228" role="img" aria-label="Gauge showing today's change from big down days on the left to big up days on the right"></svg>
+          <div class="gread">
+            <div class="g-cap">Today</div>
+            <div class="g-val" id="g-val"></div>
+            <div class="g-sub" id="g-sub"></div>
+          </div>
+        </div>
       </div>
       <div class="card insight" id="insight"></div>
     </div>
@@ -320,7 +336,16 @@
 
     <div class="card chart-card series-card" id="series-card">
       <div class="chart-head">
-        <div><h2>Price &amp; daily change · past 12 months</h2><div class="chart-sub" id="series-sub"></div></div>
+        <div>
+          <div class="title-row">
+            <h2 id="series-title">Price &amp; daily change · past 12 months</h2>
+            <div class="seg" id="range" role="group" aria-label="Chart period">
+              <button type="button" data-r="12M" aria-pressed="true">12M</button>
+              <button type="button" data-r="3M" aria-pressed="false">3M</button>
+            </div>
+          </div>
+          <div class="chart-sub" id="series-sub"></div>
+        </div>
         <div class="legend">
           <span><i class="sw line"></i>Close</span>
           <span><i class="sw" style="background:var(--up-bar)"></i>Up day</span>
@@ -329,7 +354,7 @@
         </div>
       </div>
       <svg id="series" role="img" aria-label="Daily closing price and daily percentage change over the past 12 months. Use left and right arrow keys to step through days."></svg>
-      <div class="hint">Solid bars moved more than 2σ. Hover or drag across either chart to check any day.</div>
+      <div class="hint">Solid bars moved more than 2σ (based on the past 12 months). Hover or drag across either chart to check any day.</div>
       <div class="tip" id="tip2"></div>
     </div>
 
@@ -574,55 +599,60 @@ function render(a) {
 
 function drawGauge(a) {
   const svg = $("gauge"), ns = "http://www.w3.org/2000/svg";
-  const cx = 190, cy = 176, r = 136, sw = 26;
-  const R = 3 * a.sd;                       // dial spans −3σ … +3σ, split at 0
-  const ang = (v) => Math.PI * (1 - (Math.max(-R, Math.min(R, v)) + R) / (2 * R));
-  const pt = (v, rad) => [cx + rad * Math.cos(ang(v)), cy - rad * Math.sin(ang(v))];
+  const cx = 190, cy = 190, r = 158, sw = 20;
+  const R = 3 * a.sd;                       // arc spans −3σ … +3σ, split at 0 (top)
+  const clampV = (v) => Math.max(-R, Math.min(R, v));
+  const ang = (v) => Math.PI * (1 - (clampV(v) + R) / (2 * R));
+  const pt = (v, rad = r) => [cx + rad * Math.cos(ang(v)), cy - rad * Math.sin(ang(v))];
+  const arc = (v0, v1, rad = r) => { const [x0, y0] = pt(v0, rad), [x1, y1] = pt(v1, rad); return `M${x0},${y0} A${rad},${rad} 0 0 ${v1 >= v0 ? 1 : 0} ${x1},${y1}`; };
   const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
   svg.innerHTML = "";
 
-  const reds = ["#f7cdcd", "#f2a9a9", "#ec8384", "#e25c5d", "#cc3a3b", "#a62324"];
-  const greens = ["#c9eecd", "#a1e0a8", "#72cd7d", "#43b552", "#239835", "#117b25"];
-  const N = 6, step = R / N, gapV = (2.5 / r) / Math.PI * 2 * R / 2;
-  const seg = (v0, v1, color, opacity) => {
-    const [x0, y0] = pt(v0, r), [x1, y1] = pt(v1, r);
-    el("path", { d: `M${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}`, fill: "none", stroke: color, "stroke-width": sw, opacity });
-  };
-  const ti = Math.min(N - 1, Math.floor(Math.abs(a.today.chg) / step));
-  for (let i = 0; i < N; i++) {
-    const hotDown = a.today.chg < 0 && i === ti, hotUp = a.today.chg >= 0 && i === ti;
-    seg(-(i + 1) * step + gapV, -i * step - gapV, reds[i], hotDown ? 1 : .82);
-    seg(i * step + gapV, (i + 1) * step - gapV, greens[i], hotUp ? 1 : .82);
-  }
+  const up = a.today.chg >= 0, col = up ? "var(--up-bar)" : "var(--down-bar)";
+  svg.style.setProperty("--g-glow", up ? "color-mix(in srgb, var(--up-bar) 70%, transparent)" : "color-mix(in srgb, var(--down-bar) 70%, transparent)");
 
-  // σ ticks with % labels
+  // track: soft red half, soft green half, rounded ends
+  el("path", { d: arc(-R, 0), fill: "none", stroke: "var(--down-bar)", "stroke-opacity": .16, "stroke-width": sw, "stroke-linecap": "round" });
+  el("path", { d: arc(0, R), fill: "none", stroke: "var(--up-bar)", "stroke-opacity": .16, "stroke-width": sw, "stroke-linecap": "round" });
+
+  // σ markers: small dots on the track, with labels outside
   for (let k = -2; k <= 2; k++) {
-    const v = k * a.sd, [x0, y0] = pt(v, r - sw / 2 - 5), [x1, y1] = pt(v, r - sw / 2 - 11);
-    el("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "var(--text-tertiary)", "stroke-width": k === 0 ? 2 : 1.25, "stroke-linecap": "round" });
-    const [lx, ly] = pt(v, r + sw / 2 + 8);
-    const t = el("text", { x: lx, y: ly + (k === 0 ? -2 : 4), "text-anchor": k < 0 ? "end" : k > 0 ? "start" : "middle", "font-size": 11.5, fill: "var(--text-tertiary)" });
+    const v = k * a.sd, [dx, dy] = pt(v);
+    el("circle", { cx: dx, cy: dy, r: k === 0 ? 2.6 : 2, fill: "var(--text-tertiary)", opacity: .7 });
+    const [lx, ly] = pt(v, r + sw / 2 + 10);
+    const t = el("text", { x: lx, y: ly + (k === 0 ? -1 : 4), "text-anchor": k < 0 ? "end" : k > 0 ? "start" : "middle", "font-size": 11, fill: "var(--text-tertiary)" });
     t.textContent = k === 0 ? "0%" : fmtPct(v, 1);
   }
-  const end = (x, label) => { const t = el("text", { x, y: cy + 24, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--text-secondary)" }); t.textContent = label; };
-  end(cx - r, "Down"); end(cx + r, "Up");
+  const endLbl = (v, label) => { const [x] = pt(v); const t = el("text", { x, y: cy + 36, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, fill: "var(--text-secondary)" }); t.textContent = label; };
+  endLbl(-R, "Down"); endLbl(R, "Up");
 
-  // needle (starts at 0, swings to today)
-  const g = el("g", { id: "needle", style: `transform-origin:${cx}px ${cy}px; transform: rotate(0deg)` });
-  const L = r - sw / 2 - 4;
-  el("path", { d: `M${cx - 6},${cy} L${cx - 1.2},${cy - L} Q${cx},${cy - L - 3} ${cx + 1.2},${cy - L} L${cx + 6},${cy} Z`, fill: "var(--text-primary)" }, g);
-  el("circle", { cx, cy, r: 12, fill: "var(--text-primary)" });
-  el("circle", { cx, cy, r: 4.5, fill: "var(--surface-1)" });
-  const deg = 90 - (ang(a.today.chg) * 180) / Math.PI;
-  requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `rotate(${deg}deg)`; }));
+  // value arc from 0 to today, and a glowing knob at its end
+  const fill = el("path", { fill: "none", stroke: col, "stroke-width": sw, "stroke-linecap": "round" });
+  const knob = el("g", { id: "g-knob" });
+  el("circle", { r: sw / 2 + 5, fill: "var(--surface-1)", stroke: col, "stroke-width": 4 }, knob);
+  el("circle", { r: 3.5, fill: col }, knob);
+  const place = (v) => {
+    fill.setAttribute("d", Math.abs(v) < 1e-9 ? "" : arc(0, v));
+    const [kx, ky] = pt(v); knob.setAttribute("transform", `translate(${kx},${ky})`);
+  };
+  const target = clampV(a.today.chg);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) place(target);
+  else {
+    place(0);
+    const t0 = performance.now(), dur = 900, ease = (x) => 1 - Math.pow(1 - x, 3);
+    const tick = (now) => { const k = Math.min(1, (now - t0) / dur); place(target * ease(k)); if (k < 1) svg._raf = requestAnimationFrame(tick); };
+    cancelAnimationFrame(svg._raf); svg._raf = requestAnimationFrame(tick);
+  }
 
-  const up = a.today.chg >= 0, total = a.n + 1;
+  const total = a.n + 1;
   $("g-val").textContent = fmtPct(a.today.chg);
   $("g-val").className = "g-val " + (up ? "up" : "down");
   const rank = up ? a.rankUp : a.rankDown, word = up ? "best" : "worst";
   let sub = rank === 1 ? `The ${word} day of the past year` : `${ordinal(rank)} ${word} day of the past ${total}`;
-  if (Math.abs(a.today.chg) > R) sub += " · off the dial (beyond 3σ)";
+  if (Math.abs(a.today.chg) > R) sub += " · beyond 3σ";
   $("g-sub").textContent = sub;
-  svg.setAttribute("aria-label", `Gauge: today ${fmtPct(a.today.chg)}, ${sub}. Dial runs from ${fmtPct(-R, 1)} to ${fmtPct(R, 1)}.`);
+  svg.setAttribute("aria-label", `Gauge: today ${fmtPct(a.today.chg)}, ${sub}. Scale runs from ${fmtPct(-R, 1)} to ${fmtPct(R, 1)}.`);
 }
 
 function freqPhrase(k, n) {
@@ -791,11 +821,24 @@ function drawChart(a) {
   }
 }
 
+let seriesRange = "12M";
+try { if (localStorage.getItem("dcr.range") === "3M") seriesRange = "3M"; } catch (e) {}
+function syncRange() {
+  document.querySelectorAll("#range button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === seriesRange)));
+}
+document.querySelectorAll("#range button").forEach((b) => b.addEventListener("click", () => {
+  seriesRange = b.dataset.r;
+  try { localStorage.setItem("dcr.range", seriesRange); } catch (e) {}
+  syncRange();
+  if (current) { $("series")._cur = undefined; drawSeries(current); }
+}));
+syncRange();
+
 function drawSeries(a) {
   const svg = $("series"), ns = "http://www.w3.org/2000/svg";
   const W = svg.clientWidth || 900, narrow = W < 520;
   const H = narrow ? 400 : 460;
-  const m = { t: 14, r: narrow ? 8 : 14, b: 26, l: narrow ? 46 : 58 }, gapP = 26;
+  const m = { t: 14, r: narrow ? 26 : 30, b: 26, l: narrow ? 46 : 58 }, gapP = 26;
   const iw = W - m.l - m.r, inner = H - m.t - m.b - gapP;
   const ph = Math.round(inner * 0.58), ch = inner - ph;
   const pTop = m.t, pBot = m.t + ph, cTop = pBot + gapP, cBot = cTop + ch;
@@ -803,7 +846,10 @@ function drawSeries(a) {
   svg.innerHTML = "";
   const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
   const txt = (attrs, str, parent) => { const t = el("text", { "font-size": 11, fill: "var(--text-tertiary)", ...attrs }, parent); t.textContent = str; return t; };
-  const d = a.days, n = d.length, tz = a.exchangeTz;
+  const tz = a.exchangeTz, short = seriesRange === "3M";
+  const lastT = a.days[a.days.length - 1].t;
+  const d = short ? a.days.filter((x) => x.t > lastT - 91 * 86400) : a.days, n = d.length;
+  $("series-title").textContent = `Price & daily change · past ${short ? "3" : "12"} months`;
   const X = (i) => m.l + ((i + 0.5) / n) * iw;
   const money = (v, dec) => v.toLocaleString(undefined, { style: "currency", currency: a.currency || "USD", minimumFractionDigits: dec, maximumFractionDigits: dec });
 
@@ -811,7 +857,7 @@ function drawSeries(a) {
   const start = d[0].close / (1 + d[0].chg / 100), end = d[n - 1].close;
   const closes = d.map((x) => x.close), lo = Math.min(...closes), hi = Math.max(...closes);
   const period = (end / start - 1) * 100;
-  $("series-sub").textContent = `${fmtPct(period, 1)} over 12 months · range ${money(lo, 2)}\u00a0to\u00a0${money(hi, 2)}`;
+  $("series-sub").textContent = `${fmtPct(period, 1)} over ${short ? "3" : "12"} months · range ${money(lo, 2)}\u00a0to\u00a0${money(hi, 2)}`;
 
   // ── price panel ──
   const pStep = niceStep((hi - lo) / 8 || 1);
@@ -844,9 +890,9 @@ function drawSeries(a) {
   [-2, 2].forEach((k) => {
     const v = a.mean + k * a.sd; if (Math.abs(v) >= R) return;
     el("line", { x1: m.l, x2: m.l + iw, y1: Yc(v), y2: Yc(v), stroke: "var(--text-secondary)", "stroke-dasharray": "4 4", opacity: .4 });
-    txt({ x: m.l + iw - 2, y: Yc(v) + (k > 0 ? -4 : 12), "text-anchor": "end", "font-size": 10.5 }, (k > 0 ? "+" : "−") + "2σ");
+    txt({ x: m.l + iw + 4, y: Yc(v) + 4, "text-anchor": "start", "font-size": 10.5 }, (k > 0 ? "+" : "−") + "2σ");
   });
-  const bw = iw / n, gap = bw > 3.5 ? 1 : 0, y0 = Yc(0);
+  const bw = iw / n, gap = bw > 9 ? 2 : bw > 3.5 ? 1 : 0, y0 = Yc(0);
   const bars = d.map((x, i) => {
     const y1 = Yc(x.chg), big = Math.abs((x.chg - a.mean) / a.sd) >= 2, last = i === n - 1;
     return el("rect", {
@@ -859,12 +905,23 @@ function drawSeries(a) {
   // month ticks on the shared time axis
   const mon = (t) => new Date(t * 1000).toLocaleDateString("en-US", { timeZone: tz, month: "short" });
   const yr = (t) => new Date(t * 1000).toLocaleDateString("en-US", { timeZone: tz, year: "numeric" });
-  let prev = mon(d[0].t), shown = 0;
+  const dow = (t) => new Date(t * 1000).getUTCDay();
+  const md = (t) => new Date(t * 1000).toLocaleDateString("en-US", { timeZone: tz, month: "short", day: "numeric" });
+  let prev = short ? dow(d[0].t) : mon(d[0].t), shown = 0;
   for (let i = 1; i < n; i++) {
-    const mm = mon(d[i].t); if (mm === prev) continue; prev = mm;
-    if (narrow && shown++ % 2) continue;
+    let label;
+    if (short) {                       // a tick at the first trading day of each week
+      const w = dow(d[i].t), newWeek = w < prev || d[i].t - d[i - 1].t > 3 * 86400; prev = w;
+      if (!newWeek) continue;
+      if (shown++ % (narrow ? 3 : 2)) continue;
+      label = md(d[i].t);
+    } else {
+      const mm = mon(d[i].t); if (mm === prev) continue; prev = mm;
+      if (narrow && shown++ % 2) continue;
+      label = mm === "Jan" ? yr(d[i].t) : mm;
+    }
     el("line", { x1: X(i), x2: X(i), y1: cBot - 4, y2: cBot, stroke: "var(--text-tertiary)", opacity: .5 });
-    txt({ x: X(i), y: cBot + 16, "text-anchor": "middle" }, mm === "Jan" ? yr(d[i].t) : mm);
+    txt({ x: X(i), y: cBot + 16, "text-anchor": "middle" }, label);
   }
 
   // ── shared crosshair ──
