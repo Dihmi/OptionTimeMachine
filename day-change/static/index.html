@@ -146,7 +146,21 @@
   .tip b { font-weight: 650; }
   .tip .muted { opacity: .7; }
 
-  .insight { padding: 16px 20px; margin-top: 16px; color: var(--text-secondary); font-size: 14px; }
+  .duo { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 720px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+  .gauge-card { padding: 18px 18px 20px; text-align: center; }
+  .gauge-card .chart-head { text-align: left; }
+  #gauge { width: 100%; max-width: 380px; display: block; margin: 4px auto 0; overflow: visible; }
+  #gauge text { font-family: inherit; }
+  #needle { transition: transform 1.1s cubic-bezier(.2, .9, .25, 1.05); }
+  @media (prefers-reduced-motion: reduce) { #needle { transition: none; } }
+  .g-val { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin-top: -6px; }
+  .g-sub { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .insight { padding: 18px 20px; color: var(--text-secondary); font-size: 14.5px; display: flex; flex-direction: column; gap: 12px; }
+  .insight p { margin: 0; }
+  .insight .facts { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 13px; }
+  .insight .facts div { display: flex; justify-content: space-between; gap: 12px; }
+  .insight .facts b { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
   .insight strong { color: var(--text-primary); font-weight: 620; }
 
   .extremes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
@@ -210,6 +224,16 @@
       <div class="tile"><div class="label">Bigger moves</div><div class="value" id="t-bigger"></div><div class="sub" id="t-bigger-sub"></div></div>
     </div>
 
+    <div class="duo">
+      <div class="card gauge-card">
+        <div class="chart-head"><h2>Today on the dial</h2></div>
+        <svg id="gauge" viewBox="0 0 380 208" role="img" aria-label="Gauge showing today's change from big down days on the left to big up days on the right"></svg>
+        <div class="g-val" id="g-val"></div>
+        <div class="g-sub" id="g-sub"></div>
+      </div>
+      <div class="card insight" id="insight"></div>
+    </div>
+
     <div class="card chart-card" id="chart-card">
       <div class="chart-head">
         <h2>Daily % change · past 12 months</h2>
@@ -222,8 +246,6 @@
       <svg id="chart" role="img" aria-label="Histogram of daily percentage changes"></svg>
       <div class="tip" id="tip"></div>
     </div>
-
-    <div class="card insight" id="insight"></div>
 
     <div class="extremes">
       <div class="card"><h3>Biggest up days</h3><ol id="ups"></ol></div>
@@ -328,10 +350,15 @@ function analyze(data) {
   else verdict = { label: "Typical day", color: "var(--good)" };
 
   const byChg = [...past].sort((a, b) => b.chg - a.chg);
+  const ups = xs.filter((x) => x > 0), downs = xs.filter((x) => x < 0);
+  const avg = (v) => (v.length ? v.reduce((p, c) => p + c, 0) / v.length : 0);
+  const rankUp = past.filter((d) => d.chg > today.chg).length + 1;
+  const rankDown = past.filter((d) => d.chg < today.chg).length + 1;
   return {
     ...data, days, today, past, n, mean, sd, z, magPct, bigger, sameDirBigger,
     bins, w, todayBin, verdict, prevClose: today.close / (1 + today.chg / 100),
     ups: byChg.slice(0, 5), downs: byChg.slice(-5).reverse(),
+    upDays: ups.length, downDays: downs.length, avgUp: avg(ups), avgDown: avg(downs), rankUp, rankDown,
   };
 }
 
@@ -374,7 +401,13 @@ function render(a) {
     "Outlier": "Today's move is in the tail of the distribution — worth checking for news or a catalyst.",
     "Extreme outlier": "Today's move is among the most extreme of the past year.",
   }[a.verdict.label];
-  $("insight").innerHTML = `<strong>${a.verdict.label}.</strong> ${blurb} ${freq}`;
+  $("insight").innerHTML = `<p><strong>${a.verdict.label}.</strong> ${blurb}</p><p>${freq}</p>
+    <div class="facts">
+      <div><span>Typical up day</span><b class="up">${fmtPct(a.avgUp)}</b></div>
+      <div><span>Typical down day</span><b class="down">${fmtPct(a.avgDown)}</b></div>
+      <div><span>Up days / down days</span><b>${a.upDays} / ${a.downDays}</b></div>
+    </div>`;
+  drawGauge(a);
 
   const li = (d) => `<li><span>${fmtDate(d.t, tz, { month: "short", day: "numeric", year: "numeric" })}</span><span class="${d.chg >= 0 ? "up" : "down"}">${fmtPct(d.chg)}</span></li>`;
   $("ups").innerHTML = a.ups.map(li).join("");
@@ -385,6 +418,59 @@ function render(a) {
 
   $("result").classList.add("show");
   drawChart(a);
+}
+
+function drawGauge(a) {
+  const svg = $("gauge"), ns = "http://www.w3.org/2000/svg";
+  const cx = 190, cy = 176, r = 136, sw = 26;
+  const R = 3 * a.sd;                       // dial spans −3σ … +3σ, split at 0
+  const ang = (v) => Math.PI * (1 - (Math.max(-R, Math.min(R, v)) + R) / (2 * R));
+  const pt = (v, rad) => [cx + rad * Math.cos(ang(v)), cy - rad * Math.sin(ang(v))];
+  const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  svg.innerHTML = "";
+
+  const reds = ["#f7cdcd", "#f2a9a9", "#ec8384", "#e25c5d", "#cc3a3b", "#a62324"];
+  const greens = ["#c9eecd", "#a1e0a8", "#72cd7d", "#43b552", "#239835", "#117b25"];
+  const N = 6, step = R / N, gapV = (2.5 / r) / Math.PI * 2 * R / 2;
+  const seg = (v0, v1, color, opacity) => {
+    const [x0, y0] = pt(v0, r), [x1, y1] = pt(v1, r);
+    el("path", { d: `M${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}`, fill: "none", stroke: color, "stroke-width": sw, opacity });
+  };
+  const ti = Math.min(N - 1, Math.floor(Math.abs(a.today.chg) / step));
+  for (let i = 0; i < N; i++) {
+    const hotDown = a.today.chg < 0 && i === ti, hotUp = a.today.chg >= 0 && i === ti;
+    seg(-(i + 1) * step + gapV, -i * step - gapV, reds[i], hotDown ? 1 : .82);
+    seg(i * step + gapV, (i + 1) * step - gapV, greens[i], hotUp ? 1 : .82);
+  }
+
+  // σ ticks with % labels
+  for (let k = -2; k <= 2; k++) {
+    const v = k * a.sd, [x0, y0] = pt(v, r - sw / 2 - 5), [x1, y1] = pt(v, r - sw / 2 - 11);
+    el("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "var(--text-tertiary)", "stroke-width": k === 0 ? 2 : 1.25, "stroke-linecap": "round" });
+    const [lx, ly] = pt(v, r + sw / 2 + 8);
+    const t = el("text", { x: lx, y: ly + (k === 0 ? -2 : 4), "text-anchor": k < 0 ? "end" : k > 0 ? "start" : "middle", "font-size": 11.5, fill: "var(--text-tertiary)" });
+    t.textContent = k === 0 ? "0%" : fmtPct(v, 1);
+  }
+  const end = (x, label) => { const t = el("text", { x, y: cy + 24, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--text-secondary)" }); t.textContent = label; };
+  end(cx - r, "Down"); end(cx + r, "Up");
+
+  // needle (starts at 0, swings to today)
+  const g = el("g", { id: "needle", style: `transform-origin:${cx}px ${cy}px; transform: rotate(0deg)` });
+  const L = r - sw / 2 - 4;
+  el("path", { d: `M${cx - 6},${cy} L${cx - 1.2},${cy - L} Q${cx},${cy - L - 3} ${cx + 1.2},${cy - L} L${cx + 6},${cy} Z`, fill: "var(--text-primary)" }, g);
+  el("circle", { cx, cy, r: 12, fill: "var(--text-primary)" });
+  el("circle", { cx, cy, r: 4.5, fill: "var(--surface-1)" });
+  const deg = 90 - (ang(a.today.chg) * 180) / Math.PI;
+  requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `rotate(${deg}deg)`; }));
+
+  const up = a.today.chg >= 0, total = a.n + 1;
+  $("g-val").textContent = fmtPct(a.today.chg);
+  $("g-val").className = "g-val " + (up ? "up" : "down");
+  const rank = up ? a.rankUp : a.rankDown, word = up ? "best" : "worst";
+  let sub = rank === 1 ? `The ${word} day of the past year` : `${ordinal(rank)} ${word} day of the past ${total}`;
+  if (Math.abs(a.today.chg) > R) sub += " · off the dial (beyond 3σ)";
+  $("g-sub").textContent = sub;
+  svg.setAttribute("aria-label", `Gauge: today ${fmtPct(a.today.chg)}, ${sub}. Dial runs from ${fmtPct(-R, 1)} to ${fmtPct(R, 1)}.`);
 }
 
 function freqPhrase(k, n) {
