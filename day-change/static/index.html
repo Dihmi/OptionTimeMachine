@@ -166,13 +166,15 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
   .sw.band { background: var(--band-1); outline: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
-  #chart { width: 100%; display: block; }
+  #chart { width: 100%; display: block; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  #chart:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
+  .hint { text-align: center; font-size: 12px; color: var(--text-tertiary); padding: 4px 0 2px; }
   #chart text { font-family: inherit; }
 
   .tip {
     position: absolute; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .1s;
     background: var(--text-primary); color: var(--surface-1); padding: 8px 10px; border-radius: 8px;
-    font-size: 12.5px; line-height: 1.4; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px));
+    font-size: 12.5px; line-height: 1.4; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.18);
   }
   .tip b { font-weight: 650; }
   .tip .muted { opacity: .7; }
@@ -285,7 +287,8 @@
           <span><i class="sw band"></i>±1σ / ±2σ range</span>
         </div>
       </div>
-      <svg id="chart" role="img" aria-label="Histogram of daily percentage changes"></svg>
+      <svg id="chart" role="img" aria-label="Histogram of daily percentage changes. Use left and right arrow keys to read values."></svg>
+      <div class="hint">Hover, or drag a finger across the chart, to check any value</div>
       <div class="tip" id="tip"></div>
     </div>
 
@@ -592,35 +595,19 @@ function drawChart(a) {
   // bars (2px surface gap between neighbors, 4px rounded tops anchored to baseline)
   const bw = iw / a.bins.length;
   const gap = bw > 6 ? 2 : bw > 3 ? 1 : 0;
-  const tip = $("tip"), card = $("chart-card");
+  const barEls = [];
   a.bins.forEach((b, i) => {
     const isToday = i === a.todayBin;
     const bx = X(b.x0) + gap / 2, w = Math.max(1, bw - gap);
-    const g = el("g", {});
     if (b.count > 0) {
       const h = ih - (Y(b.count) - m.t);
       const r = Math.min(4, w / 2, h);
       const y = Y(b.count);
-      el("path", {
+      barEls[i] = el("path", {
         d: `M${bx},${m.t + ih} V${y + r} Q${bx},${y} ${bx + r},${y} H${bx + w - r} Q${bx + w},${y} ${bx + w},${y + r} V${m.t + ih} Z`,
-        fill: isToday ? "var(--today)" : "var(--bar)", class: "bar",
-      }, g);
+        fill: isToday ? "var(--today)" : "var(--bar)",
+      });
     }
-    // generous hit target: full column height
-    const hit = el("rect", { x: X(b.x0), y: m.t, width: bw, height: ih, fill: "transparent" }, g);
-    hit.addEventListener("mouseenter", () => {
-      const p = g.querySelector(".bar"); if (p && !isToday) p.setAttribute("fill", "var(--bar-hover)");
-      tip.innerHTML = `<b>${fmtPct(b.x0)} to ${fmtPct(b.x1)}</b><br>${b.count} day${b.count === 1 ? "" : "s"} <span class="muted">· ${((b.count / a.n) * 100).toFixed(1)}% of the year</span>${isToday ? `<br><b>Today: ${fmtPct(a.today.chg)}</b>` : ""}`;
-      const sr = svg.getBoundingClientRect(), cr = card.getBoundingClientRect();
-      const scale = sr.width / W;
-      tip.style.left = (sr.left - cr.left + (X(b.x0) + bw / 2) * scale) + "px";
-      tip.style.top = (sr.top - cr.top + Math.min(Y(b.count), m.t + ih - 10) * scale) + "px";
-      tip.style.opacity = 1;
-    });
-    hit.addEventListener("mouseleave", () => {
-      const p = g.querySelector(".bar"); if (p && !isToday) p.setAttribute("fill", "var(--bar)");
-      tip.style.opacity = 0;
-    });
   });
 
   // baseline
@@ -644,6 +631,70 @@ function drawChart(a) {
   lt.setAttribute("x", lx + real / 2);
   // keep the marker line from running through the pill
   svg.querySelector("line[stroke='var(--today)']").setAttribute("y1", m.t + 8 + lh);
+
+  // ── interactive crosshair: hover, drag (touch) or arrow keys to read any value ──
+  const tip = $("tip"), card = $("chart-card"), xs = a.past.map((d) => d.chg);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const cross = el("g", { visibility: "hidden", "pointer-events": "none" });
+  const cl = el("line", { y1: m.t, y2: m.t + ih, stroke: "var(--text-primary)", "stroke-width": 1.5, opacity: .75 }, cross);
+  const cdot = el("circle", { cy: m.t + ih, r: 4.5, fill: "var(--text-primary)", stroke: "var(--surface-1)", "stroke-width": 2 }, cross);
+  const pr = el("rect", { y: m.t + ih + 7, height: 20, rx: 10, fill: "var(--text-primary)" }, cross);
+  const pt = el("text", { y: m.t + ih + 21, "text-anchor": "middle", "font-size": 11.5, "font-weight": 650, fill: "var(--surface-1)" }, cross);
+  let hot = -1;
+  const setHot = (i) => {
+    if (hot === i) return;
+    if (barEls[hot] && hot !== a.todayBin) barEls[hot].setAttribute("fill", "var(--bar)");
+    hot = i;
+    if (barEls[hot] && hot !== a.todayBin) barEls[hot].setAttribute("fill", "var(--bar-hover)");
+  };
+  const show = (v, snap = true) => {
+    v = clamp(v, x0, x1);
+    if (snap && Math.abs(X(v) - X(a.today.chg)) < 6) v = a.today.chg;   // pointer snaps onto today's marker
+    const isT = v === a.today.chg;
+    svg._cur = v;
+    const px = X(v);
+    cross.setAttribute("visibility", "visible");
+    cl.setAttribute("x1", px); cl.setAttribute("x2", px); cdot.setAttribute("cx", px);
+    pt.textContent = fmtPct(v);
+    const tw = pt.getComputedTextLength() + 16, pl = clamp(px - tw / 2, 0, W - tw);
+    pr.setAttribute("x", pl); pr.setAttribute("width", tw); pt.setAttribute("x", pl + tw / 2);
+    const bi = clamp(Math.floor((v - x0) / a.w + 1e-9), 0, a.bins.length - 1), b = a.bins[bi];
+    setHot(bi);
+    const below = xs.filter((x) => x < v).length;
+    const bigger = xs.filter((x) => Math.abs(x) >= Math.abs(v)).length;
+    const z = (v - a.mean) / a.sd;
+    tip.innerHTML = `<b>${isT ? "Today " : ""}${fmtPct(v)}</b> <span class="muted">· ${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)}σ</span><br>`
+      + `${Math.round((below / a.n) * 100)}% of days closed lower<br>`
+      + `${bigger} day${bigger === 1 ? "" : "s"} moved ≥ ${Math.abs(v).toFixed(2)}% either way<br>`
+      + `<span class="muted">Bar ${fmtPct(b.x0)} to ${fmtPct(b.x1)}: ${b.count} day${b.count === 1 ? "" : "s"}</span>`;
+    // sit beside the line, inside the plot: right of it if there is room, else left
+    const sr = svg.getBoundingClientRect(), cr = card.getBoundingClientRect(), tw2 = tip.offsetWidth;
+    const lineX = sr.left - cr.left + px * (sr.width / W);
+    tip.style.left = (lineX + 12 + tw2 < cr.width - 6 ? lineX + 12 : Math.max(6, lineX - 12 - tw2)) + "px";
+    tip.style.top = (sr.top - cr.top + (m.t + 36) * (sr.height / H)) + "px";
+    tip.style.opacity = 1;
+  };
+  const hide = () => { cross.setAttribute("visibility", "hidden"); setHot(-1); tip.style.opacity = 0; };
+  const valueAt = (e) => { const sr = svg.getBoundingClientRect(); return x0 + (((e.clientX - sr.left) * (W / sr.width) - m.l) / iw) * (x1 - x0); };
+  const overlay = el("rect", { x: 0, y: m.t, width: W, height: ih + m.b, fill: "transparent", style: "cursor: crosshair" });
+  overlay.addEventListener("pointerdown", (e) => show(valueAt(e)));
+  overlay.addEventListener("pointermove", (e) => show(valueAt(e)));
+  overlay.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  svg.style.touchAction = "pan-y";       // horizontal drags move the marker, vertical ones still scroll
+  svg.setAttribute("tabindex", "0");
+  svg._hide = hide;
+  svg.onfocus = () => show(svg._cur ?? a.today.chg);
+  svg.onblur = hide;
+  svg.onkeydown = (e) => {
+    const step = e.shiftKey ? a.w : a.w / 5;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault(); show((svg._cur ?? a.today.chg) + (e.key === "ArrowRight" ? step : -step), false);
+    } else if (e.key === "Escape") hide();
+  };
+  if (!svg._outside) {
+    svg._outside = true;
+    document.addEventListener("pointerdown", (e) => { if (!svg.contains(e.target)) svg._hide && svg._hide(); });
+  }
 }
 
 function niceStep(raw) {
