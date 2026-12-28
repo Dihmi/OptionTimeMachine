@@ -67,3 +67,8 @@ saving, export and the check on import all follow from it. To make a value do so
 
 `js/drafts.js` holds ideas under discussion (citizens, weather, mythical visitors) as data and sketches, for the "Draft ideas" page of
 the catalogue (`gallery.html#drafts`). The game does not load it.
+
+## Deleting a PACT
+
+"Delete this PACT" is at the bottom of its panel, whatever its state. It asks once, removes the building and all its days, and can be undone
+from the message that follows. "Let this one go" is different: it ends the PACT and keeps the building.

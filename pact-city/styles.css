@@ -130,7 +130,7 @@ body.busy #dock{transform:translate(-50%,30px)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:18px}
 nav{transition:transform .5s var(--spring)}
 @media(min-width:601px){body.detail nav{transform:translateX(calc(-1*clamp(320px,42vw,392px)))}}
-.acts button{flex:1 1 auto}
+.acts button{flex:1 1 auto}.acts p{flex-basis:100%}.acts .plain{flex-basis:100%;min-height:44px;font-weight:600;font-size:15px;color:var(--soft);border-radius:6px}.acts .plain:hover{color:var(--accent);background:var(--well)}
 
 #sheet,#census,#settings{left:50%;top:50%;transform:translate(-50%,-50%);border-radius:12px;animation:pop .5s var(--spring)}
 @keyframes pop{from{opacity:0;transform:translate(-50%,-46%) scale(.97)}}

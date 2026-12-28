@@ -142,12 +142,12 @@
   }
   function close() {
     if (!open) return; $(open).hidden = true; open = null; $('veil').hidden = true; document.body.classList.remove('busy', 'detail'); cardId = null; scene.select(null); cancelAnimationFrame(prevRaf);
-    for (const el of [document.querySelector('header'), $('dock'), $('index'), $('zoom'), $('city')]) el.inert = false; insets(); $('invite').hidden = !!state.buildings.length; if (back && back.isConnected) back.focus({ preventScroll: true });
+    for (const el of [document.querySelector('header'), $('dock'), $('index'), $('zoom'), $('city')]) el.inert = false; $('invite').hidden = !!state.buildings.length; insets(); if (back && back.isConnected) back.focus({ preventScroll: true });
   }
   const narrow = () => innerWidth <= 600;
   function insets() {
     const n = innerWidth <= 720, dock = isFull ? 30 : $('dock').hidden ? 0 : $('dock').offsetHeight + 24;
-    document.documentElement.style.setProperty('--above', (open || !dock ? 20 : dock + 8) + 'px');
+    document.documentElement.style.setProperty('--above', (open ? 20 : !$('invite').hidden ? innerHeight - $('invite').getBoundingClientRect().top + 14 : !dock ? 20 : dock + 8) + 'px');
     scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 76 : isFull ? 40 : 24, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
   }
   document.addEventListener('keydown', e => {
@@ -195,13 +195,14 @@
   function renderCard() {
     const b = find(cardId), el = $('card'); if (!b) return close(); const a = M.current(b), st = a.status, d = M.districtOf(b.plot), y = M.kept(b), n = M.rested(b), m = M.missed(b), s = M.score(b);
     const past = b.attempts.slice(0, -1).map(q => `<p>First built from ${full(q.start)}: ${signed(M.score(b, q))} of ${b.duration} points, then gone wild.</p>`).join('');
-    const reopen = M.canReopen(b, today) ? '<button class="ghost" data-act="reopen">Reopen where I left off</button>' : '', acts = asking ? `<p style="flex-basis:100%">Let this one go? ${s > 0 ? `It keeps its ${plural(s, 'point')} and is finished at that size.` : 'Nature takes over, and it keeps its place in the city.'}</p><button class="ghost" data-act="keep">Keep building</button><button class="primary" data-act="drop">Let it go</button>`
+    const reopen = M.canReopen(b, today) ? '<button class="ghost" data-act="reopen">Reopen where I left off</button>' : '', acts = asking === 'delete' ? `<p>Delete this PACT? Its building and all its days leave the city.${st === 'building' ? ' To stop but keep the building, let it go instead.' : ''}</p><button class="ghost" data-act="keep">Keep it</button><button class="primary" data-act="delete">Delete</button>`
+      : asking ? `<p>Let this one go? ${s > 0 ? `It keeps its ${plural(s, 'point')} and is finished at that size.` : 'Nature takes over, and it keeps its place in the city.'}</p><button class="ghost" data-act="keep">Keep building</button><button class="primary" data-act="drop">Let it go</button>`
       : st === 'building' ? '<button class="ghost" data-act="ask">Let this one go</button>'
       : st === 'ruin' ? `<button class="primary" data-act="renovate">Renovate, day 1 today</button>${reopen}`
       : `<button class="ghost" data-act="again">Declare a follow-up PACT</button>${reopen}`;
     el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.answersToday(b, today) ? `<p class="small">Today</p>${yn(b)}` : ''}
       <div class="figs"><div class="score"><b>${signed(s)}</b>of ${b.duration} points</div><div><b>${y}</b>done</div><div><b>${n}</b>rest</div><div><b>${m}</b>missed</div></div>
-      ${calendar(b, a, M.canCorrect(b, today))}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span><i class="m"></i><span>Missed</span>${M.canCorrect(b, today) ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`; if (open === 'card') paintCard(b);
+      ${calendar(b, a, M.canCorrect(b, today))}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span><i class="m"></i><span>Missed</span>${M.canCorrect(b, today) ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}${asking ? '' : '<button class="plain" data-act="askdelete">Delete this PACT</button>'}</div>`; if (open === 'card') paintCard(b);
   }
   /* On a phone the card covers the city, so the building comes along, and rises there. */
   let cardRaf = 0, cardP = null;
@@ -213,7 +214,8 @@
   $('card').addEventListener('click', e => {
     const b = find(cardId), q = e.target.closest('[data-day],[data-act]'); if (!b || !q) return; const day = q.dataset.day, act = q.dataset.act;
     if (day) { record(b, { y: 'n', n: 'm', m: 'y' }[M.current(b).checks[day]] || 'y', day); if (open === 'card') { const s = $('card').scrollTop; renderCard(); $('card').scrollTop = s; $('card').querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true }); } return; }
-    if (act === 'ask' || act === 'keep') { asking = act === 'ask'; renderCard(); $('card').scrollTop = 1e6; return; }
+    if (act === 'ask' || act === 'askdelete' || act === 'keep') { const was = asking; asking = act === 'keep' ? false : act === 'ask' ? 'drop' : 'delete'; renderCard(); $('card').scrollTop = 1e6; $('card').querySelector(`[data-act="${asking ? 'keep' : was === 'delete' ? 'askdelete' : 'ask'}"]`)?.focus({ preventScroll: true }); return; }
+    if (act === 'delete') { close(); const undo = change(() => { state.buildings = state.buildings.filter(o => o.id !== b.id); }); scene.gone(b); $('invite').hidden = !!state.buildings.length; insets(); scene.frameCity(); document.querySelector(state.buildings.length ? '#new-pact' : '#invite-new').focus({ preventScroll: true }); toast('PACT deleted.', () => { undo(); $('invite').hidden = !!state.buildings.length; insets(); const o = find(b.id); if (o) { scene.play('found', o); scene.frameCity(); } }, 9000); return; }
     if (act === 'drop') { asking = false; const from = B.progress(b), undo = change(() => M.abandon(b, today)), stands = M.current(b).status === 'complete'; if (stands) scene.play('finish', b, Math.min(.85, from ? .85 : 0)); else scene.play('fall', b); toast(stands ? 'Let go. What you built stands.' : 'Let go. A record, not a reset.', undo); }
     if (act === 'renovate') { const undo = change(() => { M.renovate(b, today); }); scene.play('found', b); toast('Back on site. Day one of the restoration.', undo); }
     if (act === 'reopen') { const undo = change(() => M.reopen(b, today)); scene.play('found', b); toast('Welcome back. The site is open again.', undo); }
