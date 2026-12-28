@@ -105,7 +105,7 @@ body.busy #dock{transform:translate(-50%,30px)}
 .cal .y{background:var(--kept);color:var(--go-ink)}.night .cal .y{color:#1f2b3a}
 .cal .n{background:none;box-shadow:inset 0 0 0 1.5px var(--rest);color:var(--ink)}
 /* every other month sits on its own band, so the calendar reads in stripes */
-.cal .alt::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--band)}
+.cal .d.alt::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--band)}
 .cal .alt:not(.y){background:none}.cal .alt.y{background:var(--kept2)}
 .cal .f{background:none}.cal .t{outline:2px solid var(--accent);outline-offset:1px}
 .key{font-size:13px;color:var(--soft);margin-top:10px}

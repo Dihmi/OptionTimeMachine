@@ -17,7 +17,7 @@ node --test test/*.test.js    # rules: dates, completion, lapsing, import
 | `js/model.js` | Rules and data, no DOM. Dates are local calendar days. |
 | `js/light.js` | Palettes by hour. Every colour passes through them. |
 | `js/iso.js` | The isometric renderer: walls, roofs, domes, windows. |
-| `js/buildings.js` | Six families of architecture, construction, scaffolding, ruins. |
+| `js/buildings.js` | Six families of architecture, construction, ruins. |
 | `js/scene.js` | Camera, sea and sky, streets, traffic, animation, gestures. |
 | `js/ui.js` | Panels, check-ins, storage, export and import. |
 

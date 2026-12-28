@@ -166,7 +166,7 @@
     if (day) { const v = { y: 'n', n: null }[M.current(b).checks[day]]; record(b, v === undefined ? 'y' : v, day); if (open === 'card') { const s = $('card').scrollTop; renderCard(); $('card').scrollTop = s; $('card').querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true }); } return; }
     if (act === 'ask' || act === 'keep') { asking = act === 'ask'; renderCard(); $('card').scrollTop = 1e6; return; }
     if (act === 'drop') { asking = false; const undo = change(() => M.abandon(b, today)); scene.play('fall', b); toast('Let go. A ruin is a record, not a reset.', undo); }
-    if (act === 'renovate') { const undo = change(() => { M.renovate(b, today); }); scene.play('found', b); toast('Scaffolding up. Day one of the restoration.', undo); }
+    if (act === 'renovate') { const undo = change(() => { M.renovate(b, today); }); scene.play('found', b); toast('Back on site. Day one of the restoration.', undo); }
     if (act === 'reopen') { const undo = change(() => M.reopen(b, today)); scene.play('found', b); toast('Welcome back. The site is open again.', undo); }
     if (act === 'again') return declare({ action: b.action, minutes: b.minutes, duration: b.duration, category: b.category });
     renderCard(); scene.visit(b); $('card').querySelector('.close').focus({ preventScroll: true });

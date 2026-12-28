@@ -7,6 +7,8 @@
   const proj = (x, y, z = 0) => [(x - y) * C, (x + y) * S - z];
   const CONF = ['#d8704f', '#e9b44c', '#7fae9c', '#f6e6c8', '#6d8b97', '#e7a88c'];
 
+  function blades(g, l, turn) { const ctx = g.ctx, [x, y] = g.pt(...l.at); ctx.save(); ctx.translate(x, y); ctx.transform(C, -S * .4, 0, 1, 0, 0); ctx.rotate(turn); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillStyle = g.col('#fbf1dd', .9); ctx.fillRect(.03, -l.r, .2, l.r * .82); ctx.strokeStyle = g.col('#8f6f55', .4); ctx.lineWidth = .035; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -l.r); ctx.stroke(); ctx.lineWidth = .012; for (let k2 = 1; k2 < 5; k2++) { ctx.beginPath(); ctx.moveTo(.03, -l.r + k2 * .17); ctx.lineTo(.23, -l.r + k2 * .17); ctx.stroke(); } } ctx.fillStyle = g.col('#8f6f55', .5); ctx.beginPath(); ctx.arc(0, 0, .07, 0, 7); ctx.fill(); ctx.restore(); }
+
   function make(canvas, hooks) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -162,10 +164,10 @@
     }
     function paint(g, b, pl, p, mode, bounce) {
       const lvl = mode === 'building' ? B.ruinLevel(b) : 0;
-      if (mode === 'building') { B.siteStuff(g, pl, true); B.scaffold(g, pl, p, true); }
+      if (mode === 'building') B.siteStuff(g, pl, true);
       B.structure(g, pl, p, { mode, ruin: lvl, bounce });
       if (mode === 'ruin') B.ivy(g, pl, p);
-      if (mode === 'building') { if (lvl > p) { g.ctx.globalAlpha = .8; B.scaffold(g, pl, lvl); g.ctx.globalAlpha = 1; } else B.scaffold(g, pl, p); B.siteStuff(g, pl); }
+      if (mode === 'building') B.siteStuff(g, pl);
     }
     function mast(g, b, h) { // tower crane, back corner
       const X = -1.62, Y = -1.62, c = '#dca044'; for (const [a, d] of [[0, 0], [.16, 0], [0, .16], [.16, .16]]) g.post(X + a, Y + d, 0, h, .03, c);
@@ -322,7 +324,7 @@
     function alive(g, b, pl) {
       for (const l of pl.live) { const [x, y] = g.pt(...l.at);
         if (l.type === 'steam') for (let i = 0; i < 4; i++) { const q = ((t * .22 + i / 4 + b.seed % 7 / 7) % 1); ctx.globalAlpha = Math.sin(q * Math.PI) * .42; ctx.fillStyle = css(mixC(env.cloud, [255, 255, 255], .3 * (1 - env.night))); ctx.beginPath(); ctx.arc(x + Math.sin(q * 5 + i) * .08 + q * .3, y - q * 1.05, .06 + q * .17, 0, 7); ctx.fill(); }
-        if (l.type === 'blades') { ctx.save(); ctx.translate(x, y); ctx.transform(C, -S * .4, 0, 1, 0, 0); ctx.rotate(calm.matches ? .5 : t * .5); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillStyle = g.col('#fbf1dd', .9); ctx.fillRect(.03, -l.r, .2, l.r * .82); ctx.strokeStyle = g.col('#8f6f55', .4); ctx.lineWidth = .035; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -l.r); ctx.stroke(); ctx.lineWidth = .012; for (let k2 = 1; k2 < 5; k2++) { ctx.beginPath(); ctx.moveTo(.03, -l.r + k2 * .17); ctx.lineTo(.23, -l.r + k2 * .17); ctx.stroke(); } } ctx.fillStyle = g.col('#8f6f55', .5); ctx.beginPath(); ctx.arc(0, 0, .07, 0, 7); ctx.fill(); ctx.restore(); }
+        if (l.type === 'blades') blades(g, l, calm.matches ? .5 : t * .5);
       }
       ctx.globalAlpha = 1;
       if (M.kept(b) / b.duration >= .9) { const [x, y] = g.pt(...pl.tip); ctx.strokeStyle = g.col('#8f6f55', .5); ctx.lineWidth = .03; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - .62); ctx.stroke(); ctx.fillStyle = g.col('#d9654a', .9); ctx.beginPath(); ctx.moveTo(x, y - .62); const f = i => calm.matches ? 0 : Math.sin(t * 4 - i * 2.4) * .045 * i; ctx.quadraticCurveTo(x + .22, y - .66 + f(1), x + .5, y - .56 + f(1.6)); ctx.lineTo(x + .5, y - .32 + f(1.6)); ctx.quadraticCurveTo(x + .22, y - .4 + f(1), x, y - .34); ctx.fill(); }
@@ -448,8 +450,9 @@
     const c = canvas.getContext('2d'), pl = B.plan(b), top = (fit || pl.peak) + .9, s = Math.min(w / 7.6, h / (top + 3.1)); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(d * s, 0, 0, d * s, d * w / 2, d * (h - 2.45 * s)); c.lineJoin = 'round'; const env = at(hour), g = new G(c, env);
     if (ground) { c.save(); c.globalAlpha = .18; c.translate(0, .35); g.slab(-2.1, -2.1, 0, 4.2, 4.2, '#4a4258'); c.restore(); g.box(-2.05, -2.05, -.16, 4.1, 4.1, .16, '#dcc29a', '#ede0c6'); if (mode === 'building') B.siteFloor(g, b.seed); else g.slab(-1.88, -1.88, 0, 3.76, 3.76, mode === 'ruin' || ['Health', 'Relationships', 'Other'].includes(b.category) ? '#adbf88' : '#ecdfc5'); }
-    if (mode === 'building') { B.siteStuff(g, pl, true); B.scaffold(g, pl, p, true); }
-    B.structure(g, pl, p, { mode, bounce, ruin: mode === 'building' ? B.ruinLevel(b) : 0 }); if (mode === 'ruin') B.ivy(g, pl, p); if (mode === 'building') { B.scaffold(g, pl, p); B.siteStuff(g, pl); }
+    if (mode === 'building') B.siteStuff(g, pl, true);
+    B.structure(g, pl, p, { mode, bounce, ruin: mode === 'building' ? B.ruinLevel(b) : 0 }); if (mode === 'ruin') B.ivy(g, pl, p); if (mode === 'building') B.siteStuff(g, pl);
+    if (mode === 'complete' && p >= 1) for (const l of pl.live) if (l.type === 'blades') blades(g, l, .5);
     if (ground && mode === 'complete' && p >= 1) for (const [x, y] of pl.garden) if (x + y > .2) { const q = g.pt(x, y, 0); c.strokeStyle = g.col('#84664c', .4); c.lineWidth = .06; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0], q[1] - .4); c.stroke(); for (const [a, e2, rr] of [[-.15, -.55, .24], [.15, -.52, .24], [0, -.74, .27]]) { c.fillStyle = g.col('#7f9f6d', .05); c.beginPath(); c.arc(q[0] + a, q[1] + e2, rr, 0, 7); c.fill(); } for (const [a, e2, rr] of [[-.2, -.6, .16], [.1, -.58, .16], [-.06, -.8, .19]]) { c.fillStyle = g.col('#7f9f6d', .85); c.beginPath(); c.arc(q[0] + a, q[1] + e2, rr, 0, 7); c.fill(); } }
   }
   window.Scene = { make, portrait };
