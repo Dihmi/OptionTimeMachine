@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PACiTy catalogue</title>
-<meta name="claude:search" content="A catalogue of every building design in PACiTy, the habit tracker drawn as an isometric city. Rows by category, from small to landmark. Switch between finished, under construction and ruin, change the light, and step through colour variations. Also: building gallery, contact sheet, design reference.">
+<meta name="claude:search" content="A catalogue of every building design in PACiTy, the habit tracker drawn as an isometric city. Rows by category, from small to landmark. Switch between finished, under construction and ruin, change the light, and step through colour variations. A second view explains how buildings grow, with a try-it-yourself building and worked examples. Also: building gallery, contact sheet, design reference.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <style>
@@ -15,13 +15,45 @@ p{margin:8px 0 0;max-width:62ch;color:var(--soft)}
 .bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 20px;padding:14px 0;margin-top:14px}.bar div{display:flex;gap:4px;flex-wrap:wrap}
 button{font:600 15px "Instrument Sans",system-ui,sans-serif;color:inherit;background:var(--well);border:0;min-height:44px;padding:0 16px;border-radius:22px;cursor:pointer}button[aria-pressed=true]{background:var(--go);color:var(--goink)}:focus-visible{outline:2.5px solid #b4502f;outline-offset:2px}
 .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}figure{margin:0}canvas{display:block;width:100%;height:330px;border-radius:22px;background:var(--sky)}figcaption{padding:8px 4px 0;font-size:14px;color:var(--soft)}figcaption b{display:block;font:500 19px/1.2 Newsreader,Georgia,serif;color:var(--ink)}
+[hidden]{display:none!important}
+nav{display:flex;gap:22px;margin:18px 0 6px;border-bottom:1px solid var(--well)}nav a{color:var(--soft);text-decoration:none;font-weight:600;padding:12px 0;border-bottom:3px solid transparent;margin-bottom:-1px}nav a[aria-current]{color:var(--ink);border-color:var(--go)}
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:20px}.try canvas{height:480px}
+fieldset{border:0;padding:0;margin:0 0 16px}legend,.lab{font-weight:600;font-size:15px;padding:0 0 6px;display:flex;justify-content:space-between;width:100%}fieldset div{display:flex;flex-wrap:wrap;gap:6px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
+#say{font:400 22px/1.35 Newsreader,Georgia,serif;color:var(--ink);min-height:4.1em;margin-top:14px}
+@media(min-width:701px){.strip.four{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+.strip{display:grid;gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}.strip canvas{height:300px}.strip.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.five canvas{border-radius:0;height:440px}.five figure:first-child canvas{border-radius:22px 0 0 22px}.five figure:last-child canvas{border-radius:0 22px 22px 0}.five figcaption{padding-inline:8px}
+@media(max-width:700px){.try{grid-template-columns:minmax(0,1fr)}.try canvas{height:340px}.strip:not(.five){grid-template-columns:repeat(2,minmax(0,1fr))}.strip canvas{height:230px}.five{overflow-x:auto;grid-template-columns:repeat(5,150px)!important}.five canvas{height:320px}h1{font-size:36px}}
 </style>
 </head>
 <body><main>
 <h1>PACiTy catalogue</h1>
+<nav aria-label="Catalogue"><a href="#designs">Designs</a><a href="#growth">How buildings grow</a></nav>
+<section id="v-designs">
 <p>Every building the city can grow, drawn by the same code as the app. Category sets the family, commitment sets the size, and each PACT's own number picks the design and colours.</p>
 <div class="bar"><div id="mode" role="group" aria-label="State"></div><div id="light" role="group" aria-label="Light"></div><button id="vary">Next colours</button></div>
 <div id="rows"></div>
+</section>
+<section id="v-growth" hidden>
+<h2>Every kept day adds a step</h2>
+<p>A PACT's days and daily minutes decide how tall its building will be. After that, only the days you keep raise it. Rest days add nothing and take nothing away.</p>
+<div class="try"><canvas id="g-view" role="img"></canvas><div>
+<fieldset><legend>Category</legend><div id="g-cat"></div></fieldset>
+<fieldset><legend>Length</legend><div id="g-days"></div></fieldset>
+<label class="lab" for="g-min"><span>Daily effort</span><output id="g-min-out"></output></label><input id="g-min" type="range" min="0" max="7" step="1">
+<label class="lab" for="g-kept"><span>Days kept so far</span><output id="g-kept-out"></output></label><input id="g-kept" type="range" min="0" step="1">
+<fieldset><legend>Show it</legend><div id="g-when"></div></fieldset>
+<p id="say" aria-live="polite"></p></div></div>
+<h2>One PACT, from first day to last</h2>
+<p>"Read for 30 minutes, every day for 30 days." It needs 21 kept days, which is 70% of the term, and grows about 10 floors. Growth is paced to those 21 days, so the last kept days add little until the finish.</p>
+<div class="strip" id="g-strip"></div>
+<h2>More commitment, more building</h2>
+<p>Five Work PACTs drawn at the same scale. Size follows days × minutes, but gently: the last one asks for 77 times more time than the first, and has 12 times the floors.</p>
+<div class="strip five" id="g-size" tabindex="0" aria-label="Five sizes compared"></div>
+<h2>Four ways a PACT can go</h2>
+<p>The same 30-day PACT each time: "Draw for 30 minutes".</p>
+<div class="strip four" id="g-ends"></div>
+</section>
 </main>
 <script src="js/model.js"></script><script src="js/light.js"></script><script src="js/iso.js"></script><script src="js/buildings.js"></script><script src="js/scene.js"></script>
 <script>
@@ -36,13 +68,38 @@ button{font:600 15px "Instrument Sans",system-ui,sans-serif;color:inherit;backgr
     const h = document.createElement('h2'), r = document.createElement('div'); h.textContent = category; r.className = 'row'; $('rows').append(h, r);
     for (const [[duration, minutes], pick] of list) { const f = document.createElement('figure'), c = document.createElement('canvas'), t = document.createElement('figcaption'), n = document.createElement('b'); t.append(n, `For example, ${duration} days of ${minutes} minutes`); f.append(c, t); r.append(f); items.push({ c, n, pick, category, duration, minutes }); }
   }
+  /* ---- how buildings grow: everything here is worked out by the app's own rules ---- */
+  const Mo = window.Model, Bu = window.Build, MIN = [5, 10, 15, 20, 30, 45, 60, 90], G = { cat: 'Work', days: 30, min: 30, kept: 11, when: 'While building' };
+  const tries = (dur, list) => list.map(([y, status]) => ({ start: '2027-01-01', status, checks: Object.fromEntries(Array.from({ length: y }, (_, i) => [Mo.addDays('2027-01-01', i), 'y'])) }));
+  const pact = (category, duration, minutes, list, seed = 4) => ({ category, duration, minutes, seed, attempts: tries(duration, list) });
+  const paint = (c, b, fit) => { const p = Bu.progress(b); window.Scene.portrait(c, b, { p: p >= 1 ? 1.01 : p, mode: Mo.current(b).status, hour: LIGHT[light], fit }); };
+  const figure = (box, title, text) => { const f = document.createElement('figure'), c = document.createElement('canvas'), t = document.createElement('figcaption'), n = document.createElement('b'); n.textContent = title; t.append(n, text); c.setAttribute('role', 'img'); c.setAttribute('aria-label', title + '. ' + text); f.append(c, t); $(box).append(f); return c; };
+  const read = (y, st = 'building') => pact('Learning', 30, 30, [[y, st]]), sketch = l => pact('Creative', 30, 30, l), floors = b => Bu.plan(b).storeys, still = [];
+  for (const [title, text, b] of [['Day 1', 'The site is fenced, the crane arrives', read(0)], ['5 days kept', 'The first floors, inside scaffolding', read(5)], ['10 days kept', 'About half the way up', read(10)], ['15 days kept', 'The roofline is in sight', read(15)], ['21 days kept', 'Secured. The finish waits for the last day', read(21)], ['The term ends', '26 of 30 kept: scaffolding down, entrance and gardens in', read(26, 'complete')]]) still.push([figure('g-strip', title, text), b, Bu.plan(b).peak]);
+  const sizes = [[7, 10], [14, 15], [30, 30], [60, 45], [90, 60]].map(([d, m]) => pact('Work', d, m, [[d, 'complete']])), tall = Math.max(...sizes.map(b => Bu.plan(b).peak));
+  for (const b of sizes) still.push([figure('g-size', `${b.duration} days × ${b.minutes} min`, `${floors(b)} floors, ${Mo.needed(b)} days needed`), b, tall]);
+  const ends = [['Finished', '23 of 30 kept. Anything from 21 up finishes it', sketch([[23, 'complete']])], ['Let go early', '6 of 30 kept. A low ruin, soon covered in ivy', sketch([[6, 'ruin']])], ['Ended just short', '19 of 30 kept. A taller ruin, because more was built', sketch([[19, 'ruin']])], ['Renovated', 'Day 1 again on the same plot. After 9 kept days, new floors replace the old walls', sketch([[19, 'ruin'], [9, 'building']])]], endTop = Math.max(...ends.map(e => Bu.plan(e[2]).peak));
+  for (const [title, text, b] of ends) still.push([figure('g-ends', title, text), b, endTop]);
+  function grow() {
+    G.kept = Math.min(G.kept, G.days); const need = Math.ceil(G.days * .7 - 1e-9), over = G.when !== 'While building', st = !over ? 'building' : G.kept >= need ? 'complete' : 'ruin', b = pact(G.cat, G.days, G.min, [[G.kept, st]]), pl = Bu.plan(b), up = Math.min(pl.storeys, Math.floor(Bu.progress(b) / .92 * pl.storeys + 1e-6)), hrs = G.days * G.min / 60;
+    $('g-min').value = MIN.indexOf(G.min); $('g-min').setAttribute('aria-valuetext', G.min + ' minutes'); $('g-min-out').textContent = G.min + ' minutes'; $('g-kept').max = G.days; $('g-kept').value = G.kept; $('g-kept-out').textContent = `${G.kept} of ${G.days}`;
+    const time = hrs < 2 ? Math.round(hrs * 60) + ' minutes' : Math.round(hrs) + ' hours', left = need - G.kept;
+    $('say').textContent = `${pl.kind}: about ${time} in all, so ${pl.storeys} floors, and ${need} days needed. ` + (st === 'complete' ? `${G.kept} kept, so it is finished${G.kept / G.days >= .9 ? ', and flies a flag in the city' : ''}.` : st === 'ruin' ? `${G.kept} kept, so it becomes a ruin, ready to renovate.` : left > 0 ? `About ${up} ${up === 1 ? 'floor is' : 'floors are'} up. ${left} more to go.` : 'Enough days are kept. The finish waits for the last day.');
+    $('g-view').setAttribute('aria-label', $('say').textContent); paint($('g-view'), b, Math.max(5, pl.peak));
+    for (const [id, v] of [['g-cat', G.cat], ['g-days', G.days + ' days'], ['g-when', G.when]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.textContent === v);
+  }
+  const view = () => { const g = location.hash === '#growth'; $('v-growth').hidden = !g; $('v-designs').hidden = g; for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.hash === (g ? '#growth' : '#designs')); draw(); };
   const draw = () => {
+    if (!$('v-growth').hidden) { grow(); for (const q of still) paint(...q); return; }
     document.body.classList.toggle('night', light === 'Night');
     for (const i of items) { const b = { category: i.category, duration: i.duration, minutes: i.minutes, seed: 10 + step * 2 + i.pick, attempts: [{ start: '2027-01-01', checks: {}, status: 'complete' }] }, k = window.Build.plan(b).kind; i.n.textContent = k; i.c.setAttribute('role', 'img'); i.c.setAttribute('aria-label', `${k}, ${mode}`); window.Scene.portrait(i.c, b, { mode: MODES[mode][0], p: MODES[mode][1], hour: LIGHT[light] }); }
     for (const [id, v] of [['mode', mode], ['light', light]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.textContent === v);
   };
   const group = (id, o, set) => { for (const k of Object.keys(o)) { const q = document.createElement('button'); q.textContent = k; q.onclick = () => { set(k); draw(); }; $(id).append(q); } };
   group('mode', MODES, v => { mode = v; }); group('light', LIGHT, v => { light = v; }); $('vary').onclick = () => { step++; draw(); };
-  addEventListener('resize', draw); draw();
+  const opts = (id, l, set) => group(id, Object.fromEntries(l.map(k => [k, 1])), set);
+  opts('g-cat', Mo.CATEGORIES, v => { G.cat = v; }); opts('g-days', Mo.DURATIONS.map(d => d + ' days'), v => { G.days = parseInt(v); }); opts('g-when', ['While building', 'After the last day'], v => { G.when = v; });
+  $('g-min').oninput = e => { G.min = MIN[e.target.value]; grow(); }; $('g-kept').oninput = e => { G.kept = +e.target.value; grow(); };
+  addEventListener('resize', draw); addEventListener('hashchange', view); view();
 }
 </script></body></html>

@@ -24,6 +24,7 @@ node --test test/*.test.js    # rules: dates, completion, lapsing, import
 ## Building designs
 
 Open `gallery.html` to see every design finished, under construction or in ruins, in any light.
+`gallery.html#growth` explains how buildings grow, with a live example.
 
 Each design is a block in `FAMILY` in `js/buildings.js`, chosen by category, then storeys (`n`: up to 3 is small, up to
 11 is mid-size, above that is a landmark), then `p.seed` where a size has more than one. To add one, stack storeys with
