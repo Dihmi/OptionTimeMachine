@@ -1,4 +1,4 @@
-/* PACT City: light. Every colour in the city passes through an environment chosen by the hour. */
+/* PACiTy: light. Every colour in the city passes through an environment chosen by the hour. */
 (function () {
   'use strict';
   const memo = new Map();

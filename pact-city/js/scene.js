@@ -1,4 +1,4 @@
-/* PACT City: the living scene. Camera, sea and sky, streets, traffic, weather, and the buildings' own performances. */
+/* PACiTy: the living scene. Camera, sea and sky, streets, traffic, weather, and the buildings' own performances. */
 (function () {
   'use strict';
   const { G, C, S, E, F } = window.Iso, { css, rgb, mix, mixC, at, rng, hash, lerp } = window.Light, M = window.Model, B = window.Build;

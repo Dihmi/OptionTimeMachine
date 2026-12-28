@@ -1,4 +1,4 @@
-/* PACT City: data model. Pure logic, no DOM. A building is a PACT; each try at it is an "attempt". */
+/* PACiTy: data model. Pure logic, no DOM. A building is a PACT; each try at it is an "attempt". */
 (function (root) {
   'use strict';
 
@@ -139,8 +139,8 @@
 
   /* ---- import: accept only what we recognise ---- */
   function parse(data) {
-    if (!data || typeof data !== 'object' || data.app !== 'pact-city' || !Array.isArray(data.buildings)) throw new Error('This does not look like a PACT City file.');
-    if (data.version > VERSION) throw new Error('This city was saved by a newer version of PACT City.');
+    if (!data || typeof data !== 'object' || data.app !== 'pact-city' || !Array.isArray(data.buildings)) throw new Error('This does not look like a PACiTy file.');
+    if (data.version > VERSION) throw new Error('This city was saved by a newer version of PACiTy.');
     const ids = new Set(), plots = new Set(), out = [];
     data.buildings.forEach((b, n) => {
       const bad = why => { throw new Error(`Building ${n + 1} could not be read: ${why}.`); };

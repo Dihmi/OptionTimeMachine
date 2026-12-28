@@ -1,4 +1,4 @@
-/* PACT City: interface. Panels, check-ins, storage. */
+/* PACiTy: interface. Panels, check-ins, storage. */
 (function () {
   'use strict';
   const M = window.Model, B = window.Build, KEY = 'pact-city.v1', $ = id => document.getElementById(id);
@@ -135,8 +135,12 @@
     return `Day ${M.dayNumber(b, today)} of ${b.duration}, ${again ? 'renovating' : 'building'} until ${short(end)}. ${left ? `${plural(left, 'more day')} will secure it.` : 'Enough days are kept. It will be revealed at the end of the term.'}`;
   }
   function calendar(b, a, edit) {
-    const end = M.endOf(b, a), first = (M.toDate(a.start).getDay() + 6) % 7; let h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span aria-hidden="true">${d}</span>`).join('') + '<span></span>'.repeat(first);
-    for (let i = 0; i < b.duration; i++) { const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v === 'y' ? 'kept' : v === 'n' ? 'rest day' : fut ? 'ahead' : 'not recorded'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
+    const end = M.endOf(b, a), first = (M.toDate(a.start).getDay() + 6) % 7; let h = ['', 'M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span aria-hidden="true">${d}</span>`).join('');
+    // name each month beside the first week that is free for it; two months sharing a lone week share the label
+    const rows = Math.ceil((first + b.duration) / 7), names = Array.from({ length: rows }, () => []);
+    for (let i = 0, was = ''; i < b.duration; i++) { const k = M.addDays(a.start, i), m = k.slice(0, 7); if (m === was) continue; was = m; let r = Math.floor((first + i) / 7); if (names[r].length && r + 1 < rows) r++; names[r].push(`<em class="${+k.slice(5, 7) % 2 ? '' : 'alt'}">${esc(fmt(k, { month: 'short' }))}</em>`); }
+    const label = r => `<span class="mon" aria-hidden="true">${names[r].join('')}</span>`; h += label(0) + '<span></span>'.repeat(first);
+    for (let i = 0; i < b.duration; i++) { if (i && (first + i) % 7 === 0) h += label((first + i) / 7); const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v === 'y' ? 'kept' : v === 'n' ? 'rest day' : fut ? 'ahead' : 'not recorded'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
     return `<div class="cal">${h}</div>`;
   }
   function renderCard() {
@@ -238,12 +242,12 @@
   $('open-keep').onclick = () => { say(''); show('keep'); $('save-file').focus({ preventScroll: true }); };
   let hostSave = null; const hosted = !!(window.claude && window.claude.use); if (hosted) { $('save-file').hidden = true; window.claude.use('downloads').then(d => { hostSave = d; $('save-file').hidden = !d; }).catch(() => {}); }
   $('save-file').onclick = async () => {
-    const name = `pact-city-${today}.json`;
+    const name = `pacity-${today}.json`;
     try { if (hostSave) await hostSave.save({ filename: name, data: text() }); else { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } say(`Your city is in ${name}.`); } catch (e) { say('The file was not saved. You can copy the text instead.'); }
   };
   $('copy-json').onclick = async () => { try { await navigator.clipboard.writeText(text()); say('Copied. Paste it somewhere safe.'); } catch (e) { $('paste').value = text(); $('paste').select(); say('Copying was blocked, so the text is below, selected for you.'); } };
   function restore(raw) {
-    let next; try { next = M.parse(JSON.parse(raw)); } catch (e) { say(e instanceof SyntaxError ? 'That text is not a complete PACT City file.' : e.message); return; }
+    let next; try { next = M.parse(JSON.parse(raw)); } catch (e) { say(e instanceof SyntaxError ? 'That text is not a complete PACiTy file.' : e.message); return; }
     const undo = change(() => { state = next; tidy(); }); $('paste').value = ''; close(); scene.frameCity(); toast(`City restored: ${plural(next.buildings.length, 'building')}.`, undo, 9000);
   }
   $('file').onchange = async e => { const f = e.target.files[0]; if (f) restore(await f.text()); e.target.value = ''; }; $('use-paste').onclick = () => restore($('paste').value);

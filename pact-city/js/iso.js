@@ -1,4 +1,4 @@
-/* PACT City: a small isometric renderer. One world unit is roughly three metres.
+/* PACiTy: a small isometric renderer. One world unit is roughly three metres.
    Two walls are visible: L (the plane y = max, facing front-left) and R (the plane x = max, facing front-right). */
 (function () {
   'use strict';

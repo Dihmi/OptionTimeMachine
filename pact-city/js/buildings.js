@@ -1,4 +1,4 @@
-/* PACT City: architecture. plan(pact) returns an ordered list of parts, each with the moment (0..1) at which it is built. */
+/* PACiTy: architecture. plan(pact) returns an ordered list of parts, each with the moment (0..1) at which it is built. */
 (function () {
   'use strict';
   const { G, C, S, E, F, FH } = window.Iso, { rng, hash, css } = window.Light, M = window.Model;

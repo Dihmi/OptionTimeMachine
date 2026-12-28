@@ -1,7 +1,9 @@
-# PACT City
+# PACiTy
 
 A habit tracker where the city is the interface. A PACT (from *Tiny Experiments* by Anne-Laure Le Cunff) is
 a small, time-bound commitment: "I will [action] for [duration]". Each one becomes a building.
+
+Saved data and export files still use the original id, `pact-city`, so older cities keep loading.
 
 No build step and no dependencies. Open `index.html`, or serve the folder:
 

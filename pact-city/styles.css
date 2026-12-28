@@ -36,7 +36,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 header{position:fixed;z-index:3;inset:calc(20px + var(--pt)) calc(24px + var(--pr)) auto calc(26px + var(--pl));display:flex;justify-content:space-between;gap:16px;align-items:flex-start;pointer-events:none;color:var(--on-sky)}
 header button{pointer-events:auto}
 h1{font-size:clamp(32px,4.2vw,48px);text-shadow:0 0 24px var(--halo)}
-.mark{transition:opacity .5s}body.near .mark{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.mark{transition:opacity .5s}body.near .mark,body.detail .mark{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
 .mark p{font-size:14px;text-shadow:0 0 12px var(--halo),0 0 4px var(--halo);margin-top:4px}
 #examples{max-width:34ch}
 nav{display:flex;gap:8px;flex:none}
@@ -100,8 +100,9 @@ body.busy #dock{transform:translate(-50%,30px)}
 .figs{display:flex;gap:22px;margin:18px 0 14px}
 .figs div{font-size:13px;color:var(--soft)}.figs b{display:block;font:500 32px/1 var(--serif);color:var(--ink);font-variant-numeric:lining-nums}
 #card .yn{margin:16px 0 4px}#card .yn button{flex:1}
-.cal{isolation:isolate;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
+.cal{isolation:isolate;display:grid;grid-template-columns:2.7em repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
 .cal span{color:var(--soft);padding-bottom:2px}
+.cal .mon{align-self:center;text-align:left;padding:0;line-height:1.15}.cal em{display:block;font:500 16px/1.1 var(--serif);color:var(--kept)}.cal em.alt{color:var(--kept2)}
 .cal .d{position:relative;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--well);color:var(--soft);font-variant-numeric:tabular-nums;width:100%}
 .cal button.d:hover{box-shadow:0 0 0 1.5px var(--soft)}
 .cal .y{background:var(--kept);color:var(--go-ink)}.night .cal .y{color:#1f2b3a}
