@@ -27,7 +27,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 .strip{display:grid;gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}.strip canvas{height:300px}.strip.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.five canvas{border-radius:0;height:440px}.five figure:first-child canvas{border-radius:6px 0 0 6px}.five figure:last-child canvas{border-radius:0 6px 6px 0}.five figcaption{padding-inline:8px}
 @media(max-width:700px){.try{grid-template-columns:minmax(0,1fr)}.try canvas{height:340px}.rules{grid-template-columns:1fr;gap:16px}.strip:not(.five){grid-template-columns:repeat(2,minmax(0,1fr))}.strip canvas{height:230px}.five{overflow-x:auto;grid-template-columns:repeat(5,150px)!important}.five canvas{height:320px}h1{font-size:36px}}
 .idea{border-top:2px solid var(--go);margin-top:56px;padding-top:18px}.idea h2{margin:0;font-size:36px}h3{font:500 24px/1.2 "Shippori Mincho",Georgia,serif;margin:32px 0 0}h3+p{margin-top:6px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:22px 16px;margin-top:18px}.cards canvas{height:auto;aspect-ratio:4/3}.cards.sky canvas{aspect-ratio:3/4}.cards figure{transition:opacity .2s}.cards .dim{opacity:.25}.cards em{font-style:normal;font-weight:700;color:var(--ink)}.cards span{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:22px 16px;margin-top:18px}.cards canvas{height:auto;aspect-ratio:4/3}.cards.sky canvas,.cards.art canvas{aspect-ratio:3/4}.cards.city canvas{aspect-ratio:4/3}.art canvas[tabindex]{cursor:zoom-in}
+#big{border:0;padding:14px;border-radius:10px;background:var(--bg);color:var(--ink);max-width:none;max-height:none;margin:auto}#big::backdrop{background:rgba(20,18,36,.72)}#big canvas{width:min(calc(100vw - 48px),calc((100dvh - 150px)*.75));height:auto;aspect-ratio:3/4;border-radius:6px}.bigbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;max-width:min(calc(100vw - 48px),calc((100dvh - 150px)*.75))}@media(max-width:700px){.bigbar b{flex:0 0 100%!important;order:-1}.bigbar #big-q{margin-left:auto}}.bigbar b{flex:1;text-align:center;font:500 20px/1.15 "Shippori Mincho",Georgia,serif}
+.cards figure{transition:opacity .2s}.cards .dim{opacity:.25}.cards em{font-style:normal;font-weight:700;color:var(--ink)}.cards span{display:block}
 .pts{margin:14px 0 0;padding-left:20px;max-width:68ch}.pts li{margin:0 0 8px}
 .pickers{display:grid;gap:12px;margin-top:16px}#d-says{min-height:1.5em;color:var(--ink)}
 .asks{padding:0;margin:20px 0 0;list-style:none;counter-reset:q;max-width:860px}.asks li{counter-increment:q;display:grid;grid-template-columns:52px 1fr;border-top:1px solid var(--well);padding:16px 0}.asks li::before{content:counter(q);font:500 32px/1 "Shippori Mincho",Georgia,serif;color:var(--go);font-variant-numeric:lining-nums}.asks b{font:500 21px/1.25 "Shippori Mincho",Georgia,serif}.asks p{margin-top:4px}
@@ -72,10 +74,10 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 <div class="strip" id="g-strip"></div>
 </section>
 <section id="v-drafts" hidden>
-<p>Fourth round, with your decisions worked in. Nothing on this page is in the game yet. It gives away every secret, so keep it away from anyone who should discover them alone.</p>
+<p>The rules are settled. This round is about the artwork: eight citizens and sixteen visitors, drawn again as woodblock prints. Click any of them to see it large. Nothing on this page is in the game yet. It gives away every secret, so keep it away from anyone who should discover them alone.</p>
 <div class="idea"><h2>1. A citizen who is you</h2>
 <p>You pick a character in Settings, titled only "Your citizen". It spends each day somewhere else in the city, always in plain view. Double click it and it waves. The game never mentions any of this.</p>
-<div class="cards" id="d-people"></div>
+<div class="cards art" id="d-people"></div>
 <h3>The face is the hint</h3>
 <p>Your citizen normally smiles. A flat mouth means that a visitor you have not found yet is in the city right now. Creatures you have already found do not count. It is the only hint in the game, and you have to find your citizen and zoom in to read it.</p>
 <div class="cards" id="d-faces"></div></div>
@@ -94,27 +96,28 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 <p>Worked out from the table above. Storms, mist and rainbows each take 5% of the time. The last column is for someone who opens the app around 8 and around 21.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Share of each kind of weather"><table id="d-odds"></table></div></div>
 <div class="idea"><h2>3. Mythical visitors</h2>
-<p>Sixteen creatures, each tied to a weather and to one or more of the four times on the game's light button. The portrait is what you win. "In the city" shows how little of it you would see before that.</p>
+<p>Sixteen creatures, each tied to a weather and to one or more of the four times on the game's light button. The print is what you win. "In the city" shows how little of it you would see before that.</p>
 <div class="pickers"><div class="bar"><div id="d-look" role="group" aria-label="View"></div><button id="d-show" aria-pressed="false">Show me where</button></div>
 <fieldset><legend>Weather</legend><div id="d-w"></div></fieldset><fieldset><legend>Time</legend><div id="d-t"></div></fieldset></div>
 <p id="d-says" aria-live="polite"></p>
-<div class="cards" id="d-myth"></div>
+<div class="cards art" id="d-myth"></div>
 <h3>How it would work</h3>
 <ul class="pts"><li><b>Before you find it.</b> When its weather and time are right, there is a chance that it is there: 30% for common and uncommon ones, 35% for rare ones, 15% for the two legends. Storms and rainbows are now common enough that the sea dragon and the fox wedding needed a smaller chance to stay special. Only one undiscovered creature hides at a time.</li><li><b>Finding it.</b> Double click it. It looks at you, does its own small trick and becomes a trophy. Anywhere else, a double click still brings the labels back.</li><li><b>After that.</b> It is always there whenever its weather and time are right, and no longer hard to see. Several can be out together.</li><li><b>The light button counts.</b> Switching to night brings out the night creatures, as long as the weather suits them. The weather itself cannot be forced.</li><li><b>Trophies.</b> No points. The shelf appears with your first find and never says how many are left.</li></ul>
 <h3>How long would it take?</h3>
 <p>I ran these rules through 1,500 simulated players for each row. They open the app twice a day, around 8 and 21, and spot a hidden creature one time in three. The numbers are typical finds out of sixteen.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Typical finds"><table><thead><tr><th scope="col">Player</th><th scope="col">First week</th><th scope="col">First month</th><th scope="col">Three months</th><th scope="col">First year</th></tr></thead><tbody><tr><th scope="row">Never uses the light button</th><td>1</td><td>4</td><td>7</td><td>11</td></tr><tr><th scope="row">Tries all four times at every visit</th><td>3</td><td>9</td><td>13</td><td>16</td></tr></tbody></table></div>
-<p>So fixed times work: the light button puts every creature within reach. Without it, the tanuki, the lantern cat, the tengu and the phoenix chick would never appear for this player.</p></div>
+<p>So fixed times work: the light button puts every creature within reach. Without it, the tanuki, the lantern cat, the tengu and the phoenix would never appear for this player.</p></div>
 <div class="idea"><h2>Still open</h2>
 <ol class="asks">
-<li><div><b>Is the weather right now?</b><p>Try a few weeks. If one kind comes too often or too rarely, tell me which, and I will solve the numbers again.</p></div></li>
-<li><div><b>Does the comet carp suit you better than the dream eater?</b><p>Ordinary shooting stars streak past. This one drifts slowly enough to double click.</p></div></li>
+<li><div><b>Which prints are not there yet?</b><p>Name the ones to change, and what bothers you: the face, the pose, the colours or the background.</p></div></li>
+<li><div><b>Is this the right style?</b><p>Ink outlines, flat colour with soft shading, patterned cloth and a red name seal, like a Japanese woodblock print.</p></div></li>
 </ol>
 <h3>Order of work</h3>
 <p>Weather first, then your citizen, then the creatures with the trophy shelf.</p></div>
 </section>
+<dialog id="big" aria-labelledby="big-n"><canvas id="big-c" role="img"></canvas><div class="bigbar"><button id="big-p" aria-label="Previous print">←</button><b id="big-n" aria-live="polite"></b><button id="big-x" aria-label="Next print">→</button><button id="big-m" aria-pressed="false">Flat mouth</button><button id="big-q">Close</button></div></dialog>
 </main>
-<script src="js/model.js"></script><script src="js/light.js"></script><script src="js/iso.js"></script><script src="js/buildings.js"></script><script src="js/scene.js"></script><script src="js/drafts.js"></script>
+<script src="js/model.js"></script><script src="js/light.js"></script><script src="js/iso.js"></script><script src="js/buildings.js"></script><script src="js/scene.js"></script><script src="js/drafts.js"></script><script src="js/art.js"></script>
 <script>
 {
   // [days, 0 or 1: which of two designs, where a size has two]
@@ -147,12 +150,15 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
     $('g-view').setAttribute('aria-label', $('say').textContent); paint($('g-view'), b, Math.max(5, Bu.plan(pact(G.cat, G.days, G.days, 0)).peak));
     for (const [id, v] of [['g-cat', G.cat], ['g-days', G.days + ' days']]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.textContent === v);
   }
-  /* ---- draft ideas: rules and sketches come from js/drafts.js ---- */
+  /* ---- draft ideas: rules and hidden scenes come from js/drafts.js, prints from js/art.js ---- */
   const D = window.Drafts, drawn = [], skies = [], myths = [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wx = { w: '', t: '', look: 'Portrait', show: false };
-  for (const [id, name] of D.PEOPLE) drawn.push([figure('d-people', name, ''), id]);
-  for (const [t, x, id, flat] of [['Smiling', 'Nobody new around', 'cat'], ['Flat mouth', 'Someone is hiding', 'cat', 1], ['Smiling', 'Nobody new around', 'gardener'], ['Flat mouth', 'Someone is hiding', 'gardener', 1]]) drawn.push([figure('d-faces', t, x), id, flat, 2.7]);
+  const big = [], enlarge = (c, id, name, person) => { const i = big.push([id, name, person]) - 1; c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-haspopup', 'dialog'); c.setAttribute('aria-label', name + ', enlarge'); c.onclick = () => { if (c.tabIndex === 0) { at = i; flat = 0; $('big').showModal(); show(); } }; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } }; };
+  let at = 0, flat = 0; const show = () => { const [id, name, person] = big[at]; $('big-n').textContent = name; $('big-c').setAttribute('aria-label', name); $('big-m').hidden = !person; $('big-m').setAttribute('aria-pressed', !!flat); window.Art.draw($('big-c'), id, { flat }); }, turn = d => { at = (at + d + big.length) % big.length; flat = 0; show(); };
+  $('big-p').onclick = () => turn(-1); $('big-x').onclick = () => turn(1); $('big-m').onclick = () => { flat = !flat; show(); }; $('big-q').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); }; $('big').onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') turn(e.key === 'ArrowLeft' ? -1 : 1); };
+  for (const [id, name] of D.PEOPLE) { const c = figure('d-people', name, ''); drawn.push([c, id, {}]); enlarge(c, id, name, 1); }
+  for (const [t, x, id, flat] of [['Smiling', 'Nobody new around', 'cat'], ['Flat mouth', 'Someone is hiding', 'cat', 1], ['Smiling', 'Nobody new around', 'gardener'], ['Flat mouth', 'Someone is hiding', 'gardener', 1]]) drawn.push([figure('d-faces', t, x), id, { flat, box: id === 'cat' ? [90, 122, 120, 90] : [100, 80, 104, 78] }]);
   const sample = pact('Relationships', 30, 30, 0); for (const w of D.WEATHER) skies.push([figure('d-sky', w.name, w.text), w.id]);
-  for (const q of D.CREATURES) { const c = figure('d-myth', q.name, ''), t = c.nextElementSibling; for (const [tag, x] of [['em', q.rarity[0].toUpperCase() + q.rarity.slice(1)], ['span', q.place + '.'], ['span', q.when + '.']]) { const e = document.createElement(tag); e.textContent = x; t.append(e); } c.setAttribute('aria-label', q.name); myths.push([c.parentNode, q, c]); }
+  for (const q of D.CREATURES) { const c = figure('d-myth', q.name, ''), t = c.nextElementSibling; for (const [tag, x] of [['em', q.rarity[0].toUpperCase() + q.rarity.slice(1)], ['span', q.place + '.'], ['span', q.when + '.']]) { const e = document.createElement(tag); e.textContent = x; t.append(e); } enlarge(c, q.id, q.name); myths.push([c.parentNode, q, c]); }
   { // odds: one hue, bar length and number say the same thing
     const SEEN = { clear: 'Every 2 days', breeze: 'Every 4 days', clouds: 'Every 3 days', rain: 'Every 4 days', storm: 'Every 10 days', fog: 'Every 11 days', snow: 'Every 13 days', sunshower: 'Every 12 days' }, NAME = Object.fromEntries(D.WEATHER.map(w => [w.id, w.id === 'sunshower' ? 'Rainbow' : w.id === 'storm' ? 'Storm' : w.name]));
     $('d-odds').innerHTML = '<thead><tr><th scope="col">Weather</th><th scope="col">Share of the time</th><th scope="col">You would see it</th></tr></thead><tbody>' + D.WEATHER.map(w => `<tr><th scope="row">${w.name}</th><td class="wide"><i style="width:${w.share / 40 * 100}%"></i>${Math.round(w.share)}%</td><td class="t">${SEEN[w.id]}</td></tr>`).join('') + '</tbody>';
@@ -163,11 +169,13 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
     }; $('d-again').onclick = week; week();
   }
   const press = (id, v) => { for (const q of $(id).children) q.setAttribute('aria-pressed', q.dataset.v === v); }, TIME = Object.fromEntries(D.TIMES);
+  const print = (c, id, o) => { const w = c.clientWidth + ' ' + devicePixelRatio; if (c.print !== w) { c.print = w; window.Art.draw(c, id, o); } }; // a print is drawn once for each size
   const who = () => {
     const on = myths.filter(([f, q]) => { const ok = (wx.w ? [wx.w] : D.WEATHER.map(z => z.id)).some(w => (wx.t ? [wx.t] : Object.keys(TIME)).some(t => q.test({ w: w === 'sunshower' && t === 'night' ? 'rain' : w, t, moon: true, landmark: true, before: 'rain' }))); f.classList.toggle('dim', !ok); return ok; }), city = wx.look === 'In the city';
     $('d-says').textContent = on.length === 16 ? 'Showing all sixteen.' : on.length ? `${on.length} could appear: ${on.map(q => q[1].name).join(', ')}.` : 'Nobody comes out in this weather at this time.';
     press('d-w', wx.w); press('d-t', wx.t); press('d-look', wx.look); $('d-show').setAttribute('aria-pressed', wx.show); $('d-show').hidden = !city;
-    for (const [, q, c] of myths) city ? D.hide(c, q.id, wx.show) : D.sketch(c, q.id);
+    $('d-myth').classList.toggle('city', city);
+    for (const [, q, c] of myths) { if (city) { c.removeAttribute('tabindex'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', q.name + ', hidden in the city'); D.hide(c, q.id, wx.show); c.print = 0; } else { c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', q.name + ', enlarge'); print(c, q.id); } }
   };
   const choose = (id, key, list) => { for (const [v, l] of list) { const q = document.createElement('button'); q.textContent = l; q.dataset.v = v; q.onclick = () => { wx[key] = v; who(); }; $(id).append(q); } };
   choose('d-look', 'look', [['Portrait', 'Portrait'], ['In the city', 'In the city']]); choose('d-w', 'w', [['', 'Any'], ...D.WEATHER.map(w => [w.id, w.name])]); choose('d-t', 't', [['', 'Any'], ...D.TIMES]); $('d-show').onclick = () => { wx.show = !wx.show; who(); };
@@ -175,7 +183,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   const VIEWS = ['designs', 'growth', 'drafts'];
   const view = () => { const h = location.hash.slice(1), g = h === 'score' ? 'growth' : VIEWS.includes(h) ? h : 'designs'; for (const v of VIEWS) $('v-' + v).hidden = v !== g; for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.hash === '#' + g); draw(); };
   const draw = () => {
-    if (!$('v-drafts').hidden) { who(); for (const q of drawn) D.sketch(...q); if (!ticking) ticking = requestAnimationFrame(air); return; }
+    if (!$('v-drafts').hidden) { who(); for (const q of drawn) print(...q); if ($('big').open) show(); if (!ticking) ticking = requestAnimationFrame(air); return; }
     if (!$('v-growth').hidden) { grow(); for (const q of still) paint(...q); return; }
     document.body.classList.toggle('night', light === 'Night');
     for (const i of items) { const [y, m, site] = MODES[mode], b = pact(i.category, i.duration, Math.round(y * i.duration), Math.round(m * i.duration), site, 10 + step * 2 + i.pick), k = (b.haunted = mode === 'Haunted', 0) || window.Build.plan(b).kind; i.n.textContent = k; i.c.setAttribute('role', 'img'); i.c.setAttribute('aria-label', `${k}, ${mode}`); paint(i.c, b, Bu.plan(pact(i.category, i.duration, i.duration, 0, 0, b.seed)).peak); }
@@ -187,5 +195,6 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   opts('g-cat', Mo.CATEGORIES, v => { G.cat = v; }); opts('g-days', Mo.DURATIONS.map(d => d + ' days'), v => { G.days = parseInt(v); });
   $('g-done').oninput = e => { G.done = +e.target.value; G.miss = Math.min(G.miss, G.days - G.done); grow(); }; $('g-miss').oninput = e => { G.miss = +e.target.value; G.done = Math.min(G.done, G.days - G.miss); grow(); };
   addEventListener('resize', draw); addEventListener('hashchange', view); view();
+  document.fonts.load('600 17px "Shippori Mincho"', window.Art.seals()).then(f => { if (f.length) { for (const q of [...drawn.map(d => d[0]), ...myths.map(m => m[2])]) q.print = 0; draw(); } }, () => {});
 }
 </script></body></html>

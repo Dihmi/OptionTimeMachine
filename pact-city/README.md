@@ -65,7 +65,7 @@ saving, export and the check on import all follow from it. To make a value do so
 
 ## Draft ideas
 
-`js/drafts.js` holds ideas under discussion (citizens, weather, mythical visitors) as data and sketches, for the "Draft ideas" page of
+`js/drafts.js` holds ideas under discussion (citizens, weather, mythical visitors) as data and small scenes, for the "Draft ideas" page of
 the catalogue (`gallery.html#drafts`). The game does not load it.
 
 ## Deleting a PACT
