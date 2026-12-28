@@ -55,10 +55,14 @@
   }
 
   /* ---- mutations ---- */
+  /* Answers can change until the term is over and for one day after, even if the last day has already closed the building. */
+  const canCorrect = (b, today) => { const a = current(b); return a.status === 'building' || (!a.reason && a.ended === endOf(b) && today <= addDays(endOf(b), 1)); };
+  const answersToday = (b, today) => canCorrect(b, today) && today >= current(b).start && today <= endOf(b);
   function check(b, day, value, today) {
     const a = current(b);
-    if (a.status !== 'building' || day < a.start || day > endOf(b) || day > today) return false;
+    if (!canCorrect(b, today) || day < a.start || day > endOf(b) || day > today) return false;
     if (value) a.checks[day] = value; else delete a.checks[day];
+    if (a.status !== 'building') a.status = outcomeOf(b);
     return true;
   }
   function abandon(b, today) { const a = current(b); if (a.status === 'building') Object.assign(a, { status: outcomeOf(b), ended: today, reason: 'abandoned' }); }
@@ -216,7 +220,7 @@
   }
 
   const api = { DURATIONS, CATEGORIES, VERSION, keyOf, toDate, addDays, daysBetween, current, endOf, kept, rested, missed, score, rating, LOOKS, look, lookAt, band, fullFloors, floors, totalKept, dayNumber,
-    isPending, settle, check, abandon, canReopen, reopen, renovate, districtOf, nextPlot, create, cleanAction, examples,
+    isPending, canCorrect, answersToday, settle, check, abandon, canReopen, reopen, renovate, districtOf, nextPlot, create, cleanAction, examples,
     shiftExamples, fresh, parse, guessCategory, guessMinutes, census };
   root.Model = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

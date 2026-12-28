@@ -28,6 +28,13 @@ test('answering the last day closes the term, above zero stands and the rest gro
   log(b, 'yynyyny'); assert.equal(M.settle(b, '2027-03-07'), 'complete');
   const c = make(); log(c, 'ymnmynn'); assert.equal(M.settle(c, '2027-03-07'), 'ruin');
 });
+test('the answer that closed a building can still be changed for a day', () => {
+  const b = make(); log(b, 'ymmyyny'); assert.equal(M.settle(b, '2027-03-07'), 'complete'); assert.ok(M.answersToday(b, '2027-03-07'));
+  assert.ok(M.check(b, '2027-03-07', 'm', '2027-03-07')); assert.equal(M.score(b), 0); assert.equal(M.current(b).status, 'ruin');
+  assert.ok(M.check(b, '2027-03-07', 'y', '2027-03-08')); assert.equal(M.current(b).status, 'complete');
+  assert.ok(!M.check(b, '2027-03-07', 'm', '2027-03-09')); assert.ok(!M.canCorrect(b, '2027-03-09'));
+});
+
 test('unanswered days become missed, can be corrected, and get one day after the end', () => {
   const b = make(); log(b, 'yyy.y'); assert.equal(M.settle(b, '2027-03-06'), null);
   assert.equal(M.current(b).checks['2027-03-04'], 'm'); assert.ok(M.isPending(b, '2027-03-06')); assert.equal(M.score(b), 3);

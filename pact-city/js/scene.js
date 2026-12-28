@@ -374,8 +374,39 @@
           glow(u, y, r * 3.2, .5); ctx.strokeStyle = `rgba(255,236,196,${(1 - pul) * .9})`; ctx.lineWidth = .05; ctx.beginPath(); ctx.arc(u, y, r * (1 + pul * 1.1), 0, 7); ctx.stroke();
           ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(u, y, r, 0, 7); ctx.moveTo(u - r * .35, y + r * .9); ctx.lineTo(u, y + r * 1.45); ctx.lineTo(u + r * .35, y + r * .9); ctx.fill(); ctx.fillStyle = '#c4603f'; ctx.beginPath(); ctx.arc(u, y, r * .46, 0, 7); ctx.fill();
         }
-        if (b.example && cam.z > 17) { const s = 11 / cam.z, [a, d] = proj(cx + 2.02, cy + 2.02); ctx.save(); ctx.translate(a, d + .1); ctx.scale(s / 11, s / 11); ctx.font = '700 11px "Zen Kaku Gothic New",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,250,240,.9)'; ctx.beginPath(); ctx.roundRect(-31, -10, 62, 20, 4); ctx.fill(); ctx.fillStyle = '#4a4238'; ctx.fillText('Example', 0, .5); ctx.restore(); }
       }
+    }
+    /* ---------- name plates: every building carries its PACT ---------- */
+    let plates = []; let ready = false; const written = new Map(), FACE = '"Zen Kaku Gothic New"', plain = '"Hiragino Sans",system-ui,sans-serif'; // plain letters until the typeface has arrived
+    if (document.fonts) document.fonts.load('700 12px ' + FACE).then(f => { ready = f.length > 0; written.clear(); }, () => {});
+    function wrap(text) { // at most two lines, cut with an ellipsis
+      const key = text + (W <= 600); if (written.has(key)) return written.get(key); if (written.size > 300) written.clear();
+      const max = W <= 600 ? 104 : 138, wide = q => ctx.measureText(q).width, cut = q => { if (wide(q) <= max) return q; const c = [...q]; while (c.length && wide(c.join('') + '\u2026') > max) c.pop(); return c.join('').trimEnd() + '\u2026'; };
+      const words = text.split(' '); let a = words.shift(); while (words.length && wide(a + ' ' + words[0]) <= max) a += ' ' + words.shift();
+      const lines = [cut(a)]; if (words.length && wide(a) <= max) lines.push(cut(words.join(' '))); const o = { lines, w: Math.max(...lines.map(wide)) }; written.set(key, o); return o;
+    }
+    function names(ox, oy) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); ctx.font = `700 ${W <= 600 ? 11 : 12.5}px ` + (ready ? FACE + ',sans-serif' : plain); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; plates = [];
+      const is = (p, b) => p && p.join() === b.plot.join(), dark = env.night > .5;
+      const rank = b => (is(selected, b) ? 0 : is(hover, b) ? 1 : M.isPending(b, today) ? 2 : { building: 3, complete: 4, ruin: 5 }[M.current(b).status]);
+      for (const b of list.slice().sort((a, c) => rank(a) - rank(c))) { // where plates would collide, the more pressing one stays
+        const [cx, cy] = cen(b.plot), [u, v] = proj(cx + 2.02, cy + 2.02), X = ox + u * cam.z, Y = oy + v * cam.z, top = b.action.charAt(0).toUpperCase() + b.action.slice(1), site = M.answersToday(b, today); if (cam.z < 15 && list.length > 14 && !site && !is(selected, b) && !is(hover, b)) continue; // from high above a big city, only the sites under way
+        const q = wrap(top), w = q.w + 16 + (site ? 20 : 0), h = q.lines.length * 15 + 9, off = X < 0 || X > W || Y < 0 || Y > H; if (off) continue;
+        // a plate that would cover another first tries to step aside a little
+        const free = ([dx, dy]) => { const x = clamp(X - w / 2 + dx, 6, Math.max(6, W - w - 6)), y = Y + 2 + dy; return plates.some(l => x < l.x + l.w + 4 && x + w + 4 > l.x && y < l.y + l.h + 3 && y + h + 3 > l.y) ? null : { x, y }; };
+        let at = null; for (const o of [[0, 0], [0, 12], [0, -14], [-26, 0], [26, 0], [-34, 12], [34, 12], [-34, -14], [34, -14], [0, 24], [-52, 0], [52, 0], [-46, -10], [46, -10]]) if ((at = free(o))) break;
+        if (at) plates.push({ b, ...at, w, h, q, site });
+      }
+      for (const l of plates.slice().reverse()) {
+        const strong = !!(is(selected, l.b) || is(hover, l.b)), v = M.current(l.b).checks[today]; ctx.fillStyle = 'rgba(20,22,45,.2)'; ctx.beginPath(); ctx.roundRect(l.x - .5, l.y + 1, l.w + 1, l.h + 1, 5); ctx.fill();
+        ctx.fillStyle = strong ? (dark ? '#f6efe0' : '#23262f') : dark ? 'rgba(24,29,54,.92)' : 'rgba(250,246,236,.95)'; ctx.beginPath(); ctx.roundRect(l.x, l.y, l.w, l.h, 4); ctx.fill();
+        if (l.site) { // today's answer, in the same colours and marks as the buttons
+          const x = l.x + 15, y = l.y + l.h / 2; ctx.fillStyle = { y: '#2f4f7c', n: '#cf9d3c', m: '#b83a24' }[v] || '#b83a24'; ctx.beginPath(); ctx.arc(x, y, v ? 7 : 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff8ec'; ctx.lineWidth = 1.6; ctx.beginPath();
+          if (v === 'y') { ctx.moveTo(x - 3, y + .2); ctx.lineTo(x - .8, y + 2.4); ctx.lineTo(x + 3.2, y - 2.3); } else if (v === 'n') { ctx.moveTo(x - 1.7, y - 2.6); ctx.lineTo(x - 1.7, y + 2.6); ctx.moveTo(x + 1.7, y - 2.6); ctx.lineTo(x + 1.7, y + 2.6); } else if (v === 'm') { ctx.moveTo(x - 2.4, y - 2.4); ctx.lineTo(x + 2.4, y + 2.4); ctx.moveTo(x + 2.4, y - 2.4); ctx.lineTo(x - 2.4, y + 2.4); } ctx.stroke();
+        }
+        ctx.fillStyle = strong === dark ? '#23262f' : '#f6efe0'; l.q.lines.forEach((q, i) => ctx.fillText(q, l.x + 8 + (l.site ? 20 : 0), l.y + 12.5 + i * 15));
+      }
+      ctx.restore();
     }
     function ringAt(p, col, w, grow = 0) { const [x, y] = cen(p), q = new Path2D(), o = 1.98 + grow; quad(q, x - o, y - o, o * 2, o * 2, .05); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke(q); }
 
@@ -425,7 +456,7 @@
         if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g);
         else { g.post(o.x, o.y, .05, .56, .045, '#3c3a40'); const [x, y] = proj(o.x, o.y, .72); ctx.fillStyle = env.night > .15 ? '#ffe3a4' : g.col('#fbf5e8', .8); ctx.fillRect(x - .055, y - .09, .11, .19); ctx.fillStyle = g.col('#c2432e', .5); ctx.beginPath(); ctx.moveTo(x - .11, y - .08); ctx.lineTo(x, y - .17); ctx.lineTo(x + .11, y - .08); ctx.fill(); ctx.fillRect(x - .06, y + .08, .12, .025); if (env.night > .05) { glow(x, y, .75, env.night * .75); ctx.save(); ctx.translate(...proj(o.x, o.y)); ctx.scale(1, .5); glow(0, 0, 1.1, env.night * .35); ctx.restore(); } }
       }
-      particles(real); markers(g);
+      particles(real); markers(g); names(ox, oy);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flying(ox, oy); if (z < 70) nearClouds(); petals();
       const nr = cam.tz > homeZ * 1.22; if (nr !== near) { near = nr; hooks.onNear(nr); }
     }
@@ -434,20 +465,22 @@
     const gesture = { down: false, busy: false }, ptr = new Map(); let moved = 0, pinch = null, lastMove = 0;
     const toWorld = (sx, sy) => [(sx - W / 2 - off.x) / cam.z + cam.x, (sy - H / 2 - off.y) / cam.z + cam.y];
     const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const maxZ = 120, minZ = () => Math.min(26, clamp(Math.min(W, H * 1.5) / (bounds.a + bounds.b) / 2.1, 6, 26));
+    const maxZ = 120, minZ = () => Math.min(26, homeZ, clamp(Math.min(W, H * 1.5) / (bounds.a + bounds.b) / 2.1, 6, 26));
     function zoomAt(sx, sy, f) { const z0 = cam.tz, z1 = clamp(z0 * f, minZ(), maxZ), dx = sx - W / 2 - off.x, dy = sy - H / 2 - off.y; cam.tx += dx / z0 - dx / z1; cam.ty += dy / z0 - dy / z1; cam.tz = z1; cam.vx = cam.vy = 0; }
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, local(e)); if (ptr.size === 1) { moved = 0; gesture.down = true; cam.vx = cam.vy = 0; canvas.classList.add('grab'); } else { moved = 99; pinch = null; } });
     canvas.addEventListener('pointermove', e => {
       const q = local(e), o = ptr.get(e.pointerId);
-      if (!o) { if (e.pointerType === 'mouse') { const p = pick(q[0], q[1]); hover = p; canvas.style.cursor = p ? 'pointer' : ''; } return; }
-      if (ptr.size === 1) { const dx = q[0] - o[0], dy = q[1] - o[1]; moved += Math.hypot(dx, dy); if (moved > 5) { cam.tx -= dx / cam.z; cam.ty -= dy / cam.z; const n = performance.now(), dt = Math.max(8, n - lastMove) / 1000; lastMove = n; cam.vx = lerp(cam.vx, -dx / cam.z / dt, .4); cam.vy = lerp(cam.vy, -dy / cam.z / dt, .4); hover = null; } }
+      if (!o) { if (e.pointerType === 'mouse') { const p = pick(q[0], q[1]); point(p); canvas.style.cursor = p ? 'pointer' : ''; } return; }
+      if (ptr.size === 1) { const dx = q[0] - o[0], dy = q[1] - o[1]; moved += Math.hypot(dx, dy); if (moved > 5) { if (hover) point(null); cam.tx -= dx / cam.z; cam.ty -= dy / cam.z; const n = performance.now(), dt = Math.max(8, n - lastMove) / 1000; lastMove = n; cam.vx = lerp(cam.vx, -dx / cam.z / dt, .4); cam.vy = lerp(cam.vy, -dy / cam.z / dt, .4); hover = null; } }
       ptr.set(e.pointerId, q);
       if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) { zoomAt(m[0], m[1], d / pinch.d); cam.tx -= (m[0] - pinch.m[0]) / cam.tz; cam.ty -= (m[1] - pinch.m[1]) / cam.tz; } pinch = { d, m }; }
     });
     const up = e => { if (!ptr.has(e.pointerId)) return; const q = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = null; if (ptr.size) return; gesture.down = false; canvas.classList.remove('grab'); if (performance.now() - lastMove > 90 || calm.matches) cam.vx = cam.vy = 0; cam.vx = clamp(cam.vx, -40, 40); cam.vy = clamp(cam.vy, -40, 40); if (e.type === 'pointerup' && moved < 7) { const p = pick(q[0], q[1]); hooks.onTap(p ? byPlot.get(p.join()) || null : null, p); } };
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => { hover = null; });
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => point(null));
+    function point(p) { const was = hover && hover.join(); hover = p; if (was !== (p && p.join())) hooks.onHover(p && byPlot.get(p.join()) || null); }
     canvas.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaY) > 3 && !e.deltaX) zoomAt(x, y, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : e.deltaMode ? .05 : .0016))); else { cam.tx += e.deltaX / cam.z; cam.ty += e.deltaY / cam.z; } }, { passive: false });
-    function pick(sx, sy) { // front to back: does the tap fall on the plot, or on what stands on it?
+    function pick(sx, sy) { // a name plate first; then front to back: does the tap fall on the plot, or on what stands on it?
+      for (const l of plates) if (sx > l.x && sx < l.x + l.w && sy > l.y && sy < l.y + l.h) return l.b.plot;
       const [x, y] = toWorld(sx, sy), ps = shown.slice().sort((a, b) => b[0] + b[1] - a[0] - a[1]);
       for (const p of ps) { const b = byPlot.get(p.join()), [cx, cy] = cen(p), [u, v] = proj(cx, cy), dx = Math.abs(x - u), dy = y - v; if (dx / (2 * 2 * C) + Math.abs(dy) / 2 <= 1) return p; if (b) { const f = B.plan(b).foot, x0 = u + (f.x - f.Y) * C, x1 = u + (f.X - f.y) * C, hgt = builtHeight(b) + (M.isPending(b, today) ? 1.7 : .2), bottom = v + 2 - dx * S / C; if (x > x0 && x < x1 && y < bottom && y > v - hgt - (f.X - f.x) * .3) return p; } }
       return null;
@@ -457,8 +490,8 @@
     function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     function frameCity(instant) {
       if (!bounds) return; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const ps = list.length ? list : [{ plot: [0, 0] }];
-      for (const b of ps) { const [u, v] = proj(...cen(b.plot)), h = list.length ? Math.min(builtHeight(b) + 1.5, 12) : 1; x0 = Math.min(x0, u - 3.6); x1 = Math.max(x1, u + 3.6); y0 = Math.min(y0, v - 1 - h); y1 = Math.max(y1, v + 2.4); }
-      const w = W - inset.l - inset.r, h = H - inset.t - inset.b; cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2 - (list.length ? .9 : 0); cam.tz = clamp(Math.min(w / (x1 - x0) * (list.length ? .82 : .6), h / (y1 - y0) * (list.length ? .74 : .52)), minZ(), 74); homeZ = cam.tz; cam.vx = cam.vy = 0;
+      for (const b of ps) { const [u, v] = proj(...cen(b.plot)), h = list.length ? Math.min(builtHeight(b) + 1, 12) : 1; x0 = Math.min(x0, u - 3.6); x1 = Math.max(x1, u + 3.6); y0 = Math.min(y0, v - 1 - h); y1 = Math.max(y1, v + 3); }
+      const w = W - inset.l - inset.r, h = H - inset.t - inset.b; cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2 - (list.length ? .3 : 0); cam.tz = clamp(Math.min(w / (x1 - x0) * (list.length ? .82 : .6), h / (y1 - y0) * (list.length ? .97 : .52)), 6, 74); homeZ = cam.tz; cam.vx = cam.vy = 0;
       if (instant) { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; off.x = (inset.l - inset.r) / 2; off.y = (inset.t - inset.b) / 2; }
     }
     function visit(b) { const [u, v] = proj(...cen(b.plot)), h = builtHeight(b) + 2; const avail = H - inset.t - inset.b; cam.tx = u; cam.ty = v - h / 2 + .6; cam.tz = clamp(Math.min((W - inset.l - inset.r) / 9.5, avail / (h + 4.5)), 18, 84); cam.vx = cam.vy = 0; }
@@ -466,7 +499,7 @@
     const api = {
       update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; },
       setHour, resize, frameCity, visit, step,
-      setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; },
+      setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; },
       play(kind, b, fromP) { anims.set(b.id, { kind, t: 0, dt: 0, from: fromP || 0 }); const h = builtHeight(b); if (kind === 'yes') { burst(...heart(b, h), 14, 'spark'); burst(...heart(b), 12, 'dust'); } if (kind === 'found' || kind === 'fall') burst(...heart(b), 22, 'dust'); if (kind === 'finish') setTimeout(() => { const q = heart(b, B.plan(b).peak); burst(q[0], q[1], 90, 'conf'); burst(q[0], q[1] + 1, 60, 'conf'); }, calm.matches ? 0 : 2100); },
       rest(b) { burst(...heart(b, .6), 3, 'lantern'); },
       stop(b) { anims.delete(b.id); }, zoom(f) { zoomAt(W / 2 + off.x, H / 2 + off.y, f); }, pan(x, y) { cam.vx += x * 9; cam.vy += y * 9; },

@@ -39,6 +39,7 @@ changes buildings already standing in people's cities.
 - **Answers**: done +1, rest 0, missed −1. The score is their sum, so its best value is the number of days. Daily
   minutes do not count. A past day with no answer becomes missed.
 - **Corrections**: any past day can be changed from the building's card until the term ends, and for one day after.
+  Today's answer stays on show in the main bar and on the card, and can be changed all day, even when it was the last one.
 - **Height**: a full score builds 3, 7, 11, 18 or 24 floors for 7, 14, 30, 60 or 90 days. A lower score builds that share
   of them, down to the fewest the design can stand on. While under way, the site follows the score up and down.
 - **Look**, from score ÷ days: landmark (90% and up), handsome (50%), modest (above 0), overgrown (0 and below), abandoned

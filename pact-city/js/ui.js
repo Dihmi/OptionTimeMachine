@@ -21,7 +21,7 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveBroken = false; } catch (e) { if (!saveBroken) toast('This browser is not letting the city save. Export a copy to keep it.'); saveBroken = true; } }
 
   /* ---------- scene ---------- */
-  const scene = window.Scene.make($('city'), { onTap: tap, onNear: v => document.body.classList.toggle('near', v) });
+  const scene = window.Scene.make($('city'), { onTap: tap, onNear: v => document.body.classList.toggle('near', v), onHover: b => lightRow(b) });
   const LIGHTS = [['Your local time', null], ['Dawn', 6.8], ['Midday', 12.6], ['Golden hour', 17.4], ['Night', 21.6]]; let light = 0;
   const localHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const hour = () => LIGHTS[light][1] ?? (state.buildings.length ? localHour() : 17.4);
@@ -49,13 +49,14 @@
     n: ['Rest day. The site waits.', 'Noted. The crane takes a tea break.', 'A quiet day on site. Nothing gained, nothing lost.'],
     m: ['Missed, and noted. The site settles by one point.', 'Recorded. That is useful data too.', 'One point down. Tomorrow is a new day on site.'],
   }, WORD = { y: 'Done', n: 'Rest', m: 'Missed' }, said = { y: 0, n: 0, m: 0 };
+  const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, ICON = { y: svg('m5 12.500 4.500 4.500L19 7.500'), n: svg('M9 6v12M15 6v12'), m: svg('m7 7 10 10M17 7 7 17'), crane: svg('M8 20V4M5 20h6M4 7.500h16M8 4l8 3.500M17 7.500V12M15 12h4v3h-4z'), roof: svg('M3 10c4 0 7-2 9-5 2 3 5 5 9 5M6 10v9M18 10v9M4 19h16M10 19v-5h4v5'), leaf: svg('M5 19c0-9 5-14 15-14 0 10-5 14-11 14-2 0-3-.7-4-2M5 20c2-5 5-8 9-10'), tick: svg('M4 6h16v14H4zM8 3.500V8M16 3.500V8m-7.500 5.500L11 16l4.500-4.500') };
   const signed = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
   function record(b, v, day = today) {
-    const from = B.progress(b); let res;
+    const from = B.progress(b), was = M.current(b).checks[day], closed = M.current(b).status !== 'building'; let res;
     const undo = change(() => { M.check(b, day, v, today); res = M.settle(b, today); });
     if (res) return outcome(b, res, from, undo);
     const up = B.progress(b) - from; if (up > 0) scene.play('yes', b, from); else if (up < 0) scene.play('down', b, from); else if (v === 'n') scene.rest(b);
-    toast(SAY[v][said[v]++ % SAY[v].length], undo);
+    toast(closed ? `Changed to ${WORD[v].toLowerCase()}. It ends at ${signed(M.score(b))}.` : was ? `Changed to ${WORD[v].toLowerCase()}.` : SAY[v][said[v]++ % SAY[v].length], undo);
   }
   let fanTimer = 0;
   function outcome(b, res, from, undo) {
@@ -68,25 +69,30 @@
   }
   let dockSig = '', order = [], orderSig = '';
   function renderDock() {
-    const on = state.buildings.filter(b => M.current(b).status === 'building'), c = M.census(state.buildings), sig = JSON.stringify([today, on.map(b => [b.id, M.current(b)]), c]); if (sig === dockSig) return; dockSig = sig;
+    const on = state.buildings.filter(b => M.current(b).status === 'building' || M.answersToday(b, today)), c = M.census(state.buildings), sig = JSON.stringify([today, on.map(b => [b.id, M.current(b)]), c]); if (sig === dockSig) return; dockSig = sig;
     // waiting sites come first, but rows never jump about while you are checking in
     const set = today + on.map(b => b.id).sort().join(); if (set !== orderSig) { orderSig = set; order = on.slice().sort((a, b) => M.isPending(b, today) - M.isPending(a, today) || (M.current(a).start < M.current(b).start ? -1 : 1)).map(b => b.id); }
-    $('stats').innerHTML = [[c.building, 'active'], [c.complete, 'completed'], [c.ruin, 'gone wild', 'wide'], [c.kept, c.kept === 1 ? 'day done' : 'days done']].map(([n, l, k]) => `<div class="${k || ''}"><b>${n}</b>${l}</div>`).join('');
-    const el = $('today'), top = el.scrollTop, had = el.contains(document.activeElement) && document.activeElement.closest('li')?.dataset.row;
+    $('stats').innerHTML = [['crane', c.building, 'Active'], ['roof', c.complete, 'Completed'], ['leaf', c.ruin, 'Gone wild'], ['tick', c.kept, c.kept === 1 ? 'Day done' : 'Days done']].map(([i, n, l]) => `<div><b>${ICON[i]}${n.toLocaleString('en')}</b>${l}</div>`).join('');
+    const el = $('today'), top = el.scrollTop, had = el.contains(document.activeElement) && document.activeElement.closest('li')?.dataset.row, mark = document.activeElement?.dataset.mark;
     el.innerHTML = order.map(id => {
-      const b = find(id), a = M.current(b), v = a.checks[today], over = today > M.endOf(b), y = M.score(b);
-      const state2 = M.isPending(b, today) ? yn(b) : `<button class="noted ${v || ''}" data-visit="${esc(id)}">${over ? 'Last corrections' : { y: 'Done today', n: 'Rest day', m: 'Missed today' }[v]}</button>`;
-      return `<li data-row="${esc(id)}"><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${state2}<div class="meta"><i><u style="width:${Math.max(0, y / b.duration * 100)}%"></u></i>Day ${M.dayNumber(b, today)} of ${b.duration}, score ${signed(y)}${b.example ? ', example' : ''}</div></li>`;
+      const b = find(id), y = M.score(b), done = M.current(b).status !== 'building', day = today > M.endOf(b) ? 'Term over' : done ? 'Finished today' : `Day ${M.dayNumber(b, today)} of ${b.duration}`;
+      const act = M.answersToday(b, today) ? yn(b) : `<button class="noted" data-visit="${esc(id)}">Last corrections</button>`;
+      return `<li data-row="${esc(id)}"><button class="thumb" data-visit="${esc(id)}" tabindex="-1" aria-hidden="true"><canvas></canvas></button><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${act}<div class="meta"><i><u style="width:${Math.max(0, y / b.duration * 100)}%"></u></i>${day}, score ${signed(y)}${b.example ? ', example' : ''}</div></li>`;
     }).join('') || '<li class="calm">Nothing under way. Room for a new experiment.</li>';
-    el.scrollTop = top; if (had) [...el.children].find(q => q.dataset.row === had)?.querySelector('.what').focus({ preventScroll: true });
+    thumbs(); el.scrollTop = top; if (had) { const li = [...el.children].find(q => q.dataset.row === had); (mark && li?.querySelector(`[data-mark="${mark}"]`) || li?.querySelector('.what'))?.focus({ preventScroll: true }); }
   }
+  /* Each row carries a small picture of its own building, as it stands now. */
+  function thumbs() { for (const li of $('today').children) { const b = find(li.dataset.row), c = li.querySelector('canvas'); if (b && c && c.offsetParent) { const p = B.progress(b); window.Scene.portrait(c, b, { p: p >= 1 ? 1.01 : p, mode: M.current(b).status, hour: 12.6, fit: Math.max(2.4, p * B.plan(b).peak) }); } } }
+  const rowOf = e => find(e.target.closest?.('[data-row]')?.dataset.row);
+  $('today').addEventListener('pointerover', e => { const b = rowOf(e); if (b && e.pointerType === 'mouse') scene.hint(b.plot); }); $('today').addEventListener('pointerleave', () => scene.hint(null));
+  function lightRow(b) { for (const li of $('today').children) li.classList.toggle('lit', !!b && li.dataset.row === b.id); }
   const fold = shut => { $('dock').classList.toggle('shut', shut); $('fold').setAttribute('aria-expanded', String(!shut)); };
   try { fold(localStorage.getItem('pact-city.fold') === '1'); } catch (e) { /* no storage, stay open */ }
-  $('fold').onclick = () => { const shut = !$('dock').classList.contains('shut'); fold(shut); try { localStorage.setItem('pact-city.fold', shut ? '1' : '0'); } catch (e) { /* not remembered */ } insets(); scene.frameCity(); };
-  const yn = b => `<div class="yn" role="group" aria-label="${esc(cap(b.action))}, today">${[['y', 'yes'], ['n', 'no'], ['m', 'miss']].map(([v, c]) => `<button class="${c}" data-mark="${v}" data-b="${esc(b.id)}">${WORD[v]}</button>`).join('')}</div>`;
+  $('fold').onclick = () => { const shut = !$('dock').classList.contains('shut'); fold(shut); try { localStorage.setItem('pact-city.fold', shut ? '1' : '0'); } catch (e) { /* not remembered */ } insets(); thumbs(); scene.frameCity(); };
+  const yn = b => `<div class="yn" role="group" aria-label="${esc(cap(b.action))}, today">${[['y', 'yes'], ['n', 'no'], ['m', 'miss']].map(([v, c]) => `<button class="${c}" data-mark="${v}" data-b="${esc(b.id)}" aria-pressed="${M.current(b).checks[today] === v}">${ICON[v]}${WORD[v]}</button>`).join('')}</div>`;
   document.addEventListener('click', e => {
     const q = e.target.closest('[data-mark],[data-visit]'); if (!q) return; const d = q.dataset, b = find(d.b || d.visit); if (!b) return;
-    if (d.visit) return showCard(b); if (M.isPending(b, today)) { if (open !== 'card') { scene.visit(b); clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!open && $('fanfare').hidden) scene.frameCity(); }, 4200); } record(b, d.mark); if (open === 'card') renderCard(); }
+    if (d.visit) return showCard(b); if (M.answersToday(b, today) && M.current(b).checks[today] !== d.mark) { if (open !== 'card') { scene.visit(b); clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!open && $('fanfare').hidden) scene.frameCity(); }, 4200); } record(b, d.mark); if (open === 'card') { renderCard(); $('card').querySelector(`[data-mark="${d.mark}"]`)?.focus({ preventScroll: true }); } }
   });
   let homeTimer = 0; $('city').addEventListener('pointerdown', () => clearTimeout(homeTimer)); $('city').addEventListener('wheel', () => clearTimeout(homeTimer), { passive: true });
 
@@ -113,7 +119,7 @@
   function insets() {
     const n = innerWidth <= 720, dock = $('dock').hidden ? 0 : $('dock').offsetHeight + 24;
     document.documentElement.style.setProperty('--above', (open || !dock ? 20 : dock + 8) + 'px');
-    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 76 : 70, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
+    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 76 : 24, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
   }
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && open) { e.preventDefault(); if (open === 'card') { close(); scene.frameCity(); } else close(); }
@@ -152,9 +158,9 @@
       : st === 'building' ? '<button class="ghost" data-act="ask">Let this one go</button>'
       : st === 'ruin' ? `<button class="primary" data-act="renovate">Renovate, day 1 today</button>${reopen}`
       : `<button class="ghost" data-act="again">Declare a follow-up PACT</button>${reopen}`;
-    el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.isPending(b, today) ? yn(b) : ''}
+    el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.answersToday(b, today) ? `<p class="small">Today</p>${yn(b)}` : ''}
       <div class="figs"><div class="score"><b>${signed(s)}</b>of ${b.duration} points</div><div><b>${y}</b>done</div><div><b>${n}</b>rest</div><div><b>${m}</b>missed</div></div>
-      ${calendar(b, a, st === 'building')}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span><i class="m"></i><span>Missed</span>${st === 'building' ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`; if (open === 'card') paintCard(b);
+      ${calendar(b, a, M.canCorrect(b, today))}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span><i class="m"></i><span>Missed</span>${M.canCorrect(b, today) ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`; if (open === 'card') paintCard(b);
   }
   /* On a phone the card covers the city, so the building comes along, and rises there. */
   let cardRaf = 0, cardP = null;

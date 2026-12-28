@@ -51,34 +51,38 @@ nav{display:flex;gap:8px;flex:none}
 #zoom svg{width:20px;height:20px}
 
 /* today: figures, then every PACT under way */
-#dock{position:fixed;z-index:4;left:50%;bottom:calc(20px + var(--pb));transform:translateX(-50%);width:min(680px,calc(100vw - 170px));border-radius:12px;padding:0 10px 0 22px;display:flex;flex-direction:column;max-height:42%;transition:transform .5s var(--spring),opacity .3s}
+#dock{position:fixed;z-index:4;left:50%;bottom:calc(20px + var(--pb));transform:translateX(-50%);width:min(680px,calc(100vw - 170px));border-radius:12px;padding:0 10px 0 22px;display:flex;flex-direction:column;max-height:37%;transition:transform .5s var(--spring),opacity .3s}
 body.busy #dock,body.busy #zoom{opacity:0;pointer-events:none;visibility:hidden}
 body.busy #dock{transform:translate(-50%,30px)}
 #fold{flex:none;height:26px;margin:0 0 0 -12px;display:grid;place-items:center}
 #fold i{width:40px;height:4px;border-radius:2px;background:var(--soft);opacity:.5;transition:width .3s var(--spring)}#fold:hover i{width:56px;opacity:.8}
 .top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px}
 .top .primary{gap:5px}.top .primary svg{margin-right:3px}
-#stats{display:flex;gap:clamp(14px,4vw,34px)}
-#stats div{font-size:13px;line-height:1.3;color:var(--soft);white-space:nowrap}
-#stats b{display:block;font:500 30px/1 var(--serif);color:var(--ink);font-variant-numeric:lining-nums}
+#stats{flex:0 1 400px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#stats div{font-size:13px;line-height:1.3;color:var(--soft);white-space:nowrap;padding-left:14px;border-left:1px solid var(--line)}
+#stats div:first-child{padding-left:0;border-left:0}
+#stats b{display:flex;align-items:center;gap:7px;font:500 26px/1.1 var(--serif);color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
+#stats svg{width:19px;height:19px;color:var(--kept)}
 #today{list-style:none;margin:0;padding:0 0 8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #dock.shut #today{display:none}
-#today li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
-#today .what{font:500 18px/1.2 var(--serif);text-align:left;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#today li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:3px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+#today .thumb{grid-row:1/3;width:58px;height:58px;border-radius:6px;background:linear-gradient(#9dbccb,#f3dcc3);overflow:hidden}.thumb canvas{display:block;width:100%;height:100%}
+#today li.lit .thumb,#today li:hover .thumb{box-shadow:0 0 0 2px var(--accent)}
+#today .what{align-self:end;font:500 18px/1.2 var(--serif);text-align:left;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 #today .what:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-#today .meta{grid-column:1;font-size:13px;line-height:1.3;color:var(--soft)}
+#today .meta{grid-column:2;align-self:start;font-size:13px;line-height:1.3;color:var(--soft)}
 #today .meta i{display:block;height:5px;border-radius:3px;background:var(--line);margin:4px 0 5px;max-width:260px;overflow:hidden}
 #today .meta u{display:block;height:100%;background:var(--kept);border-radius:3px;transition:width .6s var(--spring)}
-#today .yn,.noted{grid-column:2;grid-row:1/3}
+#today .yn,.noted{grid-column:3;grid-row:1/3}
 .noted{min-height:44px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:600;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--line)}
-.noted.m{color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--miss)}
-.noted.y{color:var(--kept);box-shadow:inset 0 0 0 1.5px var(--kept)}.noted.n{box-shadow:inset 0 0 0 1.5px var(--rest)}
 #today li.calm{display:block;font:400 18px/1.3 var(--serif)}
-.yn{display:flex;gap:8px}
-.yn button{min-height:46px;border-radius:6px;padding:0 18px;font-weight:600;transition:transform .25s var(--spring);white-space:nowrap}
-.yn button:hover{transform:translateY(-1px)}.yn button:active{transform:scale(.94)}
-.yes{background:var(--kept);color:var(--go-ink)}.no{background:var(--well)}.miss{box-shadow:inset 0 0 0 1.5px var(--line);color:var(--soft)}
-.night .yes{color:#1f2b3a}
+/* today's answer: all three always there, the chosen one filled in */
+.yn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:8px;background:var(--well)}
+.yn button{min-height:44px;min-width:88px;border-radius:6px;padding:0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .2s,color .2s,transform .25s var(--spring)}
+.yn svg{width:17px;height:17px;stroke-width:2.2}.yes svg{color:var(--kept)}.no svg{color:var(--rest)}.miss svg{color:var(--miss)}
+.yn button:hover{background:var(--line)}.yn button:active{transform:scale(.95)}
+.yn [aria-pressed=true]{cursor:default;color:#fff8ec}.yn [aria-pressed=true] svg{color:inherit}
+.yn .yes[aria-pressed=true]{background:#2f4f7c}.yn .no[aria-pressed=true]{background:#dcae51;color:#23262f}.yn .miss[aria-pressed=true]{background:#b83a24}
 .enter{animation:rise .45s var(--spring)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 #invite{position:fixed;z-index:3;left:50%;bottom:calc(5vh + var(--pb));transform:translateX(-50%);width:min(560px,calc(100vw - 40px));text-align:center;color:#fffaf0;text-shadow:0 1px 18px rgba(30,50,70,.65)}
@@ -99,7 +103,7 @@ body.busy #dock{transform:translate(-50%,30px)}
 .figs .score{padding-right:20px;border-right:1px solid var(--line)}
 .figs{display:flex;gap:20px;margin:18px 0 14px}
 .figs div{font-size:13px;color:var(--soft)}.figs b{display:block;font:500 32px/1 var(--serif);color:var(--ink);font-variant-numeric:lining-nums}
-#card .yn{margin:16px 0 4px}#card .yn button{flex:1}
+#card .small{font-size:13px;margin:14px 0 5px}#card .yn button{min-width:0}
 .cal{isolation:isolate;display:grid;grid-template-columns:2.7em repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
 .cal span{color:var(--soft);padding-bottom:2px}
 .cal .mon{align-self:center;text-align:left;padding:0;line-height:1.15}.cal em{display:block;font:500 16px/1.1 var(--serif);color:var(--kept)}.cal em.alt{color:var(--kept2)}
@@ -193,8 +197,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
   #zoom{display:none}
   #dock{left:12px;right:12px;bottom:calc(12px + var(--pb));transform:none;width:auto;max-height:46%;padding:0 10px 0 18px;border-radius:12px}
   body.busy #dock{transform:translateY(30px)}
-  #stats .wide{display:none}
-  .yn button{padding:0 14px}#today .yn{gap:4px}#today .yn button{padding:0 11px;font-size:14px}
+  .top .primary{width:46px;padding:0;font-size:0;gap:0}.top .primary svg{margin:0;width:22px;height:22px}
+  #stats div{font-size:12px;padding-left:9px}#stats b{font-size:22px;gap:4px}#stats svg{width:16px;height:16px}
+  #today li{grid-template-columns:42px minmax(0,1fr) auto;gap:3px 10px}#today .thumb{width:42px;height:54px}#today .what{font-size:16px}
+  #today .yn{gap:2px}#today .yn button{min-width:47px;min-height:48px;padding:0;flex-direction:column;gap:1px;font-size:12px}
   #sheet,#census,#keep{left:0;right:0;top:auto;bottom:0;width:auto;transform:none;border-radius:12px 12px 0 0;animation:up .5s var(--spring);padding-bottom:calc(24px + var(--pb))}
   @keyframes up{from{transform:translateY(40%);opacity:0}}
   #sheet{height:calc(100% - 24px - var(--pt));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,34%) minmax(0,1fr);padding-bottom:0}
