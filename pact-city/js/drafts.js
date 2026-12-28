@@ -40,12 +40,12 @@
   const c = (id, name, rarity, place, when, w, t, more) => ({ id, name, rarity, place, when, test: q => w.includes(q.w) && t.includes(q.t) && (!more || more(q)) });
   const CREATURES = [
     c('tanuki', 'Tanuki', 'common', 'Among the boats, in the one with the red sail', 'Clear or overcast, by day', ['clear', 'clouds'], ['day']),
-    c('rabbitcat', 'Rabbit cat', 'common', 'Asleep between the white stones under a cherry tree', 'Windy, at dawn', ['breeze'], ['dawn']),
-    c('kappa', 'Kappa', 'common', 'Between the lily pads, only the eyes above water', 'Rain, at any time', ['rain'], ['dawn', 'day', 'golden', 'night']),
-    c('bat', 'Paper bat', 'common', 'Hanging under the eaves in a row of dark lanterns', 'Overcast, at night', ['clouds'], ['night']),
+    c('rabbitcat', 'Rabbit cat', 'common', 'Asleep between the white stones under the cherry tree by the shore', 'Windy, at dawn', ['breeze'], ['dawn']),
+    c('kappa', 'Kappa', 'common', 'In the lily pond by the shore, only the eyes above water', 'Rain, at any time', ['rain'], ['dawn', 'day', 'golden', 'night']),
+    c('bat', 'Paper bat', 'common', 'Hanging among the lanterns of the wayside shrine', 'Overcast, at night', ['clouds'], ['night']),
     c('lanterncat', 'Lantern cat', 'uncommon', 'Two ears over the basket of the flying lantern', 'Clear or windy, at golden hour', ['clear', 'breeze'], ['golden']),
-    c('devils', 'Little devils', 'uncommon', 'Posing as roof ornaments', 'Thunderstorm, from dawn to golden hour', ['storm'], ['dawn', 'day', 'golden']),
-    c('tengu', 'Tengu', 'uncommon', 'Balancing on the spire of your tallest tower', 'Windy, by day', ['breeze'], ['day']),
+    c('devils', 'Little devils', 'uncommon', 'Posing as roof ornaments, on a building or on the wayside shrine', 'Thunderstorm, from dawn to golden hour', ['storm'], ['dawn', 'day', 'golden']),
+    c('tengu', 'Tengu', 'uncommon', 'Balancing on your tallest tower, or on the tallest cedar', 'Windy, by day', ['breeze'], ['day']),
     c('fairy', 'Tree fairy', 'uncommon', 'One firefly that has wings', 'Mist, at golden hour or night', ['fog'], ['golden', 'night']),
     c('comet', 'Comet carp', 'rare', 'A slow shooting star, with fins', 'Clear, at night', ['clear'], ['night']),
     c('moonrabbit', 'Moon rabbit', 'rare', 'A shadow among the craters of the moon', 'Clear, at night, within two days of the real full moon', ['clear'], ['night'], q => q.moon),
@@ -53,7 +53,7 @@
     c('snowspirit', 'Snow spirit', 'rare', 'Beside the snowy bushes, just outside the lamplight', 'Snow, at night', ['snow'], ['night']),
     c('rabbitgod', 'Rabbit god', 'rare', 'Two ears on top of the red sea gate', 'Clear, at dawn', ['clear'], ['dawn']),
     c('phoenix', 'Phoenix', 'rare', 'In place of a golden ornament, on the roof of a landmark', 'Clear, by day, if you have a landmark', ['clear'], ['day'], q => q.landmark),
-    c('foxes', 'Fox wedding', 'legendary', 'Under the umbrellas, among the people in the street', 'Sunshower, from dawn to golden hour', ['sunshower'], ['dawn', 'day', 'golden']),
+    c('foxes', 'Fox wedding', 'legendary', 'By the wayside shrine, under a tree or beside the old boat', 'Sunshower, from dawn to golden hour', ['sunshower'], ['dawn', 'day', 'golden']),
     c('dragon', 'Sea dragon', 'legendary', 'Its back between the waves, far out', 'Thunderstorm, at night', ['storm'], ['night']),
   ];
   const PEOPLE = [['gardener', 'The gardener'], ['painter', 'The painter'], ['traveller', 'The traveller'], ['courier', 'The courier'], ['student', 'The student'], ['musician', 'The musician'], ['keeper', 'The lantern keeper'], ['cat', 'The cat in a raincoat']];

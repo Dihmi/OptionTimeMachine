@@ -83,7 +83,7 @@
     }
 
     /* ---------- the land: rebuilt only when the city changes ---------- */
-    let land = null, dirtyLand = true, bounds = null, nodes = [], walkers = [], cars = [], lamps = [], street = [], wild = [];
+    let land = null, dirtyLand = true, bounds = null, nodes = [], walkers = [], cars = [], lamps = [], street = [], wild = [], sights = [];
     const cen = p => [p[0] * PITCH, p[1] * PITCH];
     function layout() {
       const set = new Map(), add = p => set.set(p.join(), p);
@@ -93,7 +93,7 @@
       shown = [...set.values()]; byPlot = new Map(list.map(b => [b.plot.join(), b]));
       const xs = shown.map(p => p[0]), ys = shown.map(p => p[1]);
       const hx = (Math.max(...xs) - Math.min(...xs) + 1) * PITCH / 2 + ST / 2, hy = (Math.max(...ys) - Math.min(...ys) + 1) * PITCH / 2 + ST / 2;
-      const grow = alone ? 1.55 : 1.2, goal = { x: (Math.max(...xs) + Math.min(...xs)) * PITCH / 2, y: (Math.max(...ys) + Math.min(...ys)) * PITCH / 2, a: hx * 1.1 + grow, b: hy * 1.1 + grow };
+      const grow = alone ? 1.55 : 1.7, goal = { x: (Math.max(...xs) + Math.min(...xs)) * PITCH / 2, y: (Math.max(...ys) + Math.min(...ys)) * PITCH / 2, a: hx * 1.1 + grow, b: hy * 1.1 + grow };
       bounds = bounds ? { ...bounds, goal } : { ...goal, goal };
       // streets
       const nd = new Map(), key = (i, j) => i + ',' + j; nodes = [];
@@ -110,7 +110,11 @@
       if (alone) lamps.push({ x: 1.9, y: 1.2 });
       const r2 = rng(5 + shown.length), g2 = goal; // wild trees on the shore, clear of the streets
       const busy = (x, y) => shown.some(p => { const [a, b] = cen(p); return Math.abs(x - a) < PITCH / 2 + ST / 2 + .22 && Math.abs(y - b) < PITCH / 2 + ST / 2 + .22; });
-      const nT = Math.min(170, Math.round(g2.a * g2.b * .75)); for (let i = 0, n = 0; i < nT * 12 && n < nT; i++) { const x = g2.x + (r2() * 2 - 1) * g2.a, y = g2.y + (r2() * 2 - 1) * g2.b; if (busy(x, y) || inside(x, y, g2, .55) > 1) continue; n++; wild.push({ x, y, k: [0, 1, 2, 3, 1, 2, 4, 1, 2, 3][Math.floor(r2() * 10)], s: .75 + r2() * .55, r: r2() * 9 }); }
+      /* Landmarks of the shore. They stand on the green between the streets and the beach, never on a square, so no building can ever take their place. */
+      const sx0 = hx + .22, sy0 = hy + .22, mx = (sx0 + g2.a - .55) / 2, my = (sy0 + g2.b - .55) / 2;
+      sights = alone ? [] : [{ k: 'pond', x: g2.x - hx * .3, y: g2.y + my, r: 1.5 }, { k: 'stones', x: g2.x + hx * .42, y: g2.y + my, r: .85 }, { k: 'shrine', x: g2.x + mx, y: g2.y + hy * .12, r: 1 }, { k: 'bench', x: g2.x + mx, y: g2.y + hy * .62, r: .6 }, { k: 'boat', x: g2.x + g2.a - .28, y: g2.y - hy * .3, r: .8 }];
+      const nT = Math.min(170, Math.round(g2.a * g2.b * .75)); for (let i = 0, n = 0; i < nT * 12 && n < nT; i++) { const x = g2.x + (r2() * 2 - 1) * g2.a, y = g2.y + (r2() * 2 - 1) * g2.b; if (busy(x, y) || inside(x, y, g2, .55) > 1 || sights.some(q => { const a = x - q.x, b = y - q.y, over = (a + b) * S; return Math.hypot(a, b) < q.r || over > 0 && over < 2.1 && Math.abs(a - b) * C < q.r * .75 + .55; })) continue; n++; wild.push({ x, y, k: [0, 1, 2, 3, 1, 2, 4, 1, 2, 3][Math.floor(r2() * 10)], s: .75 + r2() * .55, r: r2() * 9 }); }
+      const st = sights.find(q => q.k === 'stones'); if (st) wild.push({ x: st.x, y: st.y - .1, k: 4, s: 1.1, r: 3 });
       dirtyLand = true;
     }
     const inside = (x, y, b, m = 0) => Math.pow(Math.abs((x - b.x) / (b.a - m)), 6) + Math.pow(Math.abs((y - b.y) / (b.b - m)), 6);
@@ -190,6 +194,28 @@
       } else if (kd === 2) { // a path of gates
         g.slab(-.32, -1.88, .002, .64, 3.76, '#dcd6c6'); for (let i = 0; i < 6; i++) g.torii(0, -1.5 + i * .56, 0, .8, .95); for (const y of [-.9, .3, 1.5]) { g.toro(-.72, y); g.toro(.72, y); } const r = rng(p[0] * 31 + p[1]); for (let i = 0; i < 26; i++) { const x = (r() < .5 ? -1 : 1) * (.9 + r() * .8); ell(x, -1.7 + r() * 3.4, .04, ['#8aa06a', '#f6efe0', '#d9674f'][i % 3]); }
       } else { g.slab(-.2, -1.88, .002, .4, 3.76, '#dcd6c6'); for (let i = 0; i < 90; i++) ell(-1.8 + hash(i) * 3.6, -1.8 + hash(i + 50) * 3.6, .03, ['#f6d3d3', '#eeb0b8', '#fbeae6'][i % 3]); g.toro(.4, 1.5); g.toro(-.4, 1.5); }
+    }
+
+    /* ---------- landmarks of the shore ---------- */
+    const SIGHTS = { // flat: lies on the ground. up: stands on it. Both around (0, 0)
+      pond: { flat(g) {
+        const c = g.ctx, ell = (x, y, r, q, a) => { const [u, v] = g.pt(x, y, 0); c.beginPath(); c.ellipse(u, v, r * E, r * F, 0, 0, 7); c.fillStyle = g.col(q, 'T', a); c.fill(); }, W = [[-.68, .02, .46], [0, .04, .55], [.68, -.02, .48]];
+        for (const [k, q] of [[.09, '#d8cfb4'], [.03, '#8fa873'], [0, '#5fa9ac']]) for (const [x, y, w] of W) ell(x, y, w + k, q); ell(.1, -.05, .34, '#86c8c4', .55); ell(-.7, 0, .24, '#86c8c4', .4);
+        for (const [x, y, w] of [[-.95, .2, .12], [-.62, .3, .1], [-.05, .42, .12], [.42, .22, .1], [.85, .16, .13], [.98, -.16, .09], [-.98, -.12, .09]]) { const [u, v] = g.pt(x, y, 0); c.fillStyle = g.col('#6f9f62', 'T'); c.beginPath(); c.moveTo(u, v); c.ellipse(u, v, w * E, w * F, 0, .5, 6); c.closePath(); c.fill(); }
+        for (const [x, y] of [[-.62, .3], [.86, .15]]) { const [u, v] = g.pt(x, y, 0); for (const [a, b, q] of [[-.045, -.02, '#ee8fa2'], [.045, -.02, '#ee8fa2'], [0, -.045, '#fbd9dc'], [0, 0, '#f7b9c2']]) { c.fillStyle = g.col(q, .9); c.beginPath(); c.ellipse(u + a, v + b, .034, .042, a * 9, 0, 7); c.fill(); } }
+      }, up(g) { const c = g.ctx; for (const [x, y, h, t] of [[-.5, -.46, .42, 1], [-.42, -.5, .3], [-.6, -.42, .33], [-.34, -.52, .47, 1], [.5, -.5, .36, 1], [.6, -.48, .28], [.42, -.53, .3]]) { const [u, v] = g.pt(x, y, 0); c.strokeStyle = g.col('#5d7f52', .6); c.lineWidth = .022; c.beginPath(); c.moveTo(u, v); c.quadraticCurveTo(u, v - h * .6, u + .05, v - h); c.stroke(); if (t) { c.strokeStyle = g.col('#8a5a3c', .6); c.lineWidth = .05; c.lineCap = 'round'; c.beginPath(); c.moveTo(u + .045, v - h - .02); c.lineTo(u + .055, v - h - .12); c.stroke(); c.lineCap = 'butt'; } }
+        for (const [x, y, w] of [[1.2, -.3, .13], [-1.18, .28, .12], [-1.05, .42, .08]]) rock(g, x, y, w, '#85868a', '#aeb0ab'); } },
+      stones: { flat(g) { const c = g.ctx; for (let i = 0; i < 26; i++) { const [u, v] = g.pt((hash(i) - .5) * 1.3, (hash(i + 40) - .4) * 1.1, 0); c.fillStyle = g.col(i % 3 ? '#f6d3d3' : '#eeb0b8', 'T'); c.beginPath(); c.ellipse(u, v, .035, .02, i, 0, 7); c.fill(); } }, up(g) { for (const [x, y, w] of [[-.42, .12, .13], [-.2, .3, .17], [.14, .34, .13], [.38, .12, .16], [.5, .3, .09]]) rock(g, x, y, w, '#cfcac0', '#fbf8f0'); } },
+      shrine: { flat(g) { g.slab(-.16, -.3, .002, .86, .6, '#dcd6c6'); }, up(g) { // a wayside shrine behind its own small gate
+        g.box(-.62, -.3, 0, .6, .6, .1, '#b5b1a5', '#cfcabd'); g.box(-.54, -.2, .1, .4, .4, .38, '#a9674a', '#c98a5c'); g.poly([[-.139, -.09, .12], [-.139, .09, .12], [-.139, .09, .4], [-.139, -.09, .4]], g.col('#4a2c2a', 'R')); for (const y of [-.03, .03]) g.line([[-.135, y, .12], [-.135, y, .4]], g.col('#e8c98a', 'R'), .016);
+        g.hip(-.68, -.34, .48, .68, .68, .12, .3, .2, '#33465f'); g.chochin(-.06, .22, .4, .055); g.chochin(-.06, -.24, .4, .055); g.torii(.56, 0, 0, .62, .78, '#cf4b33', 'y'); } },
+      bench: { flat() {}, up(g) { for (const y of [-.26, .22]) g.box(-.05, y, 0, .14, .04, .1, '#7a5a42'); g.box(-.08, -.34, .1, .2, .68, .03, '#b0835a', '#cfa274'); g.toro(-.1, -.62, 0, 1.3); } },
+      boat: { flat(g) { const c = g.ctx, [u, v] = g.pt(.04, 0, 0); c.fillStyle = 'rgba(50,44,70,.2)'; c.beginPath(); c.ellipse(u, v + .05, .52, .13, .5, 0, 7); c.fill(); }, up(g) { const P2 = (y, w, z) => [[-w, y, z], [w, y, z]], n = [-.55, -.35, -.1, .2, .42, .56], w = [.02, .13, .18, .17, .1, .02], z = [.2, .14, .12, .12, .15, .21], L = n.map((y, i) => P2(y, w[i], z[i])[0]), R2 = n.map((y, i) => P2(y, w[i], z[i])[1]); g.poly([...R2, ...n.map((y, i) => [w[i] * .5, y, 0]).reverse()], g.col('#a9553c', 'R')); g.poly([...L, ...R2.slice().reverse()], g.col('#6b4634', .35)); for (const i of [2, 3]) g.poly([[-w[i], n[i], z[i]], [w[i], n[i], z[i]], [w[i], n[i] + .07, z[i]], [-w[i], n[i] + .07, z[i]]], g.col('#d3a878', 'T')); g.line(R2, g.col('#fbf1dd', .8), .025); g.line(L, g.col('#e3d3b4', .6), .02); } },
+    };
+    function rock(g, x, y, w, dark, pale) { const c = g.ctx, [a, b] = g.pt(x, y, 0); c.fillStyle = g.col(dark, .3); c.beginPath(); c.moveTo(a - w, b); c.quadraticCurveTo(a - w * .9, b - w, a, b - w * 1.05); c.quadraticCurveTo(a + w, b - w * .8, a + w, b); c.quadraticCurveTo(a, b + w * .5, a - w, b); c.fill(); c.fillStyle = g.col(pale, 'T'); c.beginPath(); c.ellipse(a - w * .12, b - w * .66, w * .56, w * .3, -.15, 0, 7); c.fill(); }
+    function sight(g, q, part) {
+      const [x, y] = proj(q.x, q.y); ctx.save(); ctx.translate(x, y); if (cam.z > 130) SIGHTS[q.k][part](g); else put(sprite('tsight' + q.k + part, 's', Math.min(100, cam.z) * dpr, { w: 3.6, h: 3.2, ax: 1.8, ay: 1.9, draw: SIGHTS[q.k][part] }), 0, 0);
+      if (part === 'up' && env.night > .05 && (q.k === 'shrine' || q.k === 'bench')) glow(0, -.35, 1, env.night * .45); ctx.restore();
     }
 
     /* ---------- one building ---------- */
@@ -297,10 +323,12 @@
     }
     function cast() {
       guests = []; if (trial === 'off' || !window.Art || !list.length) return; const hiding = trial === 'hiding', r = rng([...today].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)), mix = l => l.map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
-      const kerb = []; for (const p of shown) { const [x, y] = cen(p); for (const o of [-1.1, -.4, .3, 1]) kerb.push([x + 1.98, y + o], [x + o, y + 1.98]); }
-      const pick = (l, away) => { const far = l.filter(q => !away || Math.hypot(q[0] - away[0], q[1] - away[1]) > 3); return far.find(q => !covered(...q)) || far[0] || l[0]; };
-      const ponds = shown.filter(p => !byPlot.has(p.join()) && parkKind(p) === 0).flatMap(p => { const [x, y] = cen(p); return [[x - .62, y + .68], [x - .1, y + .78]]; }), G = bounds.goal, sea = [[G.x + G.a * .55, G.y + G.b + .75], [G.x + G.a + .75, G.y + G.b * .55]]; // no pond left: the kappa moves to the shallows
-      const one = pick(mix(kerb)), two = pick(mix(kerb), one), pond = mix(ponds).find(q => !covered(...q)) || mix(sea)[0];
+      const G = bounds.goal, at = Object.fromEntries(sights.map(q => [q.k, q])), near = (q, l) => l.map(([a, b]) => [q.x + a, q.y + b]);
+      const street = (x, y, m) => shown.some(p => { const [a, b] = cen(p), d = PITCH / 2 + ST / 2 + m; return Math.abs(x - a) < d && Math.abs(y - b) < d; }), green = ([x, y]) => !street(x, y, .05) && inside(x, y, G, .35) <= 1;
+      const under = wild.filter(q => street(q.x, q.y, 3)).flatMap(q => near(q, [[.3, -.22], [-.2, .3]])).filter(green);
+      const pond = mix(near(at.pond, [[-.4, .12], [.2, .14], [.62, .06]]))[0], PLACES = { gardener: [under, near(at.pond, [[-1.35, -.1], [1.4, .1]]), under, near(at.bench, [[.3, .1], [.1, .55]]), near(at.stones, [[.62, -.1], [-.55, .4]])], foxes: [near(at.shrine, [[.75, .1], [.2, .62]]), under, near(at.boat, [[-.45, .3], [-.4, -.4]]), near(at.stones, [[-.6, .3], [.1, .6]])] };
+      const n0 = Math.round(Date.parse(today) / 864e5), turn = l => l.map((_, i) => l[(n0 + i) % l.length]), taken = [], spot = id => { for (const l of turn(PLACES[id])) for (const q of mix(l)) if (!covered(...q) && taken.every(o => Math.hypot(q[0] - o[0], q[1] - o[1]) > (o === pond ? .6 : 2.5))) { taken.push(q); return q; } return near(at.pond, [[-1.35, -.1]])[0]; }; // each day another kind of place, then one of its spots
+      taken.push(pond); const one = spot('gardener'), two = spot('foxes');
       guests = [{ id: 'gardener', x: one[0], y: one[1], tall: .42, flat: hiding }, { id: 'foxes', x: two[0], y: two[1], tall: .44 }, { id: 'kappa', x: pond[0], y: pond[1], tall: .4, wet: 1, hidden: hiding }];
     }
     function figure(g, q) {
@@ -472,6 +500,7 @@
       ctx.fillStyle = T('#cbc6bb'); ctx.fill(land.road); ctx.strokeStyle = T('#f2ece0', .8); ctx.lineWidth = .035; ctx.setLineDash([.22, .2]); ctx.stroke(land.dash); ctx.setLineDash([]); ctx.fillStyle = T('#f6ecd6', .85); ctx.fill(land.zebra);
       ctx.fillStyle = g.col('#b5ad9d', .3); ctx.fill(land.kerb); ctx.fillStyle = T('#e7e0d1'); ctx.fill(land.walk);
       for (const p of shown) { const b = byPlot.get(p.join()), [u, v] = proj(...cen(p), .05); if (z > 130) { if (Math.abs(ox + u * z - W / 2) < W / 2 + 3.6 * z && Math.abs(oy + v * z - H / 2) < H / 2 + 2.2 * z) { ctx.save(); ctx.translate(u, v); drawBase(g, p, b); ctx.restore(); } continue; } const o = sprite('base' + p.join(), (b ? b.id + M.current(b).status : list.length ? 'park' : 'empty'), Math.min(80, z) * dpr, { w: 7, h: 4.6, ax: 3.5, ay: 2.4, draw: q2 => drawBase(q2, p, b) }); if (Math.abs(ox + u * z - W / 2) < W / 2 + 4 * z) put(o, u, v); }
+      for (const q of sights) if (Math.abs(ox + proj(q.x, q.y)[0] * z - W / 2) < W / 2 + 3 * z) sight(g, q, 'flat');
       ctx.save(); ctx.clip(land.top); ctx.fillStyle = css(mixC([48, 40, 78], env.seaN, .3), env.sh); ctx.fill(land.shadow);
       if (env.night < .8 && !calm.matches) for (let i = 0; i < 2; i++) { const R = bounds.a + 6, x = ((t * .5 + i * R * 1.5) % (R * 3)) - R * 1.5 + c0[0], y = c0[1] + (i ? 3 : -2), gr = ctx.createRadialGradient(x, y, 0, x, y, 5); gr.addColorStop(0, 'rgba(50,60,90,.12)'); gr.addColorStop(.6, 'rgba(50,60,90,.08)'); gr.addColorStop(1, 'rgba(50,60,90,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(0, y * .5); ctx.scale(1, .5); ctx.fillRect(x - 5, y - 5, 10, 10); ctx.restore(); }
       ctx.restore();
@@ -486,10 +515,11 @@
       for (const l of lamps) if (vis(l.x, l.y, 2)) items.push([l.x + l.y, 2, l]);
       for (const c of cars) { drive(c, dt); if (vis(c.x, c.y, 1)) items.push([c.x + c.y, 3, c]); }
       if (z > 20) for (const w of walkers) { w.p += w.v * dt; [w.x, w.y] = walkPos(w); if (vis(w.x, w.y, 1)) items.push([w.x + w.y, 4, w]); }
+      for (const q of sights) if (vis(q.x, q.y, 2)) items.push([q.x + q.y + (q.k === 'pond' ? -.8 : 0), 7, q]);
       for (const q of guests) if (vis(q.x, q.y, 1)) items.push([q.x + q.y, 6, q]);
       items.sort((a, b) => a[0] - b[0]);
       for (const [, kind, o] of items) {
-        if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g); else if (kind === 6) figure(g, o);
+        if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g); else if (kind === 6) figure(g, o); else if (kind === 7) sight(g, o, 'up');
         else { g.post(o.x, o.y, .05, .56, .045, '#3c3a40'); const [x, y] = proj(o.x, o.y, .72); ctx.fillStyle = env.night > .15 ? '#ffe3a4' : g.col('#fbf5e8', .8); ctx.fillRect(x - .055, y - .09, .11, .19); ctx.fillStyle = g.col('#c2432e', .5); ctx.beginPath(); ctx.moveTo(x - .11, y - .08); ctx.lineTo(x, y - .17); ctx.lineTo(x + .11, y - .08); ctx.fill(); ctx.fillRect(x - .06, y + .08, .12, .025); if (env.night > .05) { glow(x, y, .75, env.night * .75); ctx.save(); ctx.translate(...proj(o.x, o.y)); ctx.scale(1, .5); glow(0, 0, 1.1, env.night * .35); ctx.restore(); } }
       }
       particles(real); if (bare) plates = []; else { namesOn = hidden() ? Math.max(0, namesOn - real * 1.6) : Math.min(1, namesOn + real * 5); markers(g); names(ox, oy); }
@@ -544,7 +574,7 @@
     const heart = (b, h = 0) => { const [u, v] = proj(...cen(b.plot)); return [u, v - h]; };
     const api = {
       update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; showNames(); layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; cast(); },
-      trial(v) { trial = v; cast(); }, guests: () => guests.map(q => ({ ...q })),
+      covered, trial(v) { trial = v; cast(); }, guests: () => guests.map(q => ({ ...q })), sights: () => sights.map(q => ({ ...q })),
       setHour, resize, frameCity, visit, step,
       setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; }, bare(on) { bare = on; showNames(); }, showNames, labels(mode) { if (mode !== nameMode) { nameMode = mode; showNames(); } },
       play(kind, b, fromP) { anims.set(b.id, { kind, t: 0, dt: 0, from: fromP || 0 }); const h = builtHeight(b); if (kind === 'yes') { burst(...heart(b, h), 14, 'spark'); burst(...heart(b), 12, 'dust'); } if (kind === 'found' || kind === 'fall') burst(...heart(b), 22, 'dust'); if (kind === 'finish') setTimeout(() => { const q = heart(b, B.plan(b).peak); burst(q[0], q[1], 90, 'conf'); burst(q[0], q[1] + 1, 60, 'conf'); }, calm.matches ? 0 : 2100); },
