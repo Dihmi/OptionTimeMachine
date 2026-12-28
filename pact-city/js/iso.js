@@ -26,7 +26,7 @@
     tone(hex, face) {
       const e = this.env, k = face === 'L' ? e.kL : face === 'R' ? e.kR : face === 'T' ? e.kT : face;
       let c = typeof hex === 'string' ? rgb(hex) : hex;
-      if (this.ruin) { const g = (c[0] + c[1] + c[2]) / 3; c = mixC(mixC(c, [g, g, g], .5), [126, 132, 118], .3); }
+      if (this.ruin) { const g = (c[0] + c[1] + c[2]) / 3; c = mixC(mixC(c, [g, g, g], .5), [126, 132, 118], .3); if (this.haunt) c = mixC(c, [70, 62, 98], .42); }
       return [Math.min(255, c[0] * (e.amb[0] + e.sun[0] * k)), Math.min(255, c[1] * (e.amb[1] + e.sun[1] * k)), Math.min(255, c[2] * (e.amb[2] + e.sun[2] * k))];
     }
     col(hex, face, a) { return css(this.tone(hex, face), a); }
@@ -118,11 +118,14 @@
       }
     }
 
+    /* A sickly light behind a broken window: somebody is home after all. */
+    eerie(c, x, y, w, h, key) { c.fillStyle = hash(key + 6) < .7 ? '#a9e6b4' : '#c9b2f2'; c.fill(); c.fillStyle = 'rgba(38,30,60,.55)'; c.fillRect(x + w * .46, y, w * .08, h); c.fillRect(x, y + h * .48, w, h * .06); }
     /* One window. Whether it is lit depends on the hour and on the building's own habits. */
     pane(c, x, y, w, h, f, key, arch) {
       const r = hash(key), lit = !this.ruin && r < this.env.lit;
       const path = () => { c.beginPath(); if (arch) { c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h - w / 2); c.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI); c.closePath(); } else c.rect(x, y, w, h); };
       path();
+      if (this.ruin && this.haunt && hash(key + 4) < .34) { this.eerie(c, x, y, w, h, key); return; }
       if (this.ruin) {
         c.fillStyle = this.col('#3b4744', .1); c.fill();
         if (r < .24) { c.fillStyle = this.col('#a98a66', f); for (let i = 0; i < 3; i++) c.fillRect(x - .02, y + h * (.1 + i * .3), w + .04, h * .17); }
@@ -248,8 +251,11 @@
       }
       c.fillStyle = this.col(frame, f); for (let i = 0; i <= n; i++) c.fillRect(Math.min(len - .05, Math.max(0, i * w - .025)), 0, .05, h); c.fillRect(0, y - .03, len, .03); c.fillRect(0, y + H, len, .03);
     }
+    /* Wall coordinates on a wall that leans back by k over its height h. */
+    lean(x, y, z, w, d, h, k, fn) { const c = this.ctx; for (const [px, py, s, len, f] of [[x, y + d, 1, w, 'L'], [x + w, y + d, -1, d, 'R']]) { const q = this.pt(px, py, z); c.save(); c.transform(C, s * S, s * k / h * C, -1 - k / h * S, q[0], q[1]); fn(c, len, f); c.restore(); } }
     /* A battered wall of fitted stone. */
     ishigaki(x, y, z, w, d, h, inset, col = '#aaa79c') {
+      if (!this.under) { this.under = 1; this.ishigaki(x, y, z, w, d, h, inset, col); this.under = 0; if (this.tags) this.lean(x, y, z, w, d, h, inset, (c, len, f) => this.tags(c, len, h * .62, f, len * 7, 0, 1)); return; }
       this.hip(x, y, z, w, d, h, inset, inset, col, '#d8d0bd'); const rows = Math.max(2, Math.round(h / .17));
       for (const s of ['L', 'R']) { const len = s === 'L' ? w : d, P = (u, t) => { const k = inset * t, a = k + (len - 2 * k) * u; return s === 'L' ? [x + a, y + d - k, z + h * t] : [x + w - k, y + d - a, z + h * t]; };
         for (let r = 0; r < rows; r++) { const n = Math.round(len / .27); for (let i = 0; i < n; i++) { const a = hash(r * 31 + i * 7 + len), j = q => (q <= 0 || q >= 1 ? q : q + (hash(r * 13 + q * 91) - .5) * .4 / n), u0 = j((i + (r % 2) * .5) / n), u1 = Math.min(1, j((i + 1 + (r % 2) * .5) / n)); if (u0 >= 1) continue; const g = .012; this.poly([P(u0 + g, (r + .1) / rows), P(u1 - g, (r + .1) / rows), P(u1 - g, (r + .92) / rows), P(u0 + g, (r + .92) / rows)], this.col(['#b9b5a8', '#a9a69d', '#c4bfb0', '#9f9e98'][Math.floor(a * 4)], s)); } } }

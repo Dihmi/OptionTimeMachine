@@ -22,12 +22,24 @@
     });
   }
 
+  /* The resident ghost: a yurei in the old style, with a paper triangle on the brow and no feet at all. dir: which way it looks. */
+  function ghost(c, x, y, s, t, dir = 1, a = .92) {
+    c.save(); c.translate(x, y); c.scale(s * dir, s); c.globalAlpha *= a; const w = Math.sin(t * 2.2) * .07, u = Math.sin(t * 2.2 + 1) * .1, q = c.createLinearGradient(0, -.6, 0, .85); q.addColorStop(0, '#fbfcff'); q.addColorStop(.55, '#e3ebfa'); q.addColorStop(1, 'rgba(190,206,240,0)');
+    c.fillStyle = q; c.beginPath(); c.moveTo(-.3, -.22); c.bezierCurveTo(-.32, -.72, .32, -.72, .31, -.2); c.bezierCurveTo(.34, .12, .36, .3, .2 + w, .5); c.quadraticCurveTo(-.05 + u, .74, -.42 + u, .86); c.quadraticCurveTo(-.2 + w, .6, -.26, .36); c.bezierCurveTo(-.32, .16, -.3, 0, -.3, -.22); c.fill();
+    for (const [px, py, k] of [[.2, .06, 0], [-.12, .1, 1]]) { const d = Math.sin(t * 2.2 + k) * .03; c.fillStyle = k ? '#d7e1f5' : '#f1f5ff'; c.beginPath(); c.moveTo(px - .06, py - .08); c.bezierCurveTo(px + .12, py - .13, px + .27, py - .08 + d, px + .28, py + .1 + d); c.quadraticCurveTo(px + .2, py + .03 + d, px + .15, py + .1); c.quadraticCurveTo(px, py + .13, px - .06, py - .08); c.fill(); }
+    c.fillStyle = '#2b2d42'; for (const e of [-.02, .17]) { c.beginPath(); c.ellipse(e, -.27, .034, .055, 0, 0, 7); c.fill(); } c.beginPath(); c.ellipse(.08, -.13, .032, .042, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(226,120,130,.4)'; for (const e of [-.1, .24]) { c.beginPath(); c.ellipse(e, -.18, .045, .025, 0, 0, 7); c.fill(); }
+    c.strokeStyle = '#c9d3ea'; c.lineWidth = .03; c.beginPath(); c.moveTo(-.28, -.36); c.quadraticCurveTo(.05, -.44, .29, -.36); c.stroke(); c.fillStyle = '#fff'; c.strokeStyle = '#b9c4de'; c.lineWidth = .014; c.beginPath(); c.moveTo(-.02, -.4); c.lineTo(.09, -.62); c.lineTo(.18, -.4); c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+  function wisp(c, x, y, s, t) { const w = Math.sin(t * 5) * .04; c.save(); c.translate(x, y); c.scale(s, s); for (const [k, col] of [[1, 'rgba(96,190,226,.75)'], [.58, 'rgba(226,250,255,.95)']]) { c.fillStyle = col; c.beginPath(); c.moveTo(-.12 * k, 0); c.bezierCurveTo(-.13 * k, -.16 * k, .02 + w, -.18 * k, .03 + w * 2, -.42 * k); c.bezierCurveTo(.12 * k + w, -.24 * k, .14 * k, -.1 * k, .12 * k, 0); c.arc(0, 0, .12 * k, 0, Math.PI); c.fill(); } c.restore(); }
+  function bat(c, x, y, s, flap) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#332d46'; c.beginPath(); c.moveTo(0, .05); for (const d of [1, -1]) { c.lineTo(0, -.03); c.quadraticCurveTo(d * .1, -.06 - flap * .1, d * .27, -.02 - flap * .14); c.quadraticCurveTo(d * .2, .01, d * .19, .06 - flap * .06); c.quadraticCurveTo(d * .1, .01, 0, .06); } c.fill(); c.beginPath(); c.arc(0, -.01, .045, 0, 7); c.moveTo(-.04, -.03); c.lineTo(-.03, -.085); c.lineTo(0, -.045); c.lineTo(.03, -.085); c.lineTo(.04, -.03); c.fill(); c.restore(); }
+  const haunts = pl => Math.min(3.4, Math.max(.95, pl.peak * .5));
+
   function make(canvas, hooks) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let W = 1, H = 1, dpr = 1, list = [], byPlot = new Map(), today = '', shown = [], t = 0, last = 0;
     const cam = { x: 0, y: 0, z: 40, tx: 0, ty: 0, tz: 40, vx: 0, vy: 0 }, inset = { l: 0, r: 0, t: 0, b: 0 }, off = { x: 0, y: 0 };
-    let homeZ = 40, near = false; let env = at(17.4), from = env, to = env, k = 1, envKey = 'a', selected = null, hover = null;
+    let homeZ = 40, near = false, bare = false; let env = at(17.4), from = env, to = env, k = 1, envKey = 'a', selected = null, hover = null;
     const sprites = new Map(), anims = new Map(), bits = []; // baked buildings, running animations, loose particles
 
     /* ---------- ambience ---------- */
@@ -187,8 +199,8 @@
     function paint(g, b, pl, p, mode, bounce) {
       const lvl = mode === 'building' ? B.ruinLevel(b) : 0;
       if (mode === 'building') B.siteStuff(g, pl, true);
-      B.structure(g, pl, p, { mode, ruin: lvl, bounce });
-      if (mode === 'building') B.siteStuff(g, pl); else if (p >= .97) B.dress(g, pl, M.look(b).id);
+      const mood = mode === 'ruin' ? B.mood(b) : ''; B.structure(g, pl, p, { mode, ruin: lvl, bounce, mood });
+      if (mode === 'building') B.siteStuff(g, pl); else if (p >= .97) B.dress(g, pl, mood || M.look(b).id);
     }
     function mast(g, b, h) { // tower crane, back corner
       const X = -1.62, Y = -1.62, c = '#dca044'; for (const [a, d] of [[0, 0], [.16, 0], [0, .16], [.16, .16]]) g.post(X + a, Y + d, 0, h, .03, c);
@@ -342,12 +354,13 @@
         else { const w = smooth(q); an.p = p0 = lerp(an.from, target, w); g.wins = []; paint(g, b, pl, p0, an.kind === 'finish' && an.t > .9 ? 'complete' : 'building', 1); if (an.kind === 'finish' && Math.random() < .3 && q < .9) { const z = p0 * pl.top; bits.push({ kind: 'spark', x: u + (Math.random() - .5) * 2.6, y: v - z + Math.random() * .4, vx: 0, vy: -.6, w: .05, life: 1.2, age: 0 }); } }
         if (an.t > D + (an.kind === 'finish' ? 3 : .1)) { anims.delete(b.id); dirtyLand = true; }
       }
+      const spooky = mode === 'ruin' && !an && B.mood(b) === 'haunted'; if (spooky) spirits(b, pl, false);
       if (!an) {
-        const o = sprite(b.id, [mode, target.toFixed(4), pl.storeys, M.look(b).id, b.attempts.length].join(), cam.z * dpr, spec(b, target, mode)); put(o, 0, 0);
+        const o = sprite(b.id, [mode, target.toFixed(4), pl.storeys, B.mood(b) || M.look(b).id, b.attempts.length].join(), cam.z * dpr, spec(b, target, mode)); put(o, 0, 0);
         if (env.night > .3 && o.wins.length && mode === 'complete') twinkle(o, b.seed);
       }
       if (mode === 'complete' && !an) alive(g, b, pl);
-      if (mode === 'ruin' && !an) quiet(g, b, pl, target);
+      if (spooky) spirits(b, pl, true); else if (mode === 'ruin' && !an) quiet(g, b, pl, target);
       if (crane && ch > .5) { ctx.globalAlpha = 1 - gone; const rest = a.checks[today] === 'n', T = calm.matches || rest ? b.seed : t * .22 + b.seed; jib(g, b, ch, .78 + Math.sin(T) * .75, 1.5 + Math.sin(T * 1.7) * .7, Math.min(ch - .4, .7 + Math.sin(T * 2.3) * .35)); ctx.globalAlpha = 1; }
       ctx.restore(); tr(true);
     }
@@ -365,6 +378,14 @@
       const m = pl.main, vv = pl.vols[0], h = Math.min(vv.h, p * pl.top / .92) + (m.round ? .1 : .16);
       for (let i = 0; i < 5; i++) { const s = hash(b.seed + i * 7), side = i % 2, q = .12 + s * .76, [x, y] = g.pt(side ? m.x + m.w : m.x + m.w * q, side ? m.y + m.d * q : m.y + m.d, h), T = t * .5 + i * 3.7, n = Math.floor(T), hop = !calm.matches && hash(n + i * 9) < .35 ? Math.abs(Math.sin((T % 1) * Math.PI * 2)) * .09 : 0, d = hash(n + i) < .5 ? -1 : 1, peck = hash(n * 2 + i) < .4 ? .035 : 0; ctx.save(); ctx.translate(x, y - hop); ctx.scale(d * 1.25, 1.25); ctx.fillStyle = g.col(i % 3 ? '#8d97a3' : '#efe8da', .8); ctx.beginPath(); ctx.ellipse(0, -.055, .085, .05, -.25, 0, 7); ctx.moveTo(-.06, -.05); ctx.lineTo(-.15, -.015); ctx.lineTo(-.04, -.02); ctx.fill(); ctx.fillStyle = g.col(i % 3 ? '#667385' : '#efe8da', .7); ctx.beginPath(); ctx.arc(.075, -.115 + peck, .032, 0, 7); ctx.fill(); ctx.fillStyle = g.col('#d8a84e', .8); ctx.fillRect(.1, -.118 + peck, .03, .012); ctx.restore(); }
       for (let i = 0; i < 9; i++) { const q = ((t * .09 + hash(i + b.seed)) % 1), x = -1.7 + hash(i * 3 + b.seed) * 3.4 + Math.sin(q * 11 + i) * .28 + q * .5, y = -1.9 - hash(i * 5) * 1.2 + q * (2.6 + hash(i) * .8); ctx.save(); ctx.translate(x, y); ctx.rotate(q * 14 + i); ctx.globalAlpha = Math.min(1, q * 6, (1 - q) * 6); ctx.fillStyle = g.col(['#d08a55', '#d9a85e', '#b96f4c'][i % 3], .8); ctx.beginPath(); ctx.ellipse(0, 0, .07, .032, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    }
+    /* Who lives in a haunted house: they circle it, passing behind and then in front. */
+    function spirits(b, pl, front) {
+      const T = calm.matches ? 2.6 : t + b.seed % 50, h = haunts(pl), a = T * .32, R = pl.main.w * .5 + .75, dim = .55 + .45 * env.night;
+      if (front) for (let i = 0; i < 5; i++) { const q = (T * .03 + i / 5) % 1, x = -2 + q * 4, y = .75 + .5 * hash(i * 7 + b.seed) - Math.abs(x) * .22; ctx.save(); ctx.globalAlpha = Math.sin(q * Math.PI) * .3; ctx.fillStyle = '#dfe4f4'; ctx.beginPath(); ctx.ellipse(x, y, .75, .13, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      for (let i = 0; i < 3; i++) { const q = a * 1.7 + i * 2.1, d = Math.sin(q); if (d > 0 !== front) continue; const x = Math.cos(q) * (R + .15), y = d * .55 - .5 - i * .28 + Math.sin(T * 1.6 + i) * .08; glow(x, y - .1, .6, .55 * dim, '#7fd3ee'); wisp(ctx, x, y, .8, T + i); }
+      if (Math.sin(a) > 0 === front) { const x = Math.cos(a) * R, y = Math.sin(a) * .5 - h + Math.sin(T * 1.1) * .13; glow(x, y, 1.5, .45 * dim, '#cfdcff'); ghost(ctx, x, y, 1.05, T, front ? -1 : 1); }
+      for (let i = 0; i < 4; i++) { const q = T * (.7 + i * .09) + i * 1.7, d = Math.sin(q); if (d > 0 !== front) continue; bat(ctx, Math.cos(q) * (1 + i * .22), -pl.peak - .15 + d * .35 + Math.sin(T * 2 + i) * .14 - i * .12, .95, Math.sin(T * 13 + i * 2)); }
     }
     function markers(g) {
       for (const b of list) {
@@ -441,7 +462,7 @@
       if (env.night < .8 && !calm.matches) for (let i = 0; i < 2; i++) { const R = bounds.a + 6, x = ((t * .5 + i * R * 1.5) % (R * 3)) - R * 1.5 + c0[0], y = c0[1] + (i ? 3 : -2), gr = ctx.createRadialGradient(x, y, 0, x, y, 5); gr.addColorStop(0, 'rgba(50,60,90,.12)'); gr.addColorStop(.6, 'rgba(50,60,90,.08)'); gr.addColorStop(1, 'rgba(50,60,90,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(0, y * .5); ctx.scale(1, .5); ctx.fillRect(x - 5, y - 5, 10, 10); ctx.restore(); }
       ctx.restore();
       if (hover) ringAt(hover, 'rgba(255,250,235,.75)', .05); if (selected) ringAt(selected, 'rgba(255,236,190,.95)', .07, calm.matches ? 0 : .03 + Math.sin(t * 2.5) * .03);
-      for (const b of list) if (M.isPending(b, today)) { const u = calm.matches ? .3 : (t * .45) % 1; ringAt(b.plot, `rgba(255,214,140,${(1 - u) * .85})`, .07, u * .28); }
+      if (!bare) for (const b of list) if (M.isPending(b, today)) { const u = calm.matches ? .3 : (t * .45) % 1; ringAt(b.plot, `rgba(255,214,140,${(1 - u) * .85})`, .07, u * .28); }
 
       // painter's order: everything standing, back to front
       const items = []; const vis = (x, y, up) => { const [u, v] = proj(x, y), a = ox + u * z, b = oy + v * z; return a > -4 * z && a < W + 4 * z && b > -3 * z && b < H + up * z; };
@@ -456,7 +477,7 @@
         if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g);
         else { g.post(o.x, o.y, .05, .56, .045, '#3c3a40'); const [x, y] = proj(o.x, o.y, .72); ctx.fillStyle = env.night > .15 ? '#ffe3a4' : g.col('#fbf5e8', .8); ctx.fillRect(x - .055, y - .09, .11, .19); ctx.fillStyle = g.col('#c2432e', .5); ctx.beginPath(); ctx.moveTo(x - .11, y - .08); ctx.lineTo(x, y - .17); ctx.lineTo(x + .11, y - .08); ctx.fill(); ctx.fillRect(x - .06, y + .08, .12, .025); if (env.night > .05) { glow(x, y, .75, env.night * .75); ctx.save(); ctx.translate(...proj(o.x, o.y)); ctx.scale(1, .5); glow(0, 0, 1.1, env.night * .35); ctx.restore(); } }
       }
-      particles(real); markers(g); names(ox, oy);
+      particles(real); if (bare) plates = []; else { markers(g); names(ox, oy); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flying(ox, oy); if (z < 70) nearClouds(); petals();
       const nr = cam.tz > homeZ * 1.22; if (nr !== near) { near = nr; hooks.onNear(nr); }
     }
@@ -490,8 +511,8 @@
     function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     function frameCity(instant) {
       if (!bounds) return; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const ps = list.length ? list : [{ plot: [0, 0] }];
-      for (const b of ps) { const [u, v] = proj(...cen(b.plot)), h = list.length ? Math.min(builtHeight(b) + 1, 12) : 1; x0 = Math.min(x0, u - 3.6); x1 = Math.max(x1, u + 3.6); y0 = Math.min(y0, v - 1 - h); y1 = Math.max(y1, v + 3); }
-      const w = W - inset.l - inset.r, h = H - inset.t - inset.b; cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2 - (list.length ? .3 : 0); cam.tz = clamp(Math.min(w / (x1 - x0) * (list.length ? .82 : .6), h / (y1 - y0) * (list.length ? .97 : .52)), 6, 74); homeZ = cam.tz; cam.vx = cam.vy = 0;
+      for (const b of ps) { const [u, v] = proj(...cen(b.plot)), h = list.length ? Math.min(builtHeight(b) + 1, 12) : 1; x0 = Math.min(x0, u - 3.6); x1 = Math.max(x1, u + 3.6); y0 = Math.min(y0, v - 1 - h); y1 = Math.max(y1, v + 3.1); }
+      const w = W - inset.l - inset.r, h = H - inset.t - inset.b; cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2 + (list.length ? .1 : 0); cam.tz = clamp(Math.min(w / (x1 - x0) * (list.length ? .82 : .6), h / (y1 - y0) * (list.length ? .97 : .52)), 6, 74); homeZ = cam.tz; cam.vx = cam.vy = 0;
       if (instant) { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; off.x = (inset.l - inset.r) / 2; off.y = (inset.t - inset.b) / 2; }
     }
     function visit(b) { const [u, v] = proj(...cen(b.plot)), h = builtHeight(b) + 2; const avail = H - inset.t - inset.b; cam.tx = u; cam.ty = v - h / 2 + .6; cam.tz = clamp(Math.min((W - inset.l - inset.r) / 9.5, avail / (h + 4.5)), 18, 84); cam.vx = cam.vy = 0; }
@@ -499,7 +520,7 @@
     const api = {
       update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; },
       setHour, resize, frameCity, visit, step,
-      setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; },
+      setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; }, bare(on) { bare = on; },
       play(kind, b, fromP) { anims.set(b.id, { kind, t: 0, dt: 0, from: fromP || 0 }); const h = builtHeight(b); if (kind === 'yes') { burst(...heart(b, h), 14, 'spark'); burst(...heart(b), 12, 'dust'); } if (kind === 'found' || kind === 'fall') burst(...heart(b), 22, 'dust'); if (kind === 'finish') setTimeout(() => { const q = heart(b, B.plan(b).peak); burst(q[0], q[1], 90, 'conf'); burst(q[0], q[1] + 1, 60, 'conf'); }, calm.matches ? 0 : 2100); },
       rest(b) { burst(...heart(b, .6), 3, 'lantern'); },
       stop(b) { anims.delete(b.id); }, zoom(f) { zoomAt(W / 2 + off.x, H / 2 + off.y, f); }, pan(x, y) { cam.vx += x * 9; cam.vy += y * 9; },
@@ -516,8 +537,9 @@
     c.setTransform(d * s, 0, 0, d * s, d * w / 2, d * (h - 2.45 * s)); c.lineJoin = 'round'; const env = at(hour), g = new G(c, env);
     if (ground) { c.save(); c.globalAlpha = .18; c.translate(0, .35); g.slab(-2.1, -2.1, 0, 4.2, 4.2, '#4a4258'); c.restore(); g.box(-2.05, -2.05, -.16, 4.1, 4.1, .16, '#b5ad9d', '#e7e0d1'); if (mode === 'building') B.siteFloor(g, b.seed); else g.slab(-1.88, -1.88, 0, 3.76, 3.76, mode === 'ruin' || ['Health', 'Relationships', 'Other'].includes(b.category) ? '#a7ba86' : '#e4dfd2'); }
     if (mode === 'building') B.siteStuff(g, pl, true);
-    B.structure(g, pl, p, { mode, bounce, ruin: mode === 'building' ? B.ruinLevel(b) : 0 }); const look = M.look(b).id; if (mode === 'building') B.siteStuff(g, pl); else if (mode !== 'building-preview' && p >= .97) B.dress(g, pl, look);
+    B.structure(g, pl, p, { mode, bounce, ruin: mode === 'building' ? B.ruinLevel(b) : 0, mood: mode === 'ruin' ? B.mood(b) : '' }); const look = B.mood(b) || M.look(b).id; if (mode === 'building') B.siteStuff(g, pl); else if (mode !== 'building-preview' && p >= .97) B.dress(g, pl, look);
     if (mode === 'complete' && p >= 1) for (const l of pl.live) if (l.type === 'blades') blades(g, l, .5);
+    if (mode === 'ruin' && look === 'haunted') { const R = pl.main.w * .5 + .6, y = -haunts(pl); wisp(c, -R, -.35, .8, 1); wisp(c, R + .1, -.9, .7, 2); ghost(c, Math.min(1.75, R), y, 1.1, .6, -1); bat(c, -1, -pl.peak + .1, 1, .6); bat(c, .75, -pl.peak - .25, .8, -.4); }
     if (mode === 'complete' && p >= 1 && look === 'landmark') carp(g, null, .66);
     if (ground && mode === 'complete' && p >= 1) for (const [x, y] of pl.garden) if (x + y > .2) { const q = g.pt(x, y, 0); c.strokeStyle = g.col('#84664c', .4); c.lineWidth = .06; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0], q[1] - .4); c.stroke(); for (const [a, e2, rr] of [[-.15, -.55, .24], [.15, -.52, .24], [0, -.74, .27]]) { c.fillStyle = g.col('#c9502f', .05); c.beginPath(); c.arc(q[0] + a, q[1] + e2, rr, 0, 7); c.fill(); } for (const [a, e2, rr] of [[-.2, -.6, .16], [.1, -.58, .16], [-.06, -.8, .19]]) { c.fillStyle = g.col('#c9502f', .85); c.beginPath(); c.arc(q[0] + a, q[1] + e2, rr, 0, 7); c.fill(); } }
   }

@@ -17,7 +17,7 @@
       try { return M.parse(JSON.parse(raw)); } catch (e) { localStorage.setItem(KEY + '.damaged', raw); return M.fresh(today); } // never throw a city away
     } catch (e) { saveBroken = true; return M.fresh(today); }
   }
-  let state = load();
+  let state = load(), isFull = false;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveBroken = false; } catch (e) { if (!saveBroken) toast('This browser is not letting the city save. Export a copy to keep it.'); saveBroken = true; } }
 
   /* ---------- scene ---------- */
@@ -117,11 +117,12 @@
   }
   const narrow = () => innerWidth <= 600;
   function insets() {
-    const n = innerWidth <= 720, dock = $('dock').hidden ? 0 : $('dock').offsetHeight + 24;
+    const n = innerWidth <= 720, dock = isFull ? 30 : $('dock').hidden ? 0 : $('dock').offsetHeight + 24;
     document.documentElement.style.setProperty('--above', (open || !dock ? 20 : dock + 8) + 'px');
-    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 76 : 24, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
+    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 76 : isFull ? 40 : 24, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
   }
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !open && isFull) fullView(false);
     if (e.key === 'Escape' && open) { e.preventDefault(); if (open === 'card') { close(); scene.frameCity(); } else close(); }
     if (e.key === 'Tab' && open && modal(open)) { const f = [...$(open).querySelectorAll('button,input,textarea')].filter(x => x.offsetParent && !x.disabled), a = f[0], z = f[f.length - 1]; if (!$(open).contains(document.activeElement)) { a.focus(); e.preventDefault(); } else if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
     if (!open && !/INPUT|TEXTAREA/.test(e.target.tagName)) { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { scene.pan(...m); e.preventDefault(); } if (e.key === '+' || e.key === '=') scene.zoom(1.3); if (e.key === '-') scene.zoom(1 / 1.3); }
@@ -129,7 +130,18 @@
   $('veil').onclick = close; document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { const c = open === 'card'; close(); if (c) scene.frameCity(); } });
   $('z-in').onclick = () => scene.zoom(1.45); $('z-out').onclick = () => scene.zoom(1 / 1.45); $('z-home').onclick = () => scene.frameCity();
 
-  function tap(b, plot) { clearTimeout(homeTimer); if (b) return showCard(b); if (open === 'card') { close(); return; } if (plot) declare({ plot }); }
+  /* ---------- full screen: the city alone. Where the browser refuses real full screen, the view still clears. ---------- */
+  let idleTimer = 0; const root = document.documentElement, awake = () => { document.body.classList.remove('idle'); clearTimeout(idleTimer); if (isFull) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3000); };
+  function fullView(on) {
+    if (on === isFull) return; isFull = on; document.body.classList.toggle('full', on); scene.bare(on); const l = on ? 'Leave full screen' : 'Full screen'; $('full').setAttribute('aria-label', l); $('full').dataset.tip = l; $('full').setAttribute('aria-pressed', String(on));
+    if (on) { if (open === 'card') close(); $('toast').hidden = true; try { (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root)?.catch?.(() => {}); } catch (e) { /* the page alone will do */ } }
+    else if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {});
+    awake(); clearTimeout(homeTimer); insets(); if (!on) thumbs(); scene.frameCity();
+  }
+  $('full').onclick = () => fullView(!isFull); for (const n of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(n, awake, { passive: true });
+  for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) fullView(false); });
+
+  function tap(b, plot) { clearTimeout(homeTimer); if (b) return showCard(b); if (open === 'card') { close(); return; } if (plot && !isFull) declare({ plot }); }
 
   /* ---------- building card ---------- */
   let cardId = null, asking = false;
@@ -137,7 +149,7 @@
   const KIND = { landmark: 'A landmark', handsome: 'A handsome building', modest: 'A modest building, with a little ivy', overgrown: 'Overgrown', abandoned: 'Abandoned to vines and graffiti' };
   function story(b) {
     const a = M.current(b), again = b.attempts.length > 1;
-    if (a.status !== 'building') return `${KIND[M.look(b).id]}. ${a.reason === 'abandoned' ? 'Let go' : again ? 'Renovation ended' : 'Ended'} ${month(a.ended)}${a.status === 'ruin' ? ', and the plot is still yours' : ''}.`;
+    if (a.status !== 'building') return `${B.mood(b) === 'haunted' ? 'Haunted: a friendly ghost has moved in' : KIND[M.look(b).id]}. ${a.reason === 'abandoned' ? 'Let go' : again ? 'Renovation ended' : 'Ended'} ${month(a.ended)}${a.status === 'ruin' ? ', and the plot is still yours' : ''}.`;
     const end = M.endOf(b); if (today > end) return 'The term has ended. Correct any day below, and the building settles tomorrow.';
     const left = b.duration - Object.keys(a.checks).length, best = M.score(b) + left, look = M.lookAt(best / b.duration);
     return `Day ${M.dayNumber(b, today)} of ${b.duration}, ${again ? 'renovating' : 'building'} until ${short(end)}. ${best > 0 ? `You can still reach ${signed(best)}: ${/^[aeiou]/.test(look.id) ? 'an' : 'a'} ${look.id === 'landmark' ? 'landmark' : look.id + ' building'}.` : 'Every day done still lifts it.'}`;

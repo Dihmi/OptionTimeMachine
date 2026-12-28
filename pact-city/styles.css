@@ -43,6 +43,11 @@ nav{display:flex;gap:8px;flex:none}
 .round i{position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid var(--solid)}
 @media(hover:hover){.round[data-tip]:hover::after,.round[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:54px;right:0;white-space:nowrap;font-size:13px;font-weight:500;background:var(--solid);padding:4px 10px;border-radius:4px}}
 
+/* full screen: only the city, and the way back */
+#full .in,body.full #full .out{display:none}body.full #full .in{display:inline}
+body.full #dock,body.full nav .round:not(#full){display:none}
+body.full .mark,body.full #zoom,body.full #full{transition:opacity .6s}body.full.idle:not(.busy) .mark,body.full.idle:not(.busy) #zoom{opacity:0}body.full.idle:not(.busy) #full:not(:focus-visible){opacity:.35}body.full.idle:not(.busy) #city{cursor:none}
+
 #index{position:fixed;z-index:6;left:24px;bottom:120px;margin:0;padding:0;list-style:none}
 #index button{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #index button:focus-visible{width:auto;height:auto;clip-path:none;background:var(--solid);padding:12px 18px;border-radius:6px;box-shadow:0 8px 30px rgba(40,30,60,.25)}

@@ -27,6 +27,7 @@
               if (posts) { c.fillStyle = g.col(posts, f); for (const u of [0, len - .08]) c.fillRect(u, 0, .08, h); c.fillRect(0, h - .06, len, .06); }
               else if (line && st !== 'glass') { c.fillStyle = g.col(trim || '#fff8ea', f, .7); c.fillRect(0, h - .03, len, .03); }
               if (extra) extra(g, c, len, f, i, h);
+              if (g.tags && zi < 1.75) g.tags(c, len, h, f, key, i);
             });
             if (green && !g.ruin) for (let k = 0; k < 5; k++) if (hash(key + k) < green) { g.bush(x + w, y + d * (.1 + k * .2), zi + h * .1, .07); g.bush(x + w * (.1 + k * .2), y + d, zi + h * .1, .07, '#8aa878'); }
           },
@@ -204,7 +205,7 @@
       }
       if (p.band < 2 && p.seed % 2) { // eight-sided martial arts hall
         const R = Math.min(1.62, .95 + foot * .24), m = Math.max(1, Math.round(n * .3)), k = Math.max(1, Math.round(n * .2)); p.add(0, g => { g.drum8(0, 0, 0, R + .18, .1, '#bdb8aa'); g.drum8(0, 0, .1, R + .08, .1, '#cbc5b6'); });
-        const tier = (z, r, q, h, st) => { for (let i = 0; i < q; i++) { const zi = z + i * h, key = p.seed % 900 + i * 37 + z * 11; p.parts.push({ z0: zi, z1: zi + h, draw: g => g.drum8(0, 0, zi, r, h, PAPER, (c, len, f) => { g.screen(c, len, h, f, key + len, st, st === 'koshi' ? DARK : RED); c.fillStyle = g.col(RED, f); for (const u of [0, len - .06]) c.fillRect(u, 0, .06, h); }), grow: (g, f) => g.drum8(0, 0, zi, r, h * f, '#d9c6a8') }); } p.vol(-r, -r, 2 * r, 2 * r, z + q * h, r, z); p.top = z + q * h; return p.top; };
+        const tier = (z, r, q, h, st) => { for (let i = 0; i < q; i++) { const zi = z + i * h, key = p.seed % 900 + i * 37 + z * 11; p.parts.push({ z0: zi, z1: zi + h, draw: g => g.drum8(0, 0, zi, r, h, PAPER, (c, len, f) => { g.screen(c, len, h, f, key + len, st, st === 'koshi' ? DARK : RED); c.fillStyle = g.col(RED, f); for (const u of [0, len - .06]) c.fillRect(u, 0, .06, h); if (g.tags && zi < .9) g.tags(c, len, h, f, key + f * 90, i); }), grow: (g, f) => g.drum8(0, 0, zi, r, h * f, '#d9c6a8') }); } p.vol(-r, -r, 2 * r, 2 * r, z + q * h, r, z); p.top = z + q * h; return p.top; };
         const z = tier(.2, R, m, .5, 'shoji'); p.add(z, g => g.roof8(0, 0, z, R + .36, R * .66, .42, { col: tile })); const z2 = tier(z + .42, R * .66, k, .42, 'koshi');
         p.add(z2, g => { g.roof8(0, 0, z2, R * .66 + .38, .1, .85, { col: tile, lift: .18 }); const [a, b] = g.pt(0, 0, z2 + .93), c = g.ctx; c.fillStyle = g.col(GOLD, .9); c.beginPath(); c.moveTo(a, b - .36); c.bezierCurveTo(a + .06, b - .22, a + .19, b - .2, a + .15, b); c.quadraticCurveTo(a, b + .09, a - .15, b); c.bezierCurveTo(a - .19, b - .2, a - .06, b - .22, a, b - .36); c.fill(); });
         p.lift(z2 + 1.3); p.tip = [0, 0, z2 + 1.2]; p.main = { x: -R * .8, y: -R * .8, w: R * 1.6, d: R * 1.6, round: 1 }; p.fin(g => { for (const [a, b] of [[-.55, 1.72], [.55, 1.72], [1.72, .55]]) g.toro(a, b); });
@@ -262,7 +263,7 @@
       const tile = tiled(p);
       if (p.band < 1) { // bell tower
         const w = 1.45, a = -w / 2, y = a - .2, H = n * .4, q = 1.05, b = -q / 2, yb = y + (w - q) / 2; plinth(p, a - .1, y - .1, w + .2, w + .2, .14);
-        for (let i = 0; i < n; i++) { const f = t => (w - q) / 2 * t, t0 = i / n, t1 = (i + 1) / n, zi = .14 + H * t0; p.parts.push({ z0: zi, z1: zi + H / n, draw: g => { g.hip(a + f(t0), y + f(t0), zi, w - 2 * f(t0), w - 2 * f(t0), H / n, f(t1) - f(t0), f(t1) - f(t0), '#f7efde'); for (const v of [0, .33, .67, 1]) { g.line([[a + f(t0) + (w - 2 * f(t0)) * v, y + w - f(t0), zi], [a + f(t1) + (w - 2 * f(t1)) * v, y + w - f(t1), zi + H / n]], g.col(DARK, 'L'), .05); g.line([[a + w - f(t0), y + w - f(t0) - (w - 2 * f(t0)) * v, zi], [a + w - f(t1), y + w - f(t1) - (w - 2 * f(t1)) * v, zi + H / n]], g.col(DARK, 'R'), .05); } g.line([[a + f(t1), y + w - f(t1), zi + H / n], [a + w - f(t1), y + w - f(t1), zi + H / n], [a + w - f(t1), y + f(t1), zi + H / n]], g.col(DARK, .5), .05); }, grow: (g, k) => g.hip(a + f(t0), y + f(t0), zi, w - 2 * f(t0), w - 2 * f(t0), H / n * k, (f(t1) - f(t0)) * k, (f(t1) - f(t0)) * k, '#d9c6a8') }); }
+        for (let i = 0; i < n; i++) { const f = t => (w - q) / 2 * t, t0 = i / n, t1 = (i + 1) / n, zi = .14 + H * t0; p.parts.push({ z0: zi, z1: zi + H / n, draw: g => { g.hip(a + f(t0), y + f(t0), zi, w - 2 * f(t0), w - 2 * f(t0), H / n, f(t1) - f(t0), f(t1) - f(t0), '#f7efde'); for (const v of [0, .33, .67, 1]) { g.line([[a + f(t0) + (w - 2 * f(t0)) * v, y + w - f(t0), zi], [a + f(t1) + (w - 2 * f(t1)) * v, y + w - f(t1), zi + H / n]], g.col(DARK, 'L'), .05); g.line([[a + w - f(t0), y + w - f(t0) - (w - 2 * f(t0)) * v, zi], [a + w - f(t1), y + w - f(t1) - (w - 2 * f(t1)) * v, zi + H / n]], g.col(DARK, 'R'), .05); } g.line([[a + f(t1), y + w - f(t1), zi + H / n], [a + w - f(t1), y + w - f(t1), zi + H / n], [a + w - f(t1), y + f(t1), zi + H / n]], g.col(DARK, .5), .05); if (g.tags && !i) g.lean(a, y, zi, w, w, H / n, f(t1), (c, len, k) => g.tags(c, len, H / n, k, 3, 0, 1)); }, grow: (g, k) => g.hip(a + f(t0), y + f(t0), zi, w - 2 * f(t0), w - 2 * f(t0), H / n * k, (f(t1) - f(t0)) * k, (f(t1) - f(t0)) * k, '#d9c6a8') }); }
         const z = .14 + H; p.top = z; p.vol(a, y, w, w, z, 0, 0);
         p.add(z, g => { g.box(b - .22, yb - .22, z, q + .44, q + .44, .07, WOOD, '#d3a777'); g.post(b, yb, z, .8, .07, RED); g.post(b + q, yb, z, .8, .07, RED); g.cyl(0, yb + q / 2, z + .25, .22, .36, '#6c8a72', '#6c8a72', .17); g.dome(0, yb + q / 2, z + .61, .17, .08, '#7d9c84'); g.post(b, yb + q, z, .8, .07, RED); g.post(b + q, yb + q, z, .8, .07, RED); rail(g, b - .2, yb - .2, z + .07, q + .4, q + .4, RED); });
         p.temple(b, yb, z + .8, q, q, .85, 'x', { out: .36, col: tile, trim: RED, lift: .2 }); p.main = { x: a, y, w, d: w };
@@ -306,7 +307,8 @@
   const ruinLevel = b => { const n = b.attempts.length; return n < 2 ? 0 : .9 * M.floors(b, b.attempts[n - 2]) / M.fullFloors(b); };
 
   /* Draw the structure at progress p. bounce: p is moving, so parts that have just arrived settle into place. */
-  function structure(g, pl, p, { mode = 'complete', ruin = 0, bounce = 0 } = {}) {
+  function structure(g, pl, p, { mode = 'complete', ruin = 0, bounce = 0, mood = '' } = {}) {
+    g.haunt = mood === 'haunted'; g.tags = mood ? sprayer(g, pl, g.haunt) : null;
     const c = g.ctx;
     for (const q of pl.parts) {
       if (p >= q.t1) {
@@ -318,6 +320,7 @@
       else if (mode === 'building' && q.grow && q.t0 < p) { g.ruin = false; q.grow(g, (p - q.t0) / (q.t1 - q.t0)); }
       g.ruin = false;
     }
+    g.haunt = false; g.tags = null;
   }
 
   const IVY = ['#6f8f5c', '#5d7f52', '#87a36b', '#7b9a5e', '#a3a860'], BLOOM = ['#e58f73', '#f3c765', '#f6e7df', '#c98bb0'];
@@ -351,25 +354,62 @@
     for (let i = 0; i < 9; i++) { const q = i / 9 * 6.3, d = i % 2 ? .22 : .1; dot(g, [t[0] + Math.cos(q) * d * s, t[1] + Math.sin(q) * d * .8 * s], (.17 - .04 * (i % 3)) * s, g.col(IVY[i % 5], i % 2 ? .1 : .7)); }
   }
 
-  /* Graffiti: bright paint on tired walls. */
-  const INK = ['#e8604c', '#f2b632', '#3aa6a0', '#d9679e', '#5b7fd1', '#f0803c'], TAGS = ['HELLO', 'BRB', 'WILD', 'ZZZ', 'LATER', 'OH WELL', 'NAP TIME'];
-  function graffiti(g, pl) {
-    const m = pl.main, r = rng(pl.seed + 77), H = Math.min(1.5, (pl.vols.find(q => q.z0 === 0) || pl.vols[0]).h), ink = k => INK[(k + pl.seed) % 6], paint = (k, f) => g.col(ink(k), f === 'L' ? .75 : .5);
-    const word = (c, f, t, x, y, w, h, k) => { // fat letters, dark edge, a highlight and a few drips
-      c.save(); c.translate(x, y); c.rotate(.07); c.scale(1, -1); c.font = '900 italic 60px "Arial Black",Impact,sans-serif'; c.textBaseline = 'alphabetic'; const q = Math.min(w / (c.measureText(t).width + 12), h / 48); c.scale(q, q); c.lineJoin = 'round';
-      c.strokeStyle = g.col('#fff8ea', f === 'L' ? .9 : .6); c.lineWidth = 24; c.strokeText(t, 6, 0); c.strokeStyle = g.col('#2c3040', .5); c.lineWidth = 13; c.strokeText(t, 6, 0); c.fillStyle = paint(k, f); c.fillText(t, 6, 0);
-      c.save(); c.beginPath(); c.rect(-20, -60, 900, 30); c.clip(); c.globalAlpha = .4; c.fillStyle = '#fff8e0'; c.fillText(t, 6, 0); c.restore();
-      const W = c.measureText(t).width; c.fillStyle = paint(k, f); for (let i = 0; i < 3; i++) c.fillRect(W * (.15 + i * .3), 0, 4, 14 + r() * 26); c.restore();
+  /* Graffiti, painted on the wall itself while the storey is being drawn, so posts, eaves and steps stay in front of it.
+     Letters are strokes, not type: thin sprayed tags, a faded throw-up in two coats, patches where someone painted over. */
+  const GLYPH = {
+    A: [[0, 0, .5, 1, 1, 0], [.18, .38, .85, .42]], B: [[.05, 0, 0, 1, .8, .82, .1, .53, 1, .26, .05, 0]], E: [[1, .95, 0, 1, 0, 0, 1, .05], [0, .5, .8, .53]], H: [[0, 0, .05, 1], [1, 0, .95, 1], [0, .48, 1, .55]], K: [[0, 0, 0, 1], [1, 1, .05, .5, 1, 0]],
+    L: [[.1, 1, 0, 0, 1, .06]], M: [[0, 0, .12, 1, .5, .35, .88, 1, 1, 0]], N: [[0, 0, .05, 1, .95, 0, 1, 1]], O: [[.5, 1, 0, .85, 0, .15, .5, 0, 1, .15, 1, .85, .5, 1]], P: [[0, 0, .05, 1, 1, .8, .1, .45]], R: [[0, 0, .05, 1, 1, .8, .1, .47, 1, 0]], S: [[1, .9, .3, 1, 0, .72, 1, .3, .7, 0, 0, .1]], T: [[0, 1, 1, .95], [.5, 1, .48, 0]], Y: [[0, 1, .5, .5, 1, 1], [.5, .5, .4, 0]], Z: [[0, .95, 1, 1, 0, 0, 1, .05]],
+  };
+  const TAGS = ['NOPE', 'ZZZ', 'LATR', 'MEH', 'OOPS', 'SKRT', 'BYE', 'NEKO'], SPRAY = ['#15171f', '#1f2c56', '#93271f', '#15171f', '#fbf8ee', '#1d5a50'], COAT = [['#f3f0e6', '#1b1e2a'], ['#8fc0d2', '#1c2748'], ['#e39a88', '#47192a'], ['#e6cf74', '#2a2c22'], ['#93c7a4', '#17302e']];
+  function script(c, word, x, y, w, h, gap, slant, r) { // one path for a whole word, so that no stroke darkens where it crosses another
+    c.beginPath(); [...word].forEach((ch, i) => { const X = x + i * gap, dy = (r() - .5) * h * .16, k = .9 + r() * .2; for (const s of GLYPH[ch]) { const P = []; for (let q = 0; q < s.length; q += 2) { const v = s[q + 1] * h * k; P.push([X + s[q] * w + v * slant, y + dy + v]); } c.moveTo(...P[0]); for (let q = 1; q < P.length - 1; q++) { const e = q === P.length - 2 ? P[q + 1] : [P[q][0] * .7 + P[q + 1][0] * .3, P[q][1] * .7 + P[q + 1][1] * .3]; c.quadraticCurveTo(P[q][0], P[q][1], ...e); } if (P.length === 2) c.lineTo(...P[1]); } });
+  }
+  function sprayer(g, pl, haunted) {
+    return (c, len, h, f, key, level, leaning) => {
+      const worn = g.ruin; g.ruin = worn && haunted; const r = rng(Math.floor(pl.seed * 13 + key * 7 + (f === 'R' ? 501 : 0)) >>> 0), pick = a => a[Math.floor(r() * a.length)], drip = (x, y, col, a) => { c.strokeStyle = g.col(col, f, a); c.lineWidth = .009 + r() * .006; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - .03 - r() * .1); c.stroke(); };
+      const done = () => { c.restore(); g.ruin = worn; };
+      c.save(); c.beginPath(); c.rect(0, 0, len, h); c.clip(); c.lineCap = c.lineJoin = 'round';
+      const tag = (x, y, s) => { // a signature in one can of paint: quick letters, a tail that sweeps back underneath
+        const w = pick(TAGS), col = pick(SPRAY), a = .75 + r() * .2, gap = s * .56; c.strokeStyle = g.col(col, f, a * .22); c.lineWidth = s * .26; script(c, w, x, y, s * .44, s, gap, .22, rng(key)); c.stroke(); c.strokeStyle = g.col(col, f, a); c.lineWidth = Math.max(.017, s * .1); script(c, w, x, y, s * .44, s, gap, .22, rng(key)); c.stroke();
+        const X = x + w.length * gap; c.lineWidth *= .8; c.beginPath(); c.moveTo(X, y + s * .1); c.quadraticCurveTo(X + s * .3, y - s * .28, x + s * .2, y - s * .16); c.stroke(); if (r() < .6) drip(x + r() * (X - x), y + s * .1, col, a * .8);
+      };
+      if (haunted && !leaning) { // a cobweb in the top corner
+        const R = Math.min(.3, h * .7), A = [-1.55, -1.2, -.8, -.4, -.03]; c.save(); c.translate(0, h); c.strokeStyle = g.col('#f4f2f8', f, .75); c.lineWidth = .009; c.beginPath(); for (const a of A) { c.moveTo(0, 0); c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } for (const q of [.35, .62, .88]) A.forEach((a, i) => { const p = [Math.cos(a) * R * q, Math.sin(a) * R * q]; if (i) { const b = (a + A[i - 1]) / 2; c.quadraticCurveTo(Math.cos(b) * R * q * .84, Math.sin(b) * R * q * .84, ...p); } else c.moveTo(...p); }); c.stroke(); c.restore();
+        if (level) { done(); return; }
+      }
+      if (level && r() < .35) { done(); return; }
+      if (haunted) { // paper charms, pasted up to keep something in
+        for (let i = 0; i < 2 + len; i++) { const x = .12 + r() * (len - .3), y = h * (.3 + r() * .22); c.save(); c.translate(x, y); c.rotate((r() - .5) * .35); c.fillStyle = g.col('#f1e6c4', f); c.fillRect(0, 0, .075, .19); c.fillStyle = g.col('#b3341f', f); c.fillRect(.026, .03, .02, .11); c.fillRect(.014, .145, .046, .018); c.fillRect(.014, .09, .046, .013); c.restore(); }
+        if (len > 1.2) tag(len * .55, h * .16, h * .24); done(); return;
+      }
+      if (len > .9) { const x = len * r() * .6, w = .3 + r() * .4; c.fillStyle = g.col(pick(['#a7a294', '#b9ad98', '#8f958f']), f, .6); c.beginPath(); c.moveTo(x, h * .1); c.lineTo(x + w, h * .13); c.lineTo(x + w - .02, h * .62); c.lineTo(x + w * .5, h * .58); c.lineTo(x + .02, h * .66); c.fill(); } // painted over, badly
+      let from = .08;
+      if (len > 1.1 && (level + pl.seed + (f === 'R')) % 2 === 0) { // the throw-up: fat letters, one coat of fill, one of outline, already fading
+        const w = TAGS[(pl.seed + level * 3 + (f === 'R' ? 5 : 0)) % 8], [fill, edge] = pick(COAT), s = Math.min(.36, h * .66), gap = s * .68, L = w.length * gap, x = Math.max(.1, Math.min(len - L - .12, len * (.1 + r() * .35))), y = h * .16, k = Math.floor(r() * 1e6);
+        for (const [col, lw, a] of [[edge, s * .46, .18], [edge, s * .36, .92], [fill, s * .215, .95]]) { c.strokeStyle = g.col(col, f, a); c.lineWidth = lw; script(c, w, x, y, s * .5, s, gap, .08, rng(k)); c.stroke(); }
+        c.save(); c.beginPath(); c.rect(0, 0, len, y + s * .42); c.clip(); c.strokeStyle = g.col(edge, f, .2); c.lineWidth = s * .2; script(c, w, x, y, s * .5, s, gap, .08, rng(k)); c.stroke(); c.restore();
+        for (let i = 0; i < 4; i++) drip(x + r() * L, y - s * .1, r() < .5 ? edge : fill, .7); from = x + L + .15;
+      }
+      if (len - from > .5) tag(from + r() * Math.max(0, len - from - .75), h * (.22 + r() * .25), h * (.3 + r() * .1)); if (from > .75) tag(.06, h * (.45 + r() * .1), h * .2);
+      done();
     };
-    const flower = (c, f, x, y, s, k) => { c.lineWidth = s * .16; c.strokeStyle = g.col('#4f8f5c', .6); c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x + s * .3, y - s * 1.6, x, Math.max(.02, y - s * 2.6)); c.stroke(); c.fillStyle = paint(k, f); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; c.beginPath(); c.arc(x + Math.cos(a) * s * .68, y + Math.sin(a) * s * .68, s * .42, 0, 7); c.fill(); } c.fillStyle = g.col('#fff3cf', .8); c.beginPath(); c.arc(x, y, s * .52, 0, 7); c.fill(); c.fillStyle = g.col('#2c3040', .5); for (const d of [-.18, .18]) { c.beginPath(); c.arc(x + d * s, y + s * .1, s * .07, 0, 7); c.fill(); } c.strokeStyle = g.col('#2c3040', .5); c.lineWidth = s * .08; c.beginPath(); c.arc(x, y, s * .26, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); };
-    const face = (c, len, f) => {
-      const t = TAGS[(pl.seed + (f === 'L' ? 0 : 3)) % 7];
-      if (f === 'L') { word(c, f, t, .1, H * .14, Math.min(1.25, len * .5), H * .34, 0); if (len > 1.5) flower(c, f, len - .34, H * .52, Math.min(.24, H * .2), 3); }
-      else { word(c, f, t, len * .3, H * .3, Math.min(1.7, len * .62), H * .42, 1); c.strokeStyle = paint(4, f); c.lineWidth = .045; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 24; i++) c.lineTo(len * .12 + Math.cos(i * .5) * (.02 + i * .005), H * .5 + Math.sin(i * .5) * (.02 + i * .005)); c.stroke(); }
-    };
-    if (!m.round) { g.walls(m.x, m.y, 0, m.w, m.d, face); return; }
-    const R = m.w / 1.6, cx = m.x + m.w / 2, cy = m.y + m.d / 2, [a, b] = g.pt(cx, cy, 0); // round walls: paint two flat patches that follow the curve
-    for (const [q, f] of [[1.05, 'L'], [2.1, 'R']]) { const c = g.ctx; c.save(); c.transform(1, Math.cos(q) * .5, 0, -1, a - Math.cos(q) * R * E - .5, b + Math.sin(q) * R * F - Math.cos(q) * .25); f === 'L' ? word(c, f, TAGS[pl.seed % 7], 0, H * .2, .9, H * .32, 0) : flower(c, f, .5, H * .5, .2, 3); c.restore(); }
+  }
+
+  /* One abandoned building in three is haunted. The scene adds the ghost itself. */
+  const mood = b => { const a = M.current(b); return a.status !== 'ruin' || M.look(b).id !== 'abandoned' ? '' : (b.haunted ?? b.seed % 3 === 2) ? 'haunted' : 'abandoned'; };
+  function deadTree(g, x, y, s, r) {
+    const c = g.ctx, [a, b] = g.pt(x, y, 0); c.lineCap = 'round'; c.strokeStyle = g.col('#4a3f4c', .55);
+    const limb = (x0, y0, ang, L, w, n) => { const x1 = x0 + Math.sin(ang) * L, y1 = y0 - Math.cos(ang) * L, k = (r() - .5) * L * .4; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2 + k, (y0 + y1) / 2, x1, y1); c.stroke(); if (n) for (const d of [-1, 1]) limb(x1, y1, ang + d * (.35 + r() * .5), L * (.62 + r() * .16), w * .62, n - 1); };
+    limb(a, b, (r() - .5) * .3, .55 * s, .085 * s, 4);
+  }
+  function haunt(g, pl) {
+    const m = pl.main, c = g.ctx, r = rng(pl.seed + 40), X = Math.min(1.7, m.x + m.w + .25), Y = Math.min(1.7, m.y + m.d + .28); ivy(g, pl, .3);
+    deadTree(g, X, m.y + m.d * .2, 1.25, r); deadTree(g, m.x + .15, Y, .95, r);
+    for (let i = 0; i < 16; i++) { const q = g.pt(-1.7 + r() * 3.4, 1.35 + r() * .4, 0), n = r() * .1 + .1; c.strokeStyle = g.col(i % 2 ? '#7b7a5c' : '#5f6552', .5); c.lineWidth = .018; for (const d of [-.05, 0, .06]) { c.beginPath(); c.moveTo(...q); c.quadraticCurveTo(q[0] + d * .4, q[1] - n * .7, q[0] + d * 1.6, q[1] - n); c.stroke(); } }
+    { // the old paper lantern that has learned to stick its tongue out
+      const x = Math.min(1.72, X + .1), y = Math.min(1.72, m.y + m.d + .1); g.post(x, y, 0, .95, .04, '#4a3f4c'); g.line([[x, y, .93], [x - .3, y, .93]], g.col('#4a3f4c', .5), .03); const [a, b] = g.pt(x - .28, y, .68); c.fillStyle = 'rgba(255,190,110,.28)'; c.beginPath(); c.arc(a, b, .32, 0, 7); c.fill(); c.fillStyle = '#e9b46c'; c.beginPath(); c.ellipse(a, b, .14, .18, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(110,60,40,.5)'; c.lineWidth = .009; for (const d of [-.1, -.04, .1]) { c.beginPath(); c.ellipse(a, b + d, Math.sqrt(1 - d * d / .033) * .14, .022, 0, 0, Math.PI); c.stroke(); }
+      c.fillStyle = '#3a2f3c'; c.fillRect(a - .07, b - .2, .14, .035); c.fillRect(a - .07, b + .165, .14, .035); c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(a, b - .05, .062, 0, 7); c.fill(); c.fillStyle = '#23252e'; c.beginPath(); c.arc(a + .012, b - .045, .03, 0, 7); c.fill(); c.beginPath(); c.ellipse(a, b + .07, .085, .035, 0, 0, 7); c.fill(); c.fillStyle = '#d0442f'; c.beginPath(); c.moveTo(a - .035, b + .07); c.quadraticCurveTo(a - .05, b + .27, a + .02, b + .27); c.quadraticCurveTo(a + .06, b + .2, a + .04, b + .07); c.fill();
+    }
   }
 
   /* What a near-perfect score adds: cloth banners and flower beds. The scene adds the carp streamers. */
@@ -383,7 +423,7 @@
   }
   /* Finishing touches that depend on the look the score has earned. */
   function dress(g, pl, look) {
-    if (look === 'landmark') honours(g, pl); else if (look === 'modest') ivy(g, pl, .3); else if (look === 'overgrown') ivy(g, pl, .7); else if (look === 'abandoned') { ivy(g, pl, 1); graffiti(g, pl); }
+    if (look === 'landmark') honours(g, pl); else if (look === 'modest') ivy(g, pl, .3); else if (look === 'overgrown') ivy(g, pl, .7); else if (look === 'abandoned') ivy(g, pl, .8); else if (look === 'haunted') { g.ruin = g.haunt = true; haunt(g, pl); g.ruin = g.haunt = false; }
   }
 
   /* The site itself: hoarding, sand, timber, a cabin. */
@@ -401,5 +441,5 @@
     fence(1.9, -1.95, .05, 3.9); fence(-1.95, 1.9, 1.5, .05); fence(.45, 1.9, 1.5, .05);
   }
 
-  window.Build = { plan, structure, progress, ruinLevel, dress, siteFloor, siteStuff, IVY };
+  window.Build = { plan, mood, structure, progress, ruinLevel, dress, siteFloor, siteStuff, IVY };
 })();

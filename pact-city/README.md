@@ -51,3 +51,8 @@ changes buildings already standing in people's cities.
 
 Data lives in `localStorage` under `pact-city.v1`. If a saved city cannot be read it is set aside under
 `pact-city.v1.damaged` rather than overwritten.
+
+## Haunted houses and full screen
+
+- One abandoned building in three (`seed % 3 === 2`, see `mood` in `js/buildings.js`) is haunted; the others get graffiti, painted on the wall as each storey is drawn.
+- The full screen button leaves only the city. Where the browser refuses real full screen, the page still clears.

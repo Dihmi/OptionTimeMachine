@@ -68,7 +68,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   // [days, 0 or 1: which of two designs, where a size has two]
   const S = 7, M = 30, L = 90;
   const SHOW = { Health: [[S, 0], [M, 1], [M, 0], [L, 0]], Learning: [[S, 0], [M, 0], [L, 0]], Work: [[S, 0], [M, 0], [L, 0]], Creative: [[S, 0], [M, 0], [L, 0]], Relationships: [[S, 1], [S, 0], [M, 0], [L, 0]], Other: [[S, 0], [M, 1], [M, 0], [L, 0], [L, 1]] };
-  const MODES = { Landmark: [1, 0], Handsome: [.7, .05], Modest: [.4, .2], Overgrown: [.2, .4], Abandoned: [0, 1], 'Under construction': [.6, 0, 1] }, LIGHT = { Midday: 12.6, 'Golden hour': 17, Night: 21.6 };
+  const MODES = { Landmark: [1, 0], Handsome: [.7, .05], Modest: [.4, .2], Overgrown: [.2, .4], Abandoned: [0, 1], Haunted: [0, 1], 'Under construction': [.6, 0, 1] }, LIGHT = { Midday: 12.6, 'Golden hour': 17, Night: 21.6 };
   const $ = id => document.getElementById(id), items = [];
   let mode = 'Landmark', light = 'Golden hour', step = 0;
   for (const [category, list] of Object.entries(SHOW)) {
@@ -86,7 +86,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   strip('g-long', [[90, 0], [66, 9], [42, 21], [24, 36], [0, 90]].map(([y, m]) => ending(pact('Creative', 90, y, m))));
   strip('g-size', Mo.DURATIONS.map(d => { const b = pact('Work', d, d, 0); return [`${d} days`, `${signed(d)}, ${Bu.plan(b).storeys} floors`, b]; }));
   strip('g-strip', [['Day 1', 'Score 0. The site is fenced, the crane arrives', [0, 0]], ['After 10 done', 'Score +10. A third of the way up', [10, 0]], ['Then 4 missed', 'Score +6. It has come down a little', [10, 4]], ['12 more done', 'Score +18, with 4 rest days along the way', [22, 4]]].map(([t, x, [y, m]]) => [t, x, pact('Learning', 30, y, m, 1)]).concat([['The term ends', 'Score +18 of 30: handsome, 7 floors', pact('Learning', 30, 22, 4)]]));
-  const MEANS = { landmark: 'a landmark, with carp streamers, banners and flower beds', handsome: 'a handsome building, clean and finished', modest: 'a modest building, with some ivy', overgrown: 'overgrown, with vines on every ledge', abandoned: 'abandoned to wild plants and graffiti' };
+  const MEANS = { landmark: 'a landmark, with carp streamers, banners and flower beds', handsome: 'a handsome building, clean and finished', modest: 'a modest building, with some ivy', overgrown: 'overgrown, with vines on every ledge', abandoned: 'abandoned to wild plants and graffiti. One abandoned building in three is haunted instead' };
   function grow() {
     G.done = Math.min(G.done, G.days); G.miss = Math.min(G.miss, G.days - G.done); const b = pact(G.cat, G.days, G.done, G.miss), pl = Bu.plan(b), s = Mo.score(b);
     for (const [id, v] of [['g-done', G.done], ['g-miss', G.miss]]) { $(id).max = G.days; $(id).value = v; $(id + '-out').textContent = v; }
@@ -99,7 +99,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   const draw = () => {
     if (!$('v-growth').hidden) { grow(); for (const q of still) paint(...q); return; }
     document.body.classList.toggle('night', light === 'Night');
-    for (const i of items) { const [y, m, site] = MODES[mode], b = pact(i.category, i.duration, Math.round(y * i.duration), Math.round(m * i.duration), site, 10 + step * 2 + i.pick), k = window.Build.plan(b).kind; i.n.textContent = k; i.c.setAttribute('role', 'img'); i.c.setAttribute('aria-label', `${k}, ${mode}`); paint(i.c, b, Bu.plan(pact(i.category, i.duration, i.duration, 0, 0, b.seed)).peak); }
+    for (const i of items) { const [y, m, site] = MODES[mode], b = pact(i.category, i.duration, Math.round(y * i.duration), Math.round(m * i.duration), site, 10 + step * 2 + i.pick), k = (b.haunted = mode === 'Haunted', 0) || window.Build.plan(b).kind; i.n.textContent = k; i.c.setAttribute('role', 'img'); i.c.setAttribute('aria-label', `${k}, ${mode}`); paint(i.c, b, Bu.plan(pact(i.category, i.duration, i.duration, 0, 0, b.seed)).peak); }
     for (const [id, v] of [['mode', mode], ['light', light]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.textContent === v);
   };
   const group = (id, o, set) => { for (const k of Object.keys(o)) { const q = document.createElement('button'); q.textContent = k; q.onclick = () => { set(k); draw(); }; $(id).append(q); } };
