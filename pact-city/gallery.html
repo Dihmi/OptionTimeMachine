@@ -67,7 +67,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 {
   // [days, 0 or 1: which of two designs, where a size has two]
   const S = 7, M = 30, L = 90;
-  const SHOW = { Health: [[S, 0], [M, 1], [M, 0], [L, 0]], Learning: [[S, 0], [M, 0], [L, 0]], Work: [[S, 0], [M, 0], [L, 0]], Creative: [[S, 0], [M, 0], [L, 0]], Relationships: [[S, 1], [S, 0], [M, 0], [L, 0]], Other: [[S, 0], [M, 1], [M, 0], [L, 0]] };
+  const SHOW = { Health: [[S, 0], [M, 1], [M, 0], [L, 0]], Learning: [[S, 0], [M, 0], [L, 0]], Work: [[S, 0], [M, 0], [L, 0]], Creative: [[S, 0], [M, 0], [L, 0]], Relationships: [[S, 1], [S, 0], [M, 0], [L, 0]], Other: [[S, 0], [M, 1], [M, 0], [L, 0], [L, 1]] };
   const MODES = { Landmark: [1, 0], Handsome: [.7, .05], Modest: [.4, .2], Overgrown: [.2, .4], Abandoned: [0, 1], 'Under construction': [.6, 0, 1] }, LIGHT = { Midday: 12.6, 'Golden hour': 17, Night: 21.6 };
   const $ = id => document.getElementById(id), items = [];
   let mode = 'Landmark', light = 'Golden hour', step = 0;
