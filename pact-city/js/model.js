@@ -70,9 +70,9 @@
   /* ---- plots: the oldest quarter fills from the centre, then one district at a time ---- */
   const DISTRICTS = [
     ['Old Quarter'],
-    ['Rive Nord', 'Lantern Side', 'Harbour Gate', 'The Orchards'],
-    ['Belle Vue', 'Copper Hill', 'Saint-Loup', 'Long Meadow'],
-    ['Upper Terraces', 'Quai des Arts', 'Fairweather', 'West Lawns'],
+    ['Lantern Side', 'Maple Hill', 'Harbour Gate', 'Plum Orchard'],
+    ['Crane Meadow', 'Copper Roofs', 'Bamboo Row', 'Moon Bridge'],
+    ['Upper Terraces', 'Paper Street', 'Stillwater', 'West Pines'],
   ];
   const ring = (i, j) => Math.max(Math.abs(i), Math.abs(j));
   const zone = r => (r <= 1 ? 0 : Math.floor(r / 2));           // rings 0-1, 2-3, 4-5, 6-7 ...

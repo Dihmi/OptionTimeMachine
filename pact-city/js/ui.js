@@ -176,7 +176,7 @@
 
   /* ---------- declaring a PACT ---------- */
   const MIN = [5, 10, 15, 20, 25, 30, 45, 60, 75, 90, 120, 180], IDEAS = ['row for 15 minutes', 'read 20 pages', 'draw one small thing', 'write for 45 minutes', 'call someone I love', 'walk without my phone'];
-  const ABOUT = { Health: 'Bathhouses, stadiums, gyms', Learning: 'Libraries, old stone, clock towers', Work: 'Glass and steel', Creative: 'Studios, theatres, galleries', Relationships: 'Houses, cafés, gardens', Other: 'Something unexpected' };
+  const ABOUT = { Health: 'Hot springs, dojos, forest towers', Learning: 'Schoolhouses, libraries, sky temples', Work: 'Timber frames, castle towers', Creative: 'Kilns, theatres, pavilions', Relationships: 'Tea houses, inns, lantern lanes', Other: 'Bell towers, pagodas, great gates' };
   const TITLES = ['What will you try?', 'For how long?', 'Where does it belong?'];
   let draft = null, prevRaf = 0, shownPlan = '';
   $('ideas').innerHTML = IDEAS.map(t => `<button type="button">${t}</button>`).join('');

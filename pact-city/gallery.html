@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <title>PACiTy catalogue</title>
-<meta name="claude:search" content="A catalogue of every building design in PACiTy, the habit tracker drawn as an isometric city. Rows by category, from small to landmark. Switch between finished, under construction and ruin, change the light, and step through colour variations. A second view explains how scoring works, with a try-it-yourself building and worked examples. Also: building gallery, contact sheet, design reference.">
+<meta name="claude:search" content="A catalogue of every building design in PACiTy, the habit tracker drawn as an isometric city where Japanese temples meet modern towers. Rows by category, from small to landmark. Switch between finished, under construction and ruin, change the light, and step through colour variations. A second view explains how scoring works, with a try-it-yourself building and worked examples. Also: building gallery, contact sheet, design reference.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-:root{--bg:#fdf7ea;--ink:#2c3838;--soft:#5b6460;--well:#efe6d3;--go:#2f5a4c;--goink:#fff8e9;--sky:linear-gradient(#a9c3c6,#f0cda2 70%,#fbe0b2);color-scheme:light}
-body.night{--bg:#1d2246;--ink:#f8eeda;--soft:#c3c0cb;--well:#30365f;--go:#f2c579;--goink:#2a2540;--sky:linear-gradient(#141d44,#343868 60%,#6d5a86);color-scheme:dark}
-*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
-main{max-width:1240px;margin:auto;padding:32px 20px 60px}h1,h2{font:500 44px/1.05 Newsreader,Georgia,serif;margin:0;letter-spacing:-.012em}h2{font-size:28px;margin:36px 0 12px}
+:root{--bg:#faf6ec;--ink:#23262f;--soft:#5d5f69;--well:#ebe6da;--go:#2f4f7c;--goink:#fff8ec;--sky:linear-gradient(#7fa3b8,#f0d3b6 68%,#faead4);color-scheme:light}
+body.night{--bg:#1d2342;--ink:#f6efe0;--soft:#bfc0cd;--well:#2f365c;--go:#93b2e2;--goink:#1b2140;--sky:linear-gradient(#141d44,#343868 60%,#6d5a86);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:32px 20px 60px}h1,h2{font:500 44px/1.05 "Shippori Mincho",Georgia,serif;margin:0;letter-spacing:-.012em}h2{font-size:28px;margin:36px 0 12px}
 p{margin:8px 0 0;max-width:62ch;color:var(--soft)}
 .bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 20px;padding:14px 0;margin-top:14px}.bar div{display:flex;gap:4px;flex-wrap:wrap}
-button{font:600 15px "Instrument Sans",system-ui,sans-serif;color:inherit;background:var(--well);border:0;min-height:44px;padding:0 16px;border-radius:22px;cursor:pointer}button[aria-pressed=true]{background:var(--go);color:var(--goink)}:focus-visible{outline:2.5px solid #b4502f;outline-offset:2px}
-.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}figure{margin:0}canvas{display:block;width:100%;height:330px;border-radius:22px;background:var(--sky)}figcaption{padding:8px 4px 0;font-size:14px;color:var(--soft)}figcaption b{display:block;font:500 19px/1.2 Newsreader,Georgia,serif;color:var(--ink)}
+button{font:600 15px "Zen Kaku Gothic New",system-ui,sans-serif;color:inherit;background:var(--well);border:0;min-height:44px;padding:0 16px;border-radius:6px;cursor:pointer}button[aria-pressed=true]{background:var(--go);color:var(--goink)}:focus-visible{outline:2.5px solid #b83a24;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}figure{margin:0}canvas{display:block;width:100%;height:330px;border-radius:6px;background:var(--sky)}figcaption{padding:8px 4px 0;font-size:14px;color:var(--soft)}figcaption b{display:block;font:500 19px/1.2 "Shippori Mincho",Georgia,serif;color:var(--ink)}
 [hidden]{display:none!important}
 nav{display:flex;gap:22px;margin:18px 0 6px;border-bottom:1px solid var(--well)}nav a{color:var(--soft);text-decoration:none;font-weight:600;padding:12px 0;border-bottom:3px solid transparent;margin-bottom:-1px}nav a[aria-current]{color:var(--ink);border-color:var(--go)}
 .try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:20px}.try canvas{height:480px}
 fieldset{border:0;padding:0;margin:0 0 16px}legend,.lab{font-weight:600;font-size:15px;padding:0 0 6px;display:flex;justify-content:space-between;width:100%}fieldset div{display:flex;flex-wrap:wrap;gap:6px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
-.rules{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;max-width:860px}.rules li{border-top:2px solid var(--go);padding-top:10px;color:var(--soft)}.rules b{font:500 44px/1 Newsreader,Georgia,serif;color:var(--ink);font-variant-numeric:lining-nums;margin-right:10px}.rules li{display:grid;grid-template-columns:62px 1fr;align-items:baseline}.rules span{font-weight:600;color:var(--ink);font-size:18px}.rules em{grid-column:1/-1;font-style:normal;margin-top:4px}
-#sum{font:500 34px/1.1 Newsreader,Georgia,serif;color:var(--ink);font-variant-numeric:lining-nums;margin:12px 0 0}
-#say{font:400 22px/1.35 Newsreader,Georgia,serif;color:var(--ink);min-height:4.1em;margin-top:8px}
+.rules{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;max-width:860px}.rules li{border-top:2px solid var(--go);padding-top:10px;color:var(--soft)}.rules b{font:500 44px/1 "Shippori Mincho",Georgia,serif;color:var(--ink);font-variant-numeric:lining-nums;margin-right:10px}.rules li{display:grid;grid-template-columns:62px 1fr;align-items:baseline}.rules span{font-weight:600;color:var(--ink);font-size:18px}.rules em{grid-column:1/-1;font-style:normal;margin-top:4px}
+#sum{font:500 34px/1.1 "Shippori Mincho",Georgia,serif;color:var(--ink);font-variant-numeric:lining-nums;margin:12px 0 0}
+#say{font:400 22px/1.35 "Shippori Mincho",Georgia,serif;color:var(--ink);min-height:4.1em;margin-top:8px}
 @media(min-width:701px){.strip.four{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
-.strip{display:grid;gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}.strip canvas{height:300px}.strip.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.five canvas{border-radius:0;height:440px}.five figure:first-child canvas{border-radius:22px 0 0 22px}.five figure:last-child canvas{border-radius:0 22px 22px 0}.five figcaption{padding-inline:8px}
+.strip{display:grid;gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}.strip canvas{height:300px}.strip.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.five canvas{border-radius:0;height:440px}.five figure:first-child canvas{border-radius:6px 0 0 6px}.five figure:last-child canvas{border-radius:0 6px 6px 0}.five figcaption{padding-inline:8px}
 @media(max-width:700px){.try{grid-template-columns:minmax(0,1fr)}.try canvas{height:340px}.rules{grid-template-columns:1fr;gap:16px}.strip:not(.five){grid-template-columns:repeat(2,minmax(0,1fr))}.strip canvas{height:230px}.five{overflow-x:auto;grid-template-columns:repeat(5,150px)!important}.five canvas{height:320px}h1{font-size:36px}}
 </style>
 </head>
@@ -86,7 +86,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   strip('g-long', [[90, 0], [66, 9], [42, 21], [24, 36], [0, 90]].map(([y, m]) => ending(pact('Creative', 90, y, m))));
   strip('g-size', Mo.DURATIONS.map(d => { const b = pact('Work', d, d, 0); return [`${d} days`, `${signed(d)}, ${Bu.plan(b).storeys} floors`, b]; }));
   strip('g-strip', [['Day 1', 'Score 0. The site is fenced, the crane arrives', [0, 0]], ['After 10 done', 'Score +10. A third of the way up', [10, 0]], ['Then 4 missed', 'Score +6. It has come down a little', [10, 4]], ['12 more done', 'Score +18, with 4 rest days along the way', [22, 4]]].map(([t, x, [y, m]]) => [t, x, pact('Learning', 30, y, m, 1)]).concat([['The term ends', 'Score +18 of 30: handsome, 7 floors', pact('Learning', 30, 22, 4)]]));
-  const MEANS = { landmark: 'a landmark, with a flag, pennants and flower beds', handsome: 'a handsome building, clean and finished', modest: 'a modest building, with some ivy', overgrown: 'overgrown, with vines on every ledge', abandoned: 'abandoned to wild plants and graffiti' };
+  const MEANS = { landmark: 'a landmark, with carp streamers, banners and flower beds', handsome: 'a handsome building, clean and finished', modest: 'a modest building, with some ivy', overgrown: 'overgrown, with vines on every ledge', abandoned: 'abandoned to wild plants and graffiti' };
   function grow() {
     G.done = Math.min(G.done, G.days); G.miss = Math.min(G.miss, G.days - G.done); const b = pact(G.cat, G.days, G.done, G.miss), pl = Bu.plan(b), s = Mo.score(b);
     for (const [id, v] of [['g-done', G.done], ['g-miss', G.miss]]) { $(id).max = G.days; $(id).value = v; $(id + '-out').textContent = v; }

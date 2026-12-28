@@ -1,7 +1,8 @@
 # PACiTy
 
 A habit tracker where the city is the interface. A PACT (from *Tiny Experiments* by Anne-Laure Le Cunff) is
-a small, time-bound commitment: "I will [action] for [duration]". Each one becomes a building.
+a small, time-bound commitment: "I will [action] for [duration]". Each one becomes a building
+in a city where Japanese temples meet modern towers.
 
 Saved data and export files still use the original id, `pact-city`, so older cities keep loading.
 
@@ -16,7 +17,7 @@ node --test test/*.test.js    # rules: dates, scoring, corrections, import
 | --- | --- |
 | `js/model.js` | Rules and data, no DOM. Dates are local calendar days. |
 | `js/light.js` | Palettes by hour. Every colour passes through them. |
-| `js/iso.js` | The isometric renderer: walls, roofs, domes, windows. |
+| `js/iso.js` | The isometric renderer: walls, glass, paper screens, curved tiled roofs, stone bases, gates, lanterns. |
 | `js/buildings.js` | Six families of architecture, construction, ruins. |
 | `js/scene.js` | Camera, sea and sky, streets, traffic, animation, gestures. |
 | `js/ui.js` | Panels, check-ins, storage, export and import. |
@@ -28,7 +29,7 @@ Open `gallery.html` to see every design in each look and under construction, in 
 
 Each design is a block in `FAMILY` in `js/buildings.js`, chosen by category, then `p.band` (0 for 7 days, 1 for 14
 or 30, 2 for 60 or 90), then `p.seed` where a size has more than one. To add one, stack storeys with
-`p.floors()` or `p.drum()`, add roofs with `p.add()`, put gardens and doors in `p.fin()`, and name it with `p.kind`.
+`p.floors()` or `p.drum()`, add roofs with `p.skirt()`, `p.temple()` or `p.pyramid()`, put gardens and doors in `p.fin()`, and name it with `p.kind`.
 It must stand on 2, 4 or 8 floors, the fewest for
 each band. Construction, vines, graffiti, night windows and shadows then follow by themselves. Changing which seed picks which design also
 changes buildings already standing in people's cities.

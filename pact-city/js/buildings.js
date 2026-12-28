@@ -2,8 +2,7 @@
 (function () {
   'use strict';
   const { G, C, S, E, F, FH } = window.Iso, { rng, hash, css } = window.Light, M = window.Model;
-  const STONE = ['#f3e6cd', '#ecdcc0', '#f1dfc8', '#e9d6b4'], ROOF = ['#7f9c8a', '#6d8b97', '#86a294', '#6f8290'], TERRA = ['#cc7350', '#c4684a', '#d2835c'];
-  const TINT = ['#7ea3ba', '#8fb0a8', '#7c93b4', '#a8a290'], PASTEL = ['#eab99c', '#f0d9a8', '#c9cfae', '#e7a88c', '#d9c3b8', '#a9bfc0'];
+  const TINT = ['#7ea3ba', '#8fb0a8', '#7c93b4', '#a8a290'];
   const at = (a, r) => a[Math.floor(r() * a.length)];
 
   class Plan {
@@ -13,17 +12,20 @@
     vol(x, y, w, d, h, round, z0) { this.vols.push({ x, y, w, d, h, round, z0 }); this.peak = Math.max(this.peak, h); }
     lift(z) { this.peak = Math.max(this.peak, z); }
     /* A stack of storeys. Each one is a part, and can be drawn half-raised or broken. */
-    floors({ x, y, z = 0, w, d, n, h = FH, col, win = 'grid', ground, tint, fin, trim, line = true, top, green, extra }) {
+    floors({ x, y, z = 0, w, d, n, h = FH, col, win = 'grid', ground, tint, fin, trim, line = true, top, green, extra, posts, bar, deck }) {
       for (let i = 0; i < n; i++) {
         const zi = z + i * h, key = this.seed % 997 + i * 31.7 + x * 17 + y * 5 + z * 3, st = i === 0 && z === 0 && ground ? ground : win;
         this.parts.push({
           z0: zi, z1: zi + h,
           draw: g => {
+            if (deck) g.box(x - .03, y - .03, zi, w + .03 + deck, d + .03 + deck, .05, '#c99a68', '#dcb586');
             g.box(x, y, zi, w, d, h, col, top);
             g.walls(x, y, zi, w, d, (c, len, f) => {
-              if (st === 'glass') g.glass(c, len, h, f, key, tint || TINT[0], fin);
+              if (st === 'glass') g.glass(c, len, h, f, key, tint || TINT[0], fin, bar);
+              else if (st === 'shoji' || st === 'koshi') g.screen(c, len, h, f, key, st, st === 'koshi' ? '#6b4c3a' : '#8a6248');
               else if (st) g.row(c, len, h, st, f, key, trim);
-              if (line && st !== 'glass') { c.fillStyle = g.col(trim || '#fff8ea', f, .7); c.fillRect(0, h - .03, len, .03); }
+              if (posts) { c.fillStyle = g.col(posts, f); for (const u of [0, len - .08]) c.fillRect(u, 0, .08, h); c.fillRect(0, h - .06, len, .06); }
+              else if (line && st !== 'glass') { c.fillStyle = g.col(trim || '#fff8ea', f, .7); c.fillRect(0, h - .03, len, .03); }
               if (extra) extra(g, c, len, f, i, h);
             });
             if (green && !g.ruin) for (let k = 0; k < 5; k++) if (hash(key + k) < green) { g.bush(x + w, y + d * (.1 + k * .2), zi + h * .1, .07); g.bush(x + w * (.1 + k * .2), y + d, zi + h * .1, .07, '#8aa878'); }
@@ -68,19 +70,15 @@
       this.top = Math.max(this.top, z + n * h);
       return z + n * h;
     }
-    mansard(x, y, z, w, d, h, col, dormers = true, inset = .2) {
-      this.add(z, g => {
-        g.box(x - .06, y - .06, z, w + .12, d + .12, .06, '#fbf1dd');
-        g.hip(x, y, z + .06, w, d, h, inset, inset, col);
-        g.box(x + inset, y + inset, z + h + .06, w - inset * 2, d - inset * 2, .035, '#a7b0ab', col);
-        if (dormers) {
-          const n = Math.max(1, Math.floor(w / .62)), m = Math.max(1, Math.floor(d / .62)), q = .2;
-          for (let i = m - 1; i >= 0; i--) { const v = y + (i + .5) * d / m; g.box(x + w - .2, v - q / 2, z + .1, .17, q, h * .62, '#fbf1dd', col); g.wallR(x + w - .03, v + q / 2, z + .1, (c, f) => g.pane(c, .04, .03, q - .08, h * .5, f, this.seed + i * 9 + z, 1)); }
-          for (let i = 0; i < n; i++) { const u = x + (i + .5) * w / n; g.box(u - q / 2, y + d - .2, z + .1, q, .17, h * .62, '#fbf1dd', col); g.wallL(u - q / 2, y + d - .03, z + .1, (c, f) => g.pane(c, .04, .03, q - .08, h * .5, f, this.seed + i * 13 + z, 1)); }
-        }
-        for (const [a, b] of [[.18, .22], [.75, .2]]) { g.box(x + w * a, y + d * b, z + h, .2, .12, .26, '#d9a183'); g.box(x + w * a + .03, y + d * b + .03, z + h + .26, .05, .05, .06, '#b9654a'); g.box(x + w * a + .12, y + d * b + .03, z + h + .26, .05, .05, .06, '#b9654a'); }
-      });
-      this.vol(x, y, w, d, z + h);
+    /* Temple parts. A skirt is the roof between two storeys; it returns the height at which the next storey stands. */
+    skirt(a, b, z, h, o = {}) { const { out = .28 } = o, s = o.side ?? out; this.add(z, g => { g.eaveShade(a[0], a[1], z, a[2], a[3], .16 + out * .5); g.slab(b[0], b[1], z + h, b[2], b[3], '#5d6470'); g.loft([a[0] - s, a[1] - out, a[0] + a[2] + s, a[1] + a[3] + out], [b[0], b[1], b[0] + b[2], b[1] + b[3]], z, h, o); }); return z + h; }
+    temple(x, y, z, w, d, h, axis, o) { this.add(z, g => g.temple(x, y, z, w, d, h, axis, o)); this.vol(x, y, w, d, z + h * .75); this.lift(z + h + .15); this.tip = [x + w / 2, y + d / 2, z + h]; }
+    pyramid(x, y, z, w, d, h, o) { this.add(z, g => g.pyramid(x, y, z, w, d, h, o)); this.vol(x, y, w, d, z + h * .6); this.lift(z + h); }
+    garden8(x, y, z, w, d, h, col) { // an open storey with trees in it
+      this.parts.push({ z0: z, z1: z + h, draw: g => {
+        g.box(x - .1, y - .1, z, w + .2, d + .2, .07, '#bd8a5a', '#a9bf86'); const v = .15; g.box(x + v, y + v, z + .07, w - 2 * v - .06, d - 2 * v - .06, h - .07, '#4f5c69'); g.walls(x + v, y + v, z + .07, w - 2 * v - .06, d - 2 * v - .06, (c, len, f) => g.screen(c, len, h - .1, f, this.seed + z, 'koshi')); g.eaveShade(x + v, y + v, z + h, w - 2 * v - .06, d - 2 * v - .06, .3); for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) g.box(x + a * (w - .1), y + b * (d - .1), z + .07, .1, .1, h - .07, col);
+        const r = rng(this.seed + 5); for (let i = 0; i < 6; i++) { const s = i % 2, u = .16 + Math.floor(i / 2) * .3 + r() * .08, a = s ? x + w - .02 : x + w * u, b = s ? y + d * u : y + d - .02, k = ['#c9583c', '#7d9a6c', '#e39a55', '#8aa878'][Math.floor(r() * 4)]; g.post(a, b, z + .07, .18, .03, '#6b4c3a'); g.bush(a, b, z + .2, .15, k); }
+        g.box(x + w - .1, y + d - .1, z + .07, .1, .1, h - .07, col); } }); return z + h;
     }
     finish() {
       const H = this.top || 1;
@@ -91,248 +89,204 @@
     }
   }
 
-  const door = (g, x, Y, z, w, h, col) => g.wallL(x, Y, z, (c, f) => { c.fillStyle = g.col('#fbf1dd', f); c.fillRect(-.04, 0, w + .08, h + .04); c.fillStyle = g.col(col, f); c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h - w / 2); c.arc(w / 2, h - w / 2, w / 2, 0, Math.PI); c.fill(); });
-  const columns = (g, x, Y, z, w, n, h, d = .34) => { // a portico with pediment on the left-hand front
-    g.box(x - .12, Y, z, w + .24, d + .2, .1, '#e6d5b6'); g.box(x - .06, Y, z + .1, w + .12, d + .08, .07, '#eedfc3');
-    for (let i = 0; i < n; i++) g.cyl(x + (i + .5) * w / n, Y + d - .08, z + .17, .06, h, '#fdf5e4');
-    g.box(x, Y, z + .17 + h, w, d + .04, .12, '#f7ebd3');
-    g.gableY(x, Y, z + .29 + h, w, d + .04, w * .2, '#b9c4bb', '#fbf1dd', .04);
-  };
-  const path = (g, x, y, w, d) => g.slab(x, y, .005, w, d, '#eadcc0');
+  /* ---------------- the six families: every one part temple, part tower ---------------- */
+  const TILE = ['#41597f', '#4d6479', '#3b5376'], COPPER = '#6b9f8d', RED = '#cf4b33', WOOD = '#bd8a5a', DARK = '#5b4438', PAPER = '#f7efde', GOLD = '#dcb04e', THATCH = '#b99a68', GLASS = ['#6f9fb4', '#7fb0ae', '#7894b8'], BRONZE = '#7a6352';
+  const plinth = (p, x, y, w, d, h = .16) => { p.add(0, g => { g.box(x - .16, y - .16, 0, w + .32, d + .32, h * .5, '#bdb8aa', '#d6d0c0'); g.box(x - .08, y - .08, h * .5, w + .16, d + .16, h * .5, '#cbc5b6', '#e2dbc9'); }); return h; };
+  const steps = (g, x, Y, w, n = 3) => { for (let i = 0; i < n; i++) g.box(x, Y, 0, w, .12 * (n - i), .05 * (i + 1), '#cbc5b6', '#e2dbc9'); };
+  const noren = (g, x, Y, z, w, h, col) => g.wallL(x, Y, z, (c, f) => { const n = 4, s = w / n; for (let i = 0; i < n; i++) { c.fillStyle = g.col(col, f); c.fillRect(i * s + .008, -h, s - .016, h); } c.fillStyle = g.col('#f7efde', f); c.beginPath(); c.arc(w / 2, -h * .5, h * .24, 0, 7); c.fill(); c.fillStyle = g.col(DARK, f); c.fillRect(-.04, -.01, w + .08, .03); });
+  const stones = (g, x, y, x2, y2, n = 5) => { for (let i = 0; i < n; i++) { const t = n < 2 ? 0 : i / (n - 1), q = g.pt(x + (x2 - x) * t + (i % 2 ? .05 : -.05), y + (y2 - y) * t, .01); g.ctx.fillStyle = g.col('#cfc9ba', 'T'); g.ctx.beginPath(); g.ctx.ellipse(q[0], q[1], .13, .07, 0, 0, 7); g.ctx.fill(); } };
+  const rock = (g, x, y, s) => { const [a, b] = g.pt(x, y, 0), c = g.ctx; c.fillStyle = g.col('#8d8d88', .3); c.beginPath(); c.moveTo(a - s, b); c.quadraticCurveTo(a - s, b - s * .9, a - s * .1, b - s); c.quadraticCurveTo(a + s, b - s * .8, a + s, b); c.quadraticCurveTo(a, b + s * .45, a - s, b); c.fill(); c.fillStyle = g.col('#b3b2a9', 'T'); c.beginPath(); c.ellipse(a - s * .15, b - s * .7, s * .5, s * .24, -.15, 0, 7); c.fill(); };
+  const spire = (g, x, y, z, h) => { g.box(x - .09, y - .09, z - .05, .18, .18, .1, GOLD); g.dome(x, y, z + .05, .09, .07, GOLD); g.post(x, y, z + .1, h, .035, '#b98a35'); const c = g.ctx; for (let i = 0; i < 7; i++) { const [a, b] = g.pt(x, y, z + .2 + h * .62 * i / 7), r = .115 - i * .009; c.fillStyle = g.col(GOLD, .75); c.beginPath(); c.ellipse(a, b, r, r * .42, 0, 0, 7); c.fill(); } const [a, b] = g.pt(x, y, z + .1 + h); c.fillStyle = g.col(GOLD, 1); c.beginPath(); c.moveTo(a, b - .16); c.quadraticCurveTo(a + .1, b - .02, a, b + .03); c.quadraticCurveTo(a - .1, b - .02, a, b - .16); c.fill(); };
+  const rail = (g, x, y, z, w, d, col, h = .13) => { for (const q of [h, h * .5]) g.line([[x, y + d, z + q], [x + w, y + d, z + q], [x + w, y, z + q]], g.col(col, .7), .022); const n = Math.round(w / .24), m = Math.round(d / .24); for (let i = 0; i <= n; i++) g.post(x + w * i / n, y + d, z, h, .02, col); for (let i = 0; i < m; i++) g.post(x + w, y + d * i / m, z, h, .02, col); };
+  const parasol = (g, x, y, z, r, h, col) => { g.post(x, y, z, h, .03, '#8f6f55'); g.cone(x, y, z + h * .82, r, h * .26, col); const [a, b] = g.pt(x, y, z + h * .82), t = g.pt(x, y, z + h * 1.08), c = g.ctx; c.strokeStyle = g.col('#fff2dc', .7, .8); c.lineWidth = .014; for (let i = 0; i <= 6; i++) { const q = Math.PI * i / 6; c.beginPath(); c.moveTo(...t); c.lineTo(a + Math.cos(q) * r * E, b + Math.sin(q) * r * F); c.stroke(); } };
+  const tiled = p => at(TILE, p.r);
 
-  /* ---------------- the six families ---------------- */
   const FAMILY = {
     Learning(p, s, n, foot) {
-      const stone = at(STONE, p.r), roof = at(ROOF, p.r);
-      if (p.band < 1) {
-        const w = 1.9, d = 1.55, x = -w / 2, y = -d / 2 - .15, z = p.floors({ x, y, w, d, n, col: stone, win: 'haus', ground: 'arch' });
-        p.mansard(x, y, z, w, d, .42, roof);
-        p.fin(g => { path(g, -.3, y + d, .6, 1.2); door(g, -.14, y + d + .005, 0, .28, .32, '#4f7364'); g.hedge(-1.5, 1.1, 0, .9, .16); g.hedge(.6, 1.1, 0, .9, .16); });
-        p.kind = 'Old-town bookshop'; p.garden = [[1.35, -.9], [-1.4, .55]]; return;
+      const tile = tiled(p);
+      if (p.band < 1) { // a schoolhouse raised on a stone plinth, a veranda all round
+        const w = 1.8, d = 1.3, x = -w / 2, y = -d / 2 - .3, z0 = plinth(p, x - .12, y - .12, w + .24, d + .24);
+        p.add(.01, g => { g.box(x - .16, y - .16, z0, w + .32, d + .32, .06, WOOD, '#d3a777'); });
+        const z = p.floors({ x, y, z: z0 + .06, w, d, n, h: .42, col: PAPER, win: 'shoji', posts: DARK });
+        p.temple(x, y, z, w, d, .95, 'x', { out: .32, col: tile, wall: PAPER, trim: WOOD }); p.main = { x, y, w, d };
+        p.fin(g => { steps(g, -.28, y + d + .24, .56); stones(g, 0, y + d + .75, 0, 1.75, 4); g.toro(-.75, 1.05); g.toro(.75, 1.05); g.chochin(-.42, y + d + .14, z - .2); g.chochin(.42, y + d + .14, z - .2); });
+        p.kind = 'Temple schoolhouse'; p.garden = [[1.4, -.9], [-1.45, .9]]; return;
       }
-      if (p.band < 2) {
-        const w = Math.min(3.1, foot + .5), d = Math.min(2.4, foot), x = -w / 2, y = -d / 2 - .4, m = n > 6 ? n - 3 : n;
-        const z = p.floors({ x, y, w, d, n: m, col: stone, win: 'haus', ground: 'arch' });
-        p.mansard(x, y, z, w, d, .48, roof, true, .24);
-        const r = Math.min(.62, d * .27), cy = y + d * .46;
-        const zz = p.drum({ x: 0, y: cy, z: z + .5, r, n: Math.max(1, n - m), h: .3, col: '#f6ebd5', st: { w: .17, h: .7, b: .14, arch: 1 }, wins: 6 });
-        p.main = { x, y, w, d };
-        p.add(zz, g => { g.cyl(0, cy, zz, r + .05, .06, '#fbf1dd'); g.dome(0, cy, zz + .06, r, r * 1.05, '#7fae9c'); });
-        p.add(zz + .01, g => { const t = zz + .06 + r * 1.4; g.cyl(0, cy, t - .04, .13, .2, '#fbf1dd'); g.dome(0, cy, t + .16, .13, .14, '#7fae9c'); g.post(0, cy, t + .3, .28, .025, '#d8a84e'); });
-        p.lift(zz + r * 1.4 + .6); p.vol(-r, cy - r, r * 2, r * 2, zz + r, r);
-        p.fin(g => { columns(g, -.62, y + d, 0, 1.24, 5, .72); g.hedge(x, y + d + .75, 0, .72, .16); g.hedge(-x - .72, y + d + .75, 0, .72, .16); });
-        p.tip = [0, cy, zz + r * 1.4 + .55]; p.kind = 'Municipal library'; p.garden = [[-1.65, 1.5], [1.65, 1.5]]; return;
+      if (p.band < 2) { // glass reading rooms rising out of a scripture hall
+        const w = Math.min(2.8, foot + .4), d = Math.min(2.2, foot), x = -w / 2, y = -d / 2 - .3, z0 = plinth(p, x, y, w, d, .22), m = Math.max(1, Math.round(n * .36)), i = .24;
+        const z = p.floors({ x, y, z: z0, w, d, n: m, h: .4, col: PAPER, win: 'shoji', posts: RED }), z1 = p.skirt([x, y, w, d], [x + i, y + i, w - 2 * i, d - 2 * i], z, .24, { out: .3, col: tile });
+        const z2 = p.floors({ x: x + i, y: y + i, z: z1, w: w - 2 * i, d: d - 2 * i, n: Math.max(1, n - m), col: PAPER, win: 'glass', tint: GLASS[0], bar: WOOD, fin: true });
+        p.temple(x + i, y + i, z2, w - 2 * i, d - 2 * i, 1.15, 'x', { out: .36, col: tile, trim: RED }); p.main = { x, y, w, d };
+        p.fin(g => { steps(g, -.4, y + d + .16, .8, 4); for (const u of [-.75, .75]) g.toro(u, y + d + .55, 0, 1.15); g.chochin(-.3, y + d + .1, z - .22, .09); g.chochin(.3, y + d + .1, z - .22, .09); });
+        p.kind = 'Scripture library'; p.garden = [[-1.6, 1.55], [1.65, 1.55]]; return;
       }
-      const w = 3.2, x = -1.6, y = -1.75, d = 2.9, b = 5, z = p.floors({ x, y, w, d, n: b, col: stone, win: 'haus', ground: 'arch' });
-      p.mansard(x, y, z, w, d, .5, roof, true, .26);
-      const q = 1.15, tx = -q / 2, ty = -.9, zz = p.floors({ x: tx, y: ty, z: z + .5, w: q, d: q, n: n - b - 2, col: '#f6ead2', win: 'tall' });
-      p.main = { x, y, w, d };
-      p.add(zz, g => {
-        g.box(tx - .08, ty - .08, zz, q + .16, q + .16, .09, '#fff6e2'); g.box(tx, ty, zz + .09, q, q, .8, '#f6ead2');
-        g.walls(tx, ty, zz + .09, q, q, (c, len, f) => { c.beginPath(); c.arc(len / 2, .4, .33, 0, 7); c.fillStyle = g.col('#d8a84e', f); c.fill(); c.beginPath(); c.arc(len / 2, .4, .28, 0, 7); c.fillStyle = g.env.night > .3 && !g.ruin ? '#ffe7b0' : g.col('#fffaf0', f); c.fill(); c.strokeStyle = '#3b4a50'; c.lineWidth = .035; c.beginPath(); c.moveTo(len / 2, .58); c.lineTo(len / 2, .4); c.lineTo(len / 2 + .13, .46); c.stroke(); });
-      });
-      p.add(zz + .01, g => { const t = zz + .89; g.box(tx - .08, ty - .08, t, q + .16, q + .16, .08, '#fff6e2'); g.hip(tx, ty, t + .08, q, q, .42, .3, .3, '#7fae9c'); g.cyl(0, ty + q / 2, t + .5, .24, .4, '#fbf1dd'); g.cylWins(0, ty + q / 2, t + .5, .24, .4, 4, { w: .12, h: .7, b: .14, arch: 1 }, p.seed); g.cone(0, ty + q / 2, t + .9, .3, 1, '#7fae9c'); g.post(0, ty + q / 2, t + 1.85, .3, .03, '#d8a84e'); });
-      p.vol(tx, ty, q, q, zz + 1.4); p.lift(zz + 3); p.tip = [0, ty + q / 2, zz + 3];
-      p.fin(g => { columns(g, -.8, y + d, 0, 1.6, 6, .9, .4); });
-      p.kind = 'University and clock tower'; p.garden = [[-1.7, 1.65], [1.7, 1.65]];
+      const w = 3, d = 2.7, x = -1.5, y = -1.6, z0 = plinth(p, x, y, w, d, .24), q = 1.75, tx = -q / 2, ty = y + .45; // a temple in the clouds, carried by a glass shaft
+      let z = p.floors({ x, y, z: z0, w, d, n: 2, h: .42, col: PAPER, win: 'shoji', posts: RED }); z = p.skirt([x, y, w, d], [tx, ty, q, q], z, .5, { out: .32, col: tile, lift: .2 });
+      const rest = n - 4, m = Math.ceil(rest * .6);
+      z = p.floors({ x: tx, y: ty, z, w: q, d: q, n: m, col: PAPER, win: 'glass', tint: GLASS[0], bar: WOOD, fin: true }); z = p.garden8(tx, ty, z, q, q, .72, RED);
+      z = p.floors({ x: tx, y: ty, z, w: q, d: q, n: rest - m, col: PAPER, win: 'glass', tint: GLASS[0], bar: WOOD, fin: true });
+      p.add(z, g => { g.box(tx - .1, ty - .1, z, q + .2, q + .2, .08, WOOD, '#d3a777'); rail(g, tx - .08, ty - .08, z + .08, q + .16, q + .16, RED); });
+      z = p.floors({ x: tx + .1, y: ty + .1, z: z + .08, w: q - .2, d: q - .2, n: 1, h: .74, col: PAPER, win: 'shoji', posts: RED }); z = p.skirt([tx + .1, ty + .1, q - .2, q - .2], [tx + .32, ty + .32, q - .64, q - .64], z, .24, { out: .34, col: tile, lift: .18 });
+      z = p.floors({ x: tx + .32, y: ty + .32, z, w: q - .64, d: q - .64, n: 1, h: .5, col: PAPER, win: 'shoji', posts: RED }); p.temple(tx + .32, ty + .32, z, q - .64, q - .64, 1, 'x', { out: .36, col: tile, trim: RED, lift: .2 });
+      p.main = { x, y, w, d }; p.fin(g => { steps(g, -.5, y + d + .16, 1, 4); for (const u of [-.85, .85]) g.toro(u, y + d + .5, 0, 1.2); });
+      p.kind = 'Sky temple university'; p.garden = [[-1.7, 1.7], [1.7, 1.7]];
     },
 
     Work(p, s, n, foot) {
-      const tint = at(TINT, p.r), pale = '#e9e4d8';
-      if (p.band < 1) {
-        const w = 2, d = 1.6, x = -1.1, y = -.95, z = p.floors({ x, y, w, d, n, col: pale, win: 'glass', tint, h: .42 });
-        p.add(z, g => { g.box(x - .18, y - .18, z, w + .5, d + .4, .09, '#f4eee0', '#e4dcc9'); g.box(x + .3, y + .3, z + .09, .6, .5, .18, '#b9c0bd'); g.hedge(x + 1.2, y + .2, z + .09, .7, .9, .1); });
-        p.fin(g => { g.slab(x + w, y, .01, .7, d, '#c9a77c'); for (const v of [.3, 1]) { g.box(x + w + .2, y + v, .01, .3, .16, .13, '#8f6f55'); } g.hedge(x, 1.2, 0, 2.4, .18); });
-        p.kind = 'Glass studio'; p.garden = [[1.4, 1.1], [-1.5, 1.1]]; return;
+      const tile = tiled(p), tint = at(GLASS, p.r);
+      if (p.band < 1) { // merchant's house with a glass workshop
+        const w = 1.45, d = 1.7, x = -1.15, y = -1.05, X = x + w, z = p.floors({ x, y, w, d, n, h: .44, col: '#e9dcc4', win: 'koshi', posts: DARK }), m = Math.max(1, n - 1);
+        const za = p.floors({ x: X, y: y + .3, w: .95, d: 1.2, n: m, h: .42, col: PAPER, win: 'glass', tint, bar: DARK });
+        p.add(za, g => { g.box(X, y + .24, za, 1.02, 1.32, .07, DARK, '#cdbf9f'); g.hedge(X + .62, y + .38, za + .07, .28, 1.04, .1); });
+        p.temple(x, y, z, w, d, .85, 'y', { out: .24, col: tile, wall: '#e9dcc4', trim: DARK, lift: .1 }); p.main = { x, y, w, d };
+        p.fin(g => { noren(g, x + .4, y + d + .02, .37, .62, .17, '#34507a'); stones(g, x + .7, y + d + .2, x + .7, 1.75, 4); g.toro(.35, 1.15); });
+        p.kind = 'Merchant studio'; p.garden = [[1.45, 1.1], [-1.5, 1.35]]; return;
       }
-      if (p.band < 2) {
-        const w = Math.min(2.7, foot + .1), d = w * .86, x = -w / 2, y = -d / 2 - .15, b = Math.max(3, Math.ceil(n * .62));
-        p.floors({ x: x - .15, y: y - .1, w: w + .3, d: d + .3, n: 1, h: .5, col: '#e9d8ba', win: 'shop' });
-        const z = p.floors({ x, y, z: .5, w, d, n: b, col: pale, win: 'glass', tint });
-        p.add(z, g => { g.box(x, y, z, w, d, .06, '#f2ecdd', '#cfd2bb'); g.hedge(x + w - .4, y + .1, z + .06, .28, d - .2, .1); g.hedge(x + .1, y + d - .4, z + .06, w - .6, .28, .1); });
-        const w2 = w * .66, d2 = d * .66, z2 = p.floors({ x: x + .08, y: y + .08, z: z + .06, w: w2, d: d2, n: Math.max(1, n - b), col: pale, win: 'glass', tint });
-        p.add(z2, g => { g.box(x + .08, y + .08, z2, w2, d2, .07, '#f2ecdd', '#d7d2c3'); g.box(x + .3, y + .3, z2 + .07, .5, .4, .22, '#aeb8b8'); g.post(x + .6, y + .5, z2 + .29, .7, .03, '#8b9698'); });
-        p.main = { x: x - .15, y: y - .1, w: w + .3, d: d + .3 }; p.tip = [x + .6, y + .5, z2 + 1]; p.lift(z2 + .9);
-        p.fin(g => { g.wallL(x + w * .3, y + d + .2, .36, (c, f) => g.awning(c, 0, 0, w * .4, '#5f7f7c', f)); });
-        p.kind = 'Office house'; p.garden = [[-1.6, 1.6], [1.65, 1.6]]; return;
+      if (p.band < 2) { // offices in a great timber frame, a garden cut through the middle
+        const w = Math.min(2.6, foot + .2), d = w * .84, x = -w / 2, y = -d / 2 - .2, z0 = plinth(p, x, y, w, d, .2), m = Math.max(1, Math.round((n - 1) * .55));
+        const frame = (g, c, len, f, i, h) => { c.strokeStyle = g.col(WOOD, f); c.lineWidth = .06; const k = Math.max(2, Math.round(len / .85)), u = len / k; c.beginPath(); for (let q = 0; q < k; q++) { const up = (q + i) % 2; c.moveTo(q * u, up ? 0 : h); c.lineTo((q + 1) * u, up ? h : 0); } c.stroke(); c.fillStyle = g.col(WOOD, f); for (const q of [0, len - .08]) c.fillRect(q, 0, .08, h); c.fillRect(0, 0, len, .06); };
+        let z = p.floors({ x, y, z: z0, w, d, n: m, h: .4, col: PAPER, win: 'glass', tint, bar: BRONZE, extra: frame }); z = p.garden8(x, y, z, w, d, .66, WOOD);
+        z = p.floors({ x, y, z, w, d, n: Math.max(1, n - 1 - m), h: .4, col: PAPER, win: 'glass', tint, bar: BRONZE, extra: frame }); p.temple(x, y, z, w, d, 1.05, 'x', { out: .42, col: tile, trim: WOOD, lift: .2 }); p.main = { x, y, w, d };
+        p.fin(g => { steps(g, -.35, y + d + .16, .7); noren(g, -.3, y + d + .02, .54, .6, .16, RED); for (const u of [-.7, .7]) g.toro(u, y + d + .5); });
+        p.kind = 'Timber-frame offices'; p.garden = [[-1.6, 1.6], [1.65, 1.6]]; return;
       }
-      const tiers = [[2.7, .5], [2.15, .3], [1.6, .2]]; let z = p.floors({ x: -1.6, y: -1.6, w: 3.2, d: 3.2, n: 2, h: .46, col: '#eddfc4', win: 'arch' }), left = n - 2;
-      tiers.forEach(([w, share], i) => {
-        const m = i === 2 ? left : Math.max(2, Math.round((n - 2) * share)); left -= m; if (m < 1) return;
-        const zi = z; z = p.floors({ x: -w / 2, y: -w / 2, z, w, d: w, n: m, col: pale, win: 'glass', tint, fin: true, extra: (g, c, len, f, k, h) => { c.fillStyle = g.col('#f7efdf', f); for (const u of [0, len / 2 - .05, len - .1]) c.fillRect(u, 0, .1, h); } });
-        const zt = z; p.add(zt, g => { g.box(-w / 2 - .05, -w / 2 - .05, zt, w + .1, w + .1, .09, '#f7efdf', '#d3d6bf'); if (i < 2) { g.hedge(w / 2 - .22, -w / 2 + .1, zt + .09, .14, w - .3, .09); g.hedge(-w / 2 + .1, w / 2 - .22, zt + .09, w - .35, .14, .09); } }); z += .09;
+      p.add(0, g => g.ishigaki(-1.75, -1.75, 0, 3.5, 3.5, .85, .3)); p.vol(-1.75, -1.75, 3.5, 3.5, .85); // castle keep, forty storeys up
+      const W = [2.7, 2.2, 1.75, 1.3], share = [.24, .26, .26, .24]; let z = .85, left = n - 2;
+      W.forEach((w, i) => {
+        const m = i === 3 ? Math.max(1, left) : Math.max(1, Math.round((n - 2) * share[i])); left -= m; const a = -w / 2, v = W[i + 1] || w;
+        z = p.floors({ x: a, y: a, z, w, d: w, n: m, col: PAPER, win: 'glass', tint, bar: '#efe6d2', fin: true, line: false, extra: (g, c, len, f, k, h) => { c.fillStyle = g.col('#fbf5e8', f); for (const u of [0, len - .16]) c.fillRect(u, 0, .16, h); } });
+        const zt = z; if (i < 3) { z = p.skirt([a, a, w, w], [-v / 2, -v / 2, v, v], zt, .3, { out: .24, col: tile, lift: .15 }); if (i < 2) p.add(zt + .001, g => { const q = w * .36, e = w / 2; g.gable(-q / 2, e - .3, zt + .04, q, .42, .36, 'y', { col: tile, over: .05, trim: tile, horns: false }); g.gable(e - .3, -q / 2, zt + .04, .42, q, .36, 'x', { col: tile, over: .05, trim: tile, horns: false }); }); }
       });
-      p.add(z, g => { let q = 1.2, t = z; for (const [k, h] of [[1.2, .34], [.84, .32], [.5, .3]]) { q = k; g.box(-q / 2, -q / 2, t, q, q, h, '#f3e8d2', '#d8a84e'); g.walls(-q / 2, -q / 2, t, q, q, (c, len, f) => g.row(c, len, h, 'slot', f, p.seed + t)); t += h; } g.hip(-.25, -.25, t, .5, .5, 1.5, .235, .235, '#cfd6d2'); g.post(0, 0, t + 1.45, .55, .03, '#d8a84e'); });
-      p.main = { x: -1.6, y: -1.6, w: 3.2, d: 3.2 }; p.lift(z + 3); p.tip = [0, 0, z + 2.95]; p.kind = 'Glass tower'; p.garden = [[-1.8, 1.8], [1.8, 1.8]];
+      p.add(z, g => { g.box(-.78, -.78, z, 1.56, 1.56, .07, DARK, '#d3a777'); rail(g, -.76, -.76, z + .07, 1.52, 1.52, RED); }); z = p.floors({ x: -.6, y: -.6, z: z + .07, w: 1.2, d: 1.2, n: 1, h: .46, col: PAPER, win: 'shoji', posts: DARK });
+      p.temple(-.6, -.6, z, 1.2, 1.2, 1.05, 'x', { out: .34, col: tile, trim: GOLD, lift: .2 }); p.main = { x: -1.6, y: -1.6, w: 3.2, d: 3.2 };
+      p.fin(g => { for (const u of [-.5, .5]) g.toro(u, 1.8, 0, 1.1); }); p.kind = 'Castle tower'; p.garden = [[-1.85, 1.85], [1.85, 1.85]];
     },
 
     Creative(p, s, n, foot) {
-      const brick = at(['#c9785a', '#d79a76', '#bf7f6a'], p.r);
-      if (p.band < 1) {
-        const w = 2.1, d = 1.7, x = -w / 2, y = -d / 2 - .1, z = p.floors({ x, y, w, d, n, col: brick, win: 'grid', ground: 'big', trim: '#f7ead2' });
-        p.add(z, g => { const m = 3, q = w / m; for (let i = 0; i < m; i++) { const a = x + i * q; g.poly([[a, y + d, z], [a + q, y + d, z], [a, y + d, z + .42]], g.col(brick, 'L')); g.poly([[a, y, z + .42], [a, y + d, z + .42], [a + q, y + d, z], [a + q, y, z]], g.col('#8aa39c', g.env.kR * .6 + g.env.kT * .5)); g.poly([[a + q * .15, y + d * .9, z + .36], [a + q * .15, y + d * .1, z + .36], [a + q * .7, y + d * .1, z + .13], [a + q * .7, y + d * .9, z + .13]], g.env.night > .3 && !g.ruin ? '#ffd999' : g.col('#cfe0dd', 'T')); } });
-        p.lift(z + .42); p.fin(g => { path(g, .1, y + d, .5, 1.1); door(g, .22, y + d + .004, 0, .26, .32, '#d8a84e'); g.box(-1.2, 1.2, 0, .3, .3, .16, '#e6d5b6'); g.cone(-1.05, 1.35, .16, .12, .4, '#6d8b97'); });
-        p.tip = [x + .02, y + d / 2, z + .42]; p.kind = 'Skylight studio'; p.garden = [[1.45, .9]]; return;
+      const tile = tiled(p);
+      if (p.band < 1) { // steep thatch over a potter's workshop
+        const w = 1.7, d = 1.75, x = -w / 2 - .1, y = -d / 2 - .2, z0 = plinth(p, x, y, w, d, .12), z = p.floors({ x, y, z: z0, w, d, n: Math.max(1, n - 1), h: .44, col: '#efe2c8', win: 'shoji', posts: DARK }), h = .55 + n * .3;
+        p.add(z, g => { g.eaveShade(x, y, z, w, d, .3); g.gable(x - .12, y, z - .08, w + .24, d, h, 'y', { col: THATCH, wall: '#e6d3ae', curve: .1, over: .16, trim: DARK, thick: .13, ribs: .07, horns: false }); g.wallL(x + w / 2 - .28, y + d + .005, z + .1, (c, f) => g.screen(c, .56, .34, f, p.seed, 'shoji')); g.line([[x + w / 2, y - .1, z + h + .1], [x + w / 2, y + d + .14, z + h + .1]], g.col(DARK, .5), .1); });
+        p.lift(z + h + .1); p.vol(x, y, w, d, z + h * .6); p.tip = [x + w / 2, y + d, z + h]; p.main = { x, y, w, d };
+        p.fin(g => { stones(g, x + w / 2, y + d + .25, x + w / 2, 1.75, 4); for (const [a, b, r, k] of [[1.15, .55, .13, '#3f6377'], [1.4, .75, .1, '#a9553c'], [1.12, .9, .09, '#d9cbb0']]) { g.cyl(a, b, 0, r * .7, r * 1.1, k, k, r); g.cyl(a, b, r * 1.1, r, r * .6, k, '#2f3138', r * .6); } g.dome(1.3, -.3, 0, .36, .42, '#c08a68'); g.box(1.22, -.65, .3, .16, .16, .55, '#a8745a'); });
+        p.live.push({ type: 'steam', at: [1.3, -.57, .9] }); p.kind = "Potter's farmhouse"; p.garden = [[1.45, 1.4], [-1.55, 1.1]]; return;
       }
-      if (p.band < 2) {
-        const w = Math.min(2.9, foot + .35), d = 2.5, x = -w / 2, y = -1.55, b = Math.max(3, Math.ceil(n * .55)), wall = at(['#f0dcc0', '#eabfa2', '#f3e0b4'], p.r);
-        const zf = p.floors({ x: x + .25, y, w: w - .5, d: 1.15, n, col: '#d58d6f', win: null });
-        p.add(zf, g => { g.box(x + .19, y - .06, zf, w - .38, 1.27, .09, '#fbf1dd', '#a9a892'); });
-        const z = p.floors({ x, y: y + 1.15, w, d: d - 1.15, n: b, col: wall, win: 'arch', ground: 'shop' });
-        p.add(z, g => { const Y = y + d, r = w / 2, h = .62; // barrel roof
-          for (let i = 0; i < 12; i++) { const a = Math.PI * i / 12, b2 = Math.PI * (i + 1) / 12, X1 = -Math.cos(a) * r, X2 = -Math.cos(b2) * r; g.poly([[X1, y + 1.15, z + Math.sin(a) * h], [X2, y + 1.15, z + Math.sin(b2) * h], [X2, Y, z + Math.sin(b2) * h], [X1, Y, z + Math.sin(a) * h]], g.col('#7f9c8a', i < 6 ? g.env.kT * .7 + g.env.kL * .15 : g.env.kT * .5 + g.env.kR * .35)); }
-          const f = []; for (let i = 0; i <= 14; i++) f.push([-Math.cos(Math.PI * i / 14) * r, Y, z + Math.sin(Math.PI * i / 14) * h]); g.poly(f, g.col(wall, 'L'));
-          g.wallL(-.3, Y, z + .06, (c, fc) => { c.beginPath(); c.arc(.3, 0, .38, 0, Math.PI); c.fillStyle = g.col('#fbf3e2', fc); c.fill(); c.beginPath(); c.arc(.3, .02, .31, 0, Math.PI); c.fillStyle = g.env.night > .3 && !g.ruin ? '#ffd080' : g.col('#7d9fa6', fc); c.fill(); }); });
-        p.main = { x, y, w, d };
-        p.fin(g => { const Y = y + d; g.box(x + .35, Y, .48, w - .7, .42, .16, '#b8523c', '#e2a24c'); g.walls(x + .35, Y, .48, w - .7, .42, (c, len) => { for (let u = .06; u < len; u += .12) { c.fillStyle = '#ffe9b8'; c.beginPath(); c.arc(u, .035, .022, 0, 7); c.arc(u, .125, .022, 0, 7); c.fill(); } }); g.box(x + w, Y - .3, .7, .1, .2, 1, '#b8523c', '#e2a24c'); g.wallR(x + w + .1, Y - .1, .7, c => { for (let v = .1; v < 1; v += .16) { c.fillStyle = '#ffe9b8'; c.beginPath(); c.arc(.1, v, .04, 0, 7); c.fill(); } }); g.slab(-.4, Y, .008, .8, 1, '#c25f49'); });
-        p.tip = [0, y + .57, zf + .09]; p.kind = 'Theatre'; p.garden = [[-1.65, 1.6], [1.7, 1.6]]; return;
+      if (p.band < 2) { // kabuki theatre
+        const w = Math.min(2.9, foot + .4), x = -w / 2, y = -1.55, d = 1.45, D = .95, Y = y + d + D, z0 = plinth(p, x, y, w, d + D, .16), m = Math.max(1, Math.round(n * .36)), front = at([PAPER, '#f3dfbf'], p.r);
+        const zb = p.floors({ x, y, z: z0, w, d, n, h: .38, col: front, win: 'koshi', posts: RED }), z = p.floors({ x, y: y + d, z: z0, w, d: D, n: m, h: .46, col: front, win: 'shoji', posts: RED });
+        p.skirt([x, y + d, w, D], [x + .1, y + d, w - .2, .02], z, .42, { out: .26, col: tile });
+        p.add(z + .001, g => { const q = w * .56, N = 18, f = u => .5 * Math.pow(Math.sin(Math.PI * u), 1.5) + .07 * Math.pow(Math.abs(2 * u - 1), 4), X = u => -q / 2 + q * u, A = Y - .55, B = Y + .36, z1 = z + .05; // rolling gable
+          for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N; g.poly([[X(u), A, z1 + f(u)], [X(v), A, z1 + f(v)], [X(v), B, z1 + f(v)], [X(u), B, z1 + f(u)]], g.col(tile, i < N / 2 ? g.env.kT * .5 + .1 : g.env.kT * .4 + g.env.kR * .5)); }
+          const up = [], dn = []; for (let i = 0; i <= N; i++) { up.push([X(i / N), B, z1 + f(i / N)]); dn.unshift([X(i / N), B, z1 + f(i / N) - .1]); } g.poly([[X(0), B, z1 - .1], ...up, [X(1), B, z1 - .1]], g.col('#6a2a22', 'L')); g.poly([...up, ...dn], g.col(GOLD, 'L')); g.line(up, g.col(tile, .9), .06); const [a, b] = g.pt(0, B, z1 + .16); g.ctx.fillStyle = g.col(GOLD, .9); g.ctx.beginPath(); g.ctx.arc(a, b, .09, 0, 7); g.ctx.fill();
+          for (const u of [.04, .96]) g.box(X(u) - .05, B - .1, 0, .1, .1, z1 - .06, RED); });
+        p.temple(x, y, zb, w, d, 1, 'x', { out: .32, col: tile, trim: RED, lift: .18 }); p.main = { x, y, w, d: d + D };
+        p.fin(g => { const k = Math.floor(w / .3); for (let i = 0; i < k; i++) g.chochin(x + .15 + i * (w - .3) / (k - 1), Y + .4, z - .16, .075, i % 2 ? '#fbf1dd' : '#d9482f'); for (let i = 0; i < 3; i++) { const a = x + w + .22, b = y + .5 + i * .62, col = [RED, '#34507a', '#e0a63c'][i]; g.post(a, b, 0, 1.35, .03, '#8f6f55'); g.poly([[a, b, 1.3], [a, b - .26, 1.3], [a, b - .26, .3], [a, b, .3]], g.col(col, 'R')); g.line([[a, b - .13, 1.15], [a, b - .13, .5]], g.col('#fbf1dd', 'R'), .05); } });
+        p.kind = 'Kabuki theatre'; p.garden = [[-1.75, 1.7], [1.75, 1.7]]; return;
       }
-      const cols = ['#f4ebda', '#e9b79a', '#f1dcaa', '#f4ebda', '#b9c9c1', '#efd0b8'], k = 5, each = n / k; let z = 0, done = 0;
-      for (let i = 0; i < k; i++) {
-        const m = Math.round((i + 1) * each) - done; done += m;
-        const w = [3, 2.3, 2.7, 1.9, 1.5][i], d = [2.8, 2.5, 2.1, 2, 1.4][i], ox = [0, -.25, .2, -.1, .2][i], oy = [0, .1, -.15, .15, -.1][i], zi = z;
-        z = p.floors({ x: ox - w / 2, y: oy - d / 2, z, w, d, n: m, col: cols[(i + p.seed) % 6], win: i % 2 ? 'slot' : null, ground: 'shop', line: false, extra: i % 2 ? null : (g, c, len, f, j, h) => { if ((j + (f === 'L')) % 3 === 0 && (i || j)) g.pane(c, len * (f === 'L' ? .2 : .4), .05, len * .42, h * .86, f, p.seed + zi + j * 3 + (f === 'L' ? 0 : 7)); } });
-        const zt = z; p.add(zt, g => { g.box(ox - w / 2, oy - d / 2, zt, w, d, .05, '#fffaf0', '#e4dcc9'); if (i < 4) g.box(ox + w / 2 - .5, oy + d / 2 - .4, zt + .05, .16, .16, .3, at(['#c4684a', '#d8a84e', '#6d8b97'], rng(p.seed + i))); }); z += .05;
-      }
-      p.main = { x: -1.5, y: -1.4, w: 3, d: 2.8 };
-      p.fin(g => { g.cyl(1.35, 1.6, 0, .16, .1, '#e6d5b6'); g.cone(1.35, 1.6, .1, .13, .7, '#c4684a'); });
-      p.kind = 'Stacked gallery'; p.garden = [[-1.7, 1.7]];
+      const B = [[3, 2.8, 0, 0, 'shoji'], [2.25, 2.1, -.22, .12, 'glass'], [2.45, 1.75, .2, -.12, 'koshi'], [1.75, 1.8, -.1, .1, 'glass'], [1.4, 1.3, .12, -.05, 'shoji']]; let z = 0, done = 0; // pavilions stacked like lacquer boxes
+      const R = B.map(([w, d, ox, oy]) => [ox - w / 2, oy - d / 2, w, d]);
+      B.forEach(([w, d, , , win], i) => {
+        const m = Math.max(1, Math.round((i + 1) * n / 5) - done), r = R[i]; done += m; z = p.floors({ x: r[0], y: r[1], z, w, d, n: m, h: .38, col: i % 2 ? PAPER : '#f3e6cc', win, tint: GLASS[1], bar: i === 1 ? RED : WOOD, fin: true, posts: win === 'glass' ? 0 : i === 2 ? DARK : RED });
+        const zt = z; if (i < 4) { const q = R[i + 1]; z = p.skirt(r, [q[0], q[1], q[2], q[3]], zt, .26, { out: .24, col: i % 2 ? COPPER : tile, lift: .16 }); }
+      });
+      const t = R[4]; p.temple(t[0], t[1], z, t[2], t[3], 1.05, 'y', { out: .36, col: tile, trim: RED, lift: .22 }); p.main = { x: -1.5, y: -1.4, w: 3, d: 2.8 };
+      p.fin(g => { g.torii(0, 1.72, 0, .75, .72); g.toro(-1.2, 1.7); g.toro(1.2, 1.7); }); p.kind = 'Stacked pavilion museum'; p.garden = [[-1.75, 1.75], [1.75, 1.75]];
     },
 
     Health(p, s, n, foot) {
-      const tile = at(['#6fa8a4', '#7fb0a0', '#6c9cb0'], p.r);
-      const band = (g, c, len, f, i, h) => { if (i === 0) { c.fillStyle = g.col(tile, f); c.fillRect(0, 0, len, .07); } c.fillStyle = g.col(tile, f, .85); c.fillRect(0, h - .07, len, .04); };
-      if (p.band < 1) {
-        const w = 2.2, d = 1.7, x = -w / 2, y = -d / 2 - .25, z = p.floors({ x, y, w, d, n, col: '#f6ead6', win: 'arch', extra: band });
-        p.add(z, g => { g.box(x - .04, y - .04, z, w + .08, d + .08, .07, '#fffaf0', '#e9dcc2'); g.cyl(0, y + d / 2, z + .07, .56, .12, '#fbf1dd'); g.dome(0, y + d / 2, z + .19, .54, .5, tile); for (const [a, b] of [[x + .3, y + d - .35], [x + w - .3, y + d - .35]]) g.dome(a, b, z + .07, .2, .2, '#e0a184'); g.post(0, y + d / 2, z + .95, .22, .025, '#d8a84e'); });
-        p.live.push({ type: 'steam', at: [.5, y + .2, z + .5] }); p.lift(z + 1.1);
-        p.fin(g => { g.box(-.9, .85, 0, 1.8, .62, .06, '#f3e6cd', '#fbf1dd'); g.slab(-.78, .95, .065, 1.56, .42, '#7fc0c0'); door(g, -.13, y + d + .004, 0, .26, .34, '#3f6f6c'); });
-        p.kind = 'Neighbourhood bathhouse'; p.garden = [[-1.45, .7], [1.5, -.6]]; return;
+      const tile = tiled(p);
+      const pool = (g, x, y, rx, ry) => { const c = g.ctx, [a, b] = g.pt(x, y, .01); for (const [k, col] of [[1.16, '#c9c4b5'], [1, '#6fb7b9'], [.62, '#93d0cb']]) { c.fillStyle = g.col(col, 'T'); c.beginPath(); c.ellipse(a, b, rx * k, ry * k, 0, 0, 7); c.fill(); } for (let i = 0; i < 9; i++) { const q = i / 9 * 6.28 + .3, [u, v] = [Math.cos(q) * rx * 1.12, Math.sin(q) * ry * 1.12]; rock(g, x + (u / C + v / S) / 2, y + (v / S - u / C) / 2, .09 + hash(p.seed + i) * .07); } };
+      if (p.band < 1) { // hot spring
+        const w = 2.1, d = 1.35, x = -w / 2 - .1, y = -1.2, z0 = plinth(p, x, y, w, d, .14), z = p.floors({ x, y, z: z0, w, d, n, h: .42, col: '#eadcc2', win: 'koshi', ground: 'shoji', posts: DARK });
+        p.temple(x, y, z, w, d, .85, 'x', { out: .3, col: COPPER, trim: WOOD }); p.main = { x, y, w, d };
+        p.fin(g => { noren(g, -.62, y + d + .02, .52, .7, .2, '#34507a'); pool(g, .35, .98, .82, .4); stones(g, -.95, y + d + .3, -.95, 1.7, 4); g.toro(1.45, .15); g.box(-1.75, .75, 0, .05, 1, .3, '#a9b070', '#c6ca8c'); });
+        for (const q of [[.1, .95], [.65, 1]]) p.live.push({ type: 'steam', at: [...q, .1] }); p.kind = 'Hot-spring bathhouse'; p.garden = [[1.55, -.8], [-1.55, .45]]; return;
       }
-      if (p.band < 2 && p.seed % 2) {
-        const R = Math.min(1.8, 1.1 + foot * .24), m = n > 7 ? 3 : 2, h = .33;
-        const bowl = (g, z) => { // looking down into it: whatever the near rim hides is clipped away
-          const c = g.ctx, ring = (r, zz) => { const [a, b] = g.pt(0, 0, zz); c.beginPath(); c.ellipse(a, b, r * E, r * F, 0, 0, 7); }, seats = ['#d9805c', '#e39a74', '#d9805c', '#e39a74', '#d9805c'];
-          ring(R, z); c.fillStyle = g.col('#fbf1dd', 'T'); c.fill(); c.save(); ring(R * .94, z); c.clip();
-          for (let i = 0; i < 5; i++) { const r = R * (.94 - i * .068), zz = z - (z - .1) * i / 5; ring(r, zz); c.fillStyle = g.col(seats[i], .25); c.fill(); ring(r - .012, zz - (z - .1) / 5 * .55); c.fillStyle = g.col(seats[i], 'T'); c.fill(); }
-          for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; g.line([[Math.cos(a) * R * .94, Math.sin(a) * R * .94, z], [Math.cos(a) * R * .62, Math.sin(a) * R * .62, .1]], g.col('#f7e6cb', 'T', .75), .022); }
-          ring(R * .62, .06); c.fillStyle = g.col('#c9a884', 'T'); c.fill(); ring(R * .6, .03); c.fillStyle = g.col('#86aa6c', 'T'); c.fill();
-          const w = R * .94, d = R * .62, x = -w / 2, y = -d / 2, Z = .03, L = g.col('#fffaf0', 'T'), W = .02;
-          for (let k = 0; k < 6; k++) g.slab(x + w * k / 6, y, Z, w / 6, d, k % 2 ? '#8fb474' : '#9cc081');
-          const box = (a, b, e, f) => g.line([[a, b, Z], [e, b, Z], [e, f, Z], [a, f, Z], [a, b, Z]], L, W);
-          box(x, y, x + w, y + d); g.line([[0, y, Z], [0, y + d, Z]], L, W); box(x, -d * .26, x + w * .15, d * .26); box(x + w * .85, -d * .26, x + w, d * .26); const [a, b] = g.pt(0, 0, Z); c.beginPath(); c.ellipse(a, b, d * .17 * E, d * .17 * F, 0, 0, 7); c.strokeStyle = L; c.lineWidth = W; c.stroke();
-          c.restore();
-        };
-        for (let i = 0; i < m; i++) { const zi = i * h; p.parts.push({ z0: zi, z1: zi + h,
-          draw: g => { g.cyl(0, 0, zi, R, h, i % 2 ? '#e9c7a4' : '#f1e0c4'); g.cylWins(0, 0, zi, R, h, 13, { w: .19, h: .7, b: .08, arch: 1 }, p.seed + i * 40); bowl(g, zi + h); },
-          grow: (g, f) => { g.cyl(0, 0, zi, R, h * f, '#d9c6a8'); bowl(g, zi + Math.max(.12, h * f)); },
-          broken: g => { g.cyl(0, 0, zi, R, h * .4, '#e0cba8'); bowl(g, zi + h * .4); for (let k = 0; k < 7; k++) { const a = -.5 + k * .43; g.box(Math.cos(a) * R * .95 - .1, Math.sin(a) * R * .95 - .1, zi + h * .3, .18, .18, h * .7 * hash(k + p.seed), '#e0cba8'); } } }); }
-        const z = m * h; p.top = z; p.vol(-R, -R, R * 2, R * 2, z, R, 0); p.main = { x: -R * .8, y: -R * .8, w: R * 1.6, d: R * 1.6, round: 1 };
-        const mast = (g, a) => { const X = Math.cos(a) * R, Y = Math.sin(a) * R; g.post(X, Y, z - .1, .95, .045, '#8f9d9c'); const [u, v] = g.pt(X, Y, z + .9), c = g.ctx; c.fillStyle = g.col('#7f8d8e', .4); c.fillRect(u - .2, v - .12, .4, .24); c.fillStyle = g.env.night > .3 && !g.ruin ? '#fff3cf' : g.col('#fbf6e8', .8); for (let k = 0; k < 8; k++) { c.beginPath(); c.arc(u - .14 + (k % 4) * .093, v - .055 + (k > 3) * .11, .035, 0, 7); c.fill(); } };
-        p.add(z, g => { for (const a of [-2.75, -1.95, -.95, 2.52]) mast(g, a); });
-        p.lift(z + 1.05); p.tip = [Math.cos(-2.36) * R, Math.sin(-2.36) * R, z]; p.kind = 'City stadium'; p.garden = [[1.75, 1.75], [-1.75, 1.75], [1.75, -1.75]]; return;
+      if (p.band < 2 && p.seed % 2) { // eight-sided martial arts hall
+        const R = Math.min(1.62, .95 + foot * .24), m = Math.max(1, Math.round(n * .3)), k = Math.max(1, Math.round(n * .2)); p.add(0, g => { g.drum8(0, 0, 0, R + .18, .1, '#bdb8aa'); g.drum8(0, 0, .1, R + .08, .1, '#cbc5b6'); });
+        const tier = (z, r, q, h, st) => { for (let i = 0; i < q; i++) { const zi = z + i * h, key = p.seed % 900 + i * 37 + z * 11; p.parts.push({ z0: zi, z1: zi + h, draw: g => g.drum8(0, 0, zi, r, h, PAPER, (c, len, f) => { g.screen(c, len, h, f, key + len, st, st === 'koshi' ? DARK : RED); c.fillStyle = g.col(RED, f); for (const u of [0, len - .06]) c.fillRect(u, 0, .06, h); }), grow: (g, f) => g.drum8(0, 0, zi, r, h * f, '#d9c6a8') }); } p.vol(-r, -r, 2 * r, 2 * r, z + q * h, r, z); p.top = z + q * h; return p.top; };
+        const z = tier(.2, R, m, .5, 'shoji'); p.add(z, g => g.roof8(0, 0, z, R + .36, R * .66, .42, { col: tile })); const z2 = tier(z + .42, R * .66, k, .42, 'koshi');
+        p.add(z2, g => { g.roof8(0, 0, z2, R * .66 + .38, .1, .85, { col: tile, lift: .18 }); const [a, b] = g.pt(0, 0, z2 + .93), c = g.ctx; c.fillStyle = g.col(GOLD, .9); c.beginPath(); c.moveTo(a, b - .36); c.bezierCurveTo(a + .06, b - .22, a + .19, b - .2, a + .15, b); c.quadraticCurveTo(a, b + .09, a - .15, b); c.bezierCurveTo(a - .19, b - .2, a - .06, b - .22, a, b - .36); c.fill(); });
+        p.lift(z2 + 1.3); p.tip = [0, 0, z2 + 1.2]; p.main = { x: -R * .8, y: -R * .8, w: R * 1.6, d: R * 1.6, round: 1 }; p.fin(g => { for (const [a, b] of [[-.55, 1.72], [.55, 1.72], [1.72, .55]]) g.toro(a, b); });
+        p.kind = 'Martial arts hall'; p.garden = [[1.75, 1.75], [-1.75, 1.75], [1.75, -1.75]]; return;
       }
-      if (p.band < 2) {
-        const w = Math.min(2.9, foot + .3), d = 2.2, x = -w / 2, y = -1.35, b = Math.max(2, Math.round(n * .6)), z = p.floors({ x, y, w, d, n: b, h: .42, col: '#f4e7d0', win: 'big', extra: band });
-        const bw = w * .3, cx = x + bw + .12, cw = w - bw - .24, cy = y + .14, cd = d - .28, Z = z + .07;
-        p.add(z, g => { g.box(x, y, z, w, d, .06, '#fffaf0', '#e3d3b6'); });
-        const z2 = p.floors({ x, y, z: z + .06, w: bw, d, n: Math.max(1, Math.round((n - b) * .6)), h: .42, col: tile, win: 'tall' });
-        p.add(z2, g => { g.box(x - .04, y - .04, z2, bw + .08, d + .08, .07, '#fffaf0', '#a9c08e'); });
-        p.add(z2 + .01, g => { // basketball, end to end along the roof
-          g.slab(cx, cy, Z, cw, cd, '#c9785a'); const c = g.ctx, L = g.col('#fff6e2', 'T'), m = .1, a = cx + m, b2 = cy + m, e = cx + cw - m, f = cy + cd - m, mx = (a + e) / 2, my = (b2 + f) / 2, kw = (e - a) * .19, kl = (f - b2) * .22, ln = q => g.line(q.map(v => [...v, Z]), L, .022);
-          g.slab(mx - kw, b2, Z, kw * 2, kl, '#7fa8a2'); g.slab(mx - kw, f - kl, Z, kw * 2, kl, '#7fa8a2');
-          ln([[a, b2], [e, b2], [e, f], [a, f], [a, b2]]); ln([[a, my], [e, my]]); ln([[mx - kw, b2], [mx - kw, b2 + kl], [mx + kw, b2 + kl], [mx + kw, b2]]); ln([[mx - kw, f], [mx - kw, f - kl], [mx + kw, f - kl], [mx + kw, f]]);
-          const arc = (y0, r, s0, s1) => { const q = []; for (let k = 0; k <= 16; k++) { const t = s0 + (s1 - s0) * k / 16; q.push([mx + Math.cos(t) * r, y0 + Math.sin(t) * r]); } ln(q); }; arc(my, kw * .9, 0, Math.PI * 2); arc(b2, (e - a) * .42, 0, Math.PI); arc(f, (e - a) * .42, Math.PI, Math.PI * 2);
-          const hoop = (Y, s) => { g.post(mx, Y, Z, .34, .03, '#5f6f72'); const y1 = Y + s * .06; g.poly([[mx - .13, y1, Z + .26], [mx + .13, y1, Z + .26], [mx + .13, y1, Z + .44], [mx - .13, y1, Z + .44]], g.col('#fffaf0', 'L')); const [u, v] = g.pt(mx, y1 + s * .07, Z + .29); c.strokeStyle = g.col('#e0683f', .8); c.lineWidth = .022; c.beginPath(); c.ellipse(u, v, .06, .035, 0, 0, 7); c.stroke(); };
-          hoop(b2 - .03, 1); hoop(f + .03, -1);
-          const X = x + w - .03, Y = y + d - .03, rail = g.col('#8d9b99', .6, .8); for (const h of [.09, .18]) g.line([[x + bw, Y, Z + h], [X, Y, Z + h], [X, y + .03, Z + h]], rail, .014); for (let k = 0; k <= 8; k++) { g.line([[X, y + .03 + (d - .06) * k / 8, Z], [X, y + .03 + (d - .06) * k / 8, Z + .18]], rail, .014); if (k > 0) g.line([[x + bw + (w - bw - .03) * k / 8, Y, Z], [x + bw + (w - bw - .03) * k / 8, Y, Z + .18]], rail, .014); }
-        });
-        p.main = { x, y, w, d }; p.fin(g => { g.box(x, 1.15, 0, w, .55, .05, '#f3e6cd', '#fbf1dd'); g.slab(x + .1, 1.23, .055, w - .2, .36, '#7fc0c0'); g.line([[x + .1, 1.41, .06], [x + w - .1, 1.41, .06]], g.col('#fffaf0', 'T'), .02); });
-        p.tip = [x + bw / 2, y + .3, z2 + .07]; p.kind = 'Gymnasium'; p.garden = [[1.75, .6], [-1.75, .4]]; return;
+      if (p.band < 2) { // sports hall under one sweeping roof
+        const w = Math.min(2.7, foot + .3), d = 1.9, x = -w / 2, y = -1.5, z0 = plinth(p, x, y, w, d, .2), lo = Math.max(1, Math.round(n * .22)), za = p.floors({ x, y, z: z0, w, d, n: lo, h: .46, col: PAPER, win: 'koshi', posts: WOOD }), zb = p.skirt([x, y, w, d], [x + .2, y + .2, w - .4, d - .4], za, .24, { out: .28, col: COPPER }), z = p.floors({ x: x + .2, y: y + .2, z: zb, w: w - .4, d: d - .4, n: Math.max(1, Math.round(n * .42)), h: .46, col: PAPER, win: 'glass', tint: GLASS[1], bar: WOOD, fin: true, posts: WOOD });
+        p.temple(x + .2, y + .2, z, w - .4, d - .4, 1.35, 'y', { out: .55, col: COPPER, wall: PAPER, trim: WOOD, lift: .24 }); p.main = { x, y, w, d };
+        p.fin(g => { steps(g, -.45, y + d + .16, .9); g.box(x, 1.02, 0, w, .68, .05, '#bdb8aa', '#e2dbc9'); g.slab(x + .1, 1.12, .055, w - .2, .48, '#6fb7b9'); for (const v of [1.28, 1.44]) g.line([[x + .1, v, .06], [x + w - .1, v, .06]], g.col('#f7efde', 'T'), .02); });
+        p.kind = 'Dojo and swimming hall'; p.garden = [[1.75, .6], [-1.75, .4]]; return;
       }
-      let z = 0; const sizes = [[3.1, .3], [2.5, .3], [1.9, .4]]; let left = n;
-      sizes.forEach(([w, q], i) => {
-        const m = i === 2 ? left : Math.round(n * q); left -= m;
-        z = p.floors({ x: -w / 2, y: -w / 2, z, w, d: w, n: m, col: i % 2 ? '#eec9ab' : '#f4e7d0', win: 'haus', ground: 'arch', extra: band, green: .22 });
-        const zt = z; p.add(zt, g => { g.box(-w / 2 - .06, -w / 2 - .06, zt, w + .12, w + .12, .09, '#fffaf0', '#a9c08e'); if (i < 2) for (let k = 0; k < 4; k++) { g.bush(w / 2 - .14, -w / 2 + .3 + k * w * .24, zt + .1, .14); g.bush(-w / 2 + .3 + k * w * .24, w / 2 - .14, zt + .1, .14, '#8aa878'); } else { g.box(-.75, -.75, zt + .09, 1.5, 1.5, .1, '#fbf1dd', '#fffaf0'); g.slab(-.6, -.6, zt + .2, 1.2, 1.2, '#74bcbf'); } }); z += .09;
-      });
-      p.add(z, g => { for (const [a, b] of [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]]) g.post(a, b, z, .8, .07, '#fbf1dd'); g.box(-.92, -.92, z + .8, 1.84, 1.84, .08, '#fffaf0'); g.hip(-.92, -.92, z + .88, 1.84, 1.84, 1.35, .92, .92, tile); g.post(0, 0, z + 2.2, .3, .03, '#d8a84e'); });
-      p.lift(z + 2.5); p.tip = [0, 0, z + 2.45]; p.main = { x: -1.55, y: -1.55, w: 3.1, d: 3.1 }; p.kind = 'Athletic club tower'; p.garden = [[-1.8, 1.8], [1.8, 1.8]];
+      const w = 2.35, a = -w / 2, z0 = plinth(p, a - .3, a - .3, w + .6, w + .6, .2), half = Math.ceil(n * .55); // a vertical forest with a bathhouse in its crown
+      let z = p.floors({ x: a, y: a, z: z0, w, d: w, n: half, col: '#efe3cb', win: 'koshi', ground: 'shoji', deck: .16, green: .55 }); z = p.garden8(a, a, z, w, w, .72, WOOD); const v = 1.9, b = -v / 2;
+      z = p.floors({ x: b, y: b, z, w: v, d: v, n: n - half - 1, col: '#efe3cb', win: 'glass', tint: GLASS[1], bar: WOOD, deck: .16, green: .5 });
+      p.add(z, g => { g.box(b - .2, b - .2, z, v + .4, v + .4, .1, WOOD, '#d3a777'); g.box(b + .1, b + .1, z + .1, v - .2, v - .2, .1, '#bdb8aa'); g.slab(b + .18, b + .18, z + .205, v - .36, v - .36, '#6fb7b9'); rail(g, b - .18, b - .18, z + .1, v + .36, v + .36, WOOD); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.post(b + .06 + i * (v - .12), b + .06 + j * (v - .12), z + .1, .85, .08, RED); });
+      p.temple(b, b, z + .92, v, v, 1.15, 'x', { out: .4, col: COPPER, trim: RED, lift: .24 }); p.vol(b, b, v, v, z + 1.3); p.live.push({ type: 'steam', at: [b + v, b + v * .5, z + .35] }, { type: 'steam', at: [b + v * .4, b + v, z + .35] });
+      p.main = { x: a, y: a, w, d: w }; p.fin(g => { for (const u of [-.6, .6]) g.toro(u, 1.7, 0, 1.1); }); p.kind = 'Forest spa tower'; p.garden = [[-1.75, 1.75], [1.75, 1.75], [1.75, -1.6]];
     },
 
     Relationships(p, s, n, foot) {
-      const wall = at(['#f6e6c8', '#efc9a8', '#f3dcb8'], p.r), roof = at(TERRA, p.r);
+      const tile = tiled(p);
       if (p.band < 1) {
-        if (p.seed % 2) { // corner cafe
-          const w = 1.8, d = 1.5, x = -w / 2 - .2, y = -d / 2 - .4, z = p.floors({ x, y, w, d, n, col: wall, win: 'small', ground: 'shop' });
-          p.add(z, g => { g.hip(x - .08, y - .08, z, w + .16, d + .16, .55, .55, .8, roof); g.box(x + .3, y + .3, z + .2, .16, .16, .5, '#d9a183'); });
-          p.live.push({ type: 'steam', at: [x + .38, y + .38, z + .75] }); p.lift(z + .7);
-          p.fin(g => { g.slab(x, y + d, .008, w + .9, 1.1, '#e7d3b0'); g.wallR(x + w, y + d, .36, (c, f) => g.awning(c, .06, 0, d - .12, '#c4684a', f)); g.wallL(x, y + d, .36, (c, f) => g.awning(c, .06, 0, w - .12, '#c4684a', f)); for (const [a, b, col] of [[x + .35, y + d + .6, '#d8a84e'], [x + 1.2, y + d + .72, '#c4684a'], [x + w + .5, y + .7, '#7f9c8a']]) { g.cyl(a, b, 0, .15, .14, '#fbf1dd'); g.post(a, b, .1, .42, .025, '#8f6f55'); g.cone(a, b, .44, .3, .15, col); } });
-          p.kind = 'Corner café'; p.garden = [[1.55, -1.1], [-1.55, 1.2]]; return;
+        if (p.seed % 2) { // tea house
+          const w = 1.5, d = 1.3, x = -w / 2 - .25, y = -d / 2 - .5, z0 = plinth(p, x, y, w, d, .16), z = p.floors({ x, y, z: z0, w, d, n, h: .4, col: '#efe0c2', win: 'shoji', posts: DARK });
+          p.temple(x, y, z, w, d, .85, 'y', { out: .34, col: tile, trim: DARK, lift: .15 }); p.main = { x, y, w, d }; p.live.push({ type: 'steam', at: [.95, .92, .4] });
+          p.fin(g => { g.box(x, y + d + .08, 0, w, .3, .14, WOOD, '#d3a777'); noren(g, x + .4, y + d + .02, .52, .7, .17, '#7d3f55'); for (const [a, b] of [[.75, .55], [.75, 1.05], [-.35, 1.2]]) g.box(a, b, 0, .5, .22, .13, '#b8382a', '#d9503a'); parasol(g, 1.02, .9, 0, .52, .95, '#d9482f'); g.toro(-1.2, .95); });
+          p.kind = 'Tea house'; p.garden = [[1.55, -1.1], [-1.55, 1.35]]; return;
         }
-        const w = 1.75, d = 1.35, x = -w / 2, y = -d / 2 - .4, z = p.floors({ x, y, w, d, n, col: wall, win: 'small', trim: '#fffaf0' });
-        p.add(z, g => { g.gableX(x, y, z, w, d, .62, roof, wall); g.box(x + .3, y + .3, z + .3, .2, .2, .55, '#d9a183'); });
-        p.live.push({ type: 'steam', at: [x + .4, y + .4, z + .9] }); p.lift(z + .8);
-        p.fin(g => { path(g, -.15, y + d, .32, 1.35); door(g, -.12, y + d + .004, 0, .25, .34, '#4f7364'); for (let i = 0; i < 9; i++) { const u = -1.5 + i * .37; if (Math.abs(u) > .25) { g.bush(u, 1.45, 0, .13, i % 2 ? '#8aa878' : '#7d9a6c'); g.ctx.fillStyle = g.col(['#e58f73', '#f3c765', '#f4e3e0'][i % 3], .8); const q = g.pt(u, 1.45, .14); g.ctx.beginPath(); g.ctx.arc(q[0], q[1], .045, 0, 7); g.ctx.arc(q[0] + .08, q[1] + .04, .04, 0, 7); g.ctx.fill(); } } for (let i = 0; i < 3; i++) g.hedge(1.05, -.9 + i * .5, 0, .6, .24, .08, '#9a7f5c'); });
-        p.kind = 'House with a garden'; p.garden = [[-1.4, .5], [1.45, .95]]; return;
+        const w = 1.85, d = 1.4, x = -w / 2, y = -d / 2 - .4, z0 = plinth(p, x, y, w, d, .12), z = p.floors({ x, y, z: z0, w, d, n, h: .4, col: '#f1e4ca', win: 'shoji', posts: DARK });
+        p.temple(x, y, z, w, d, 1.15, 'x', { out: .28, col: THATCH, wall: '#e6d3ae', trim: DARK, lift: .02, curve: .2, ribs: .07, thick: .1, horns: false }); p.main = { x, y, w, d }; p.live.push({ type: 'steam', at: [.1, y + d / 2, z + 1.25] });
+        p.fin(g => { const c = g.ctx, [a, b] = g.pt(.95, 1.1, .01); c.fillStyle = g.col('#cfc9ba', 'T'); c.beginPath(); c.ellipse(a, b, .62, .32, 0, 0, 7); c.fill(); c.fillStyle = g.col('#6fb7b9', 'T'); c.beginPath(); c.ellipse(a, b, .54, .26, 0, 0, 7); c.fill(); for (const [i, j, k] of [[-.2, .02, '#e8643f'], [.12, -.06, '#fbf1dd'], [.2, .08, '#e8643f']]) { c.fillStyle = g.col(k, .8); c.beginPath(); c.ellipse(a + i, b + j, .065, .025, .5, 0, 7); c.fill(); } rock(g, 1.4, .8, .13); rock(g, .62, 1.52, .11); stones(g, -.5, y + d + .25, -.5, 1.75, 5); g.toro(-1.1, 1.05); for (let i = 0; i < 6; i++) g.post(-1.75, -1.2 + i * .34, 0, .34, .05, '#a9b070'); g.line([[-1.75, -1.2, .24], [-1.75, .5, .24]], g.col('#8f9658', .5), .03); });
+        p.kind = 'Family farmhouse'; p.garden = [[1.5, -.7], [-1.45, 1.45]]; return;
       }
-      if (p.band < 2) {
-        const k = 3, W = Math.min(3.1, foot + .6), w = W / k, d = 1.5, y = -.95, cols = PASTEL.slice(p.seed % 3).concat(PASTEL);
+      if (p.band < 2) { // a lane of townhouses
+        const k = 3, W = Math.min(3.1, foot + .6), w = W / k, d = 1.55, y = -1.05, cols = ['#f3e6cc', '#e3c9a6', '#efdcc4'];
         for (let i = 0; i < k; i++) {
-          const m = Math.max(3, n - [2, 0, 1][(i + p.seed) % 3]), x = -W / 2 + i * w, c1 = cols[i], z = p.floors({ x, y, w, d, n: m, col: c1, win: 'tall', ground: i === 1 ? 'shop' : 'arch', trim: '#fffaf0' });
-          p.add(z, g => { g.gableY(x, y, z, w, d, .5, [roof, '#7f9c8a', '#6d8290'][i], c1, .02); g.wallL(x + w / 2 - .09, y + d, z + .1, (c, f) => g.pane(c, 0, 0, .18, .22, f, p.seed + i, 1)); g.box(x + w * .7, y + .2, z + .2, .14, .14, .4, '#d9a183'); }); p.lift(z + .6); if (!p.tip || z + .5 > p.tip[2]) p.tip = [x + w / 2, y + d / 2, z + .5];
+          const m = Math.max(3, n - [2, 0, 1][(i + p.seed) % 3]), x = -W / 2 + i * w, f = p.floors({ x, y, w, d, n: 1, h: .48, col: cols[i], win: 'koshi', posts: DARK }), z1 = p.skirt([x, y, w, d], [x, y, w, d], f, .15, { out: .2, col: tile, lift: .04, side: .02 });
+          const z = p.floors({ x, y, z: z1, w, d, n: m - 1, h: .37, col: cols[i], win: ['shoji', 'glass', 'koshi'][(i + p.seed) % 3], tint: GLASS[1], bar: DARK, posts: DARK });
+          p.add(z, g => { g.eaveShade(x, y, z, w, d, .22); g.gable(x, y - .16, z - .02, w, d + .32, .55, 'x', { col: i === 1 ? COPPER : tile, wall: cols[i], over: .05, trim: cols[i], horns: true }); }); p.lift(z + .65); if (!p.tip || z + .6 > p.tip[2]) p.tip = [x + w / 2, y + d / 2, z + .6];
         }
-        p.main = { x: -W / 2, y, w: W, d }; p.live.push({ type: 'steam', at: [W * .35, y + .3, p.peak + .05] });
-        p.fin(g => { for (let i = 0; i < k; i++) { const x = -W / 2 + i * w; g.hedge(x + .06, 1.1, 0, w - .32, .16, .14); g.box(x + w - .2, y + d, 0, .16, .26, .06, '#efe0c4'); } g.wallL(-W / 2 + w + .06, y + d, .37, (c, f) => g.awning(c, 0, 0, w - .12, '#5f8a7a', f)); });
-        p.kind = 'Row of townhouses'; p.garden = [[-1.6, 1.6], [0, 1.65], [1.6, 1.6]]; return;
+        p.main = { x: -W / 2, y, w: W, d }; p.live.push({ type: 'steam', at: [W * .35, y + .3, p.peak] });
+        p.fin(g => { const Y = y + d; for (let i = 0; i < k; i++) { const x = -W / 2 + i * w; noren(g, x + w * .24, Y + .02, .4, w * .52, .16, ['#34507a', RED, '#5f7f62'][i]); g.chochin(x + w * .88, Y + .22, .36, .075); g.hedge(x + .08, 1.12, 0, w - .4, .14, .12); } stones(g, -1.4, .85, 1.4, .85, 8); });
+        p.kind = 'Lantern lane townhouses'; p.garden = [[-1.6, 1.6], [0, 1.68], [1.6, 1.6]]; return;
       }
-      const k = 5; let z = 0, done = 0;
+      const k = 5, X = -1.6, Y = -1.6, size = i => [3.15 - i * .43, 3.05 - i * .43]; let z = plinth(p, X, Y, 3.15, 3.05, .16), done = 0; // an inn climbing its own hillside
       for (let i = 0; i < k; i++) {
-        const m = Math.round(n * [.3, .54, .74, .89, 1][i]) - done; done += m; const w = 3.2 - i * .42, d = 3.1 - i * .46, x = -1.65, y = -1.65;
-        z = p.floors({ x, y, z, w, d, n: m, col: i % 2 ? '#eec3a0' : '#f3dcbc', win: 'haus', ground: 'arch', green: .3 });
-        const zt = z; p.add(zt, g => { g.box(x, y, zt, w, d, .07, '#fffaf0', '#dcc8a0'); if (i < 4) { for (let q = 0; q < 6; q++) { g.bush(x + w - .16, y + .25 + q * d * .17, zt + .07, .12 + hash(q + i) * .05, q % 2 ? '#8aa878' : '#7d9a6c'); g.bush(x + .25 + q * w * .17, y + d - .16, zt + .07, .12 + hash(q + i * 3) * .05); } } }); z += .07;
+        const m = Math.max(1, Math.round(n * [.28, .52, .72, .88, 1][i]) - done), [w, d] = size(i); done += m; z = p.floors({ x: X, y: Y, z, w, d, n: m, h: .37, col: i % 2 ? '#ead2ae' : '#f5e8cf', win: i % 2 ? 'koshi' : 'shoji', posts: i % 2 ? DARK : RED, deck: i % 2 ? .1 : 0, green: .2 });
+        const zt = z; if (i < 4) { const [a, b] = size(i + 1); z = p.skirt([X, Y, w, d], [X, Y, a, b], zt, .22, { out: .24, col: tile, lift: .15 }); p.add(zt + .002, g => { for (let q = 0; q < 4; q++) { g.chochin(X + w + .2, Y + .4 + q * d * .24, zt - .1, .07); g.chochin(X + .4 + q * w * .24, Y + d + .2, zt - .1, .07); } }); }
       }
-      p.add(z, g => { const w = 3.2 - 4 * .42, d = 3.1 - 4 * .46; g.hip(-1.71, -1.71, z, w + .12, d + .12, .6, .5, .5, roof); g.box(-1.3, -1.3, z + .3, .2, .2, .6, '#d9a183'); });
-      p.live.push({ type: 'steam', at: [-1.2, -1.2, z + .95] }); p.lift(z + .9); p.main = { x: -1.65, y: -1.65, w: 3.2, d: 3.1 }; p.tip = [-1.71 + .82, -1.71 + .69, z + .55]; p.kind = 'Garden terraces'; p.garden = [[1.8, 1.8]];
+      const [w, d] = size(4); p.temple(X, Y, z, w, d, 1.1, 'x', { out: .32, col: tile, trim: RED, lift: .2 }); p.main = { x: X, y: Y, w: 3.15, d: 3.05 }; p.live.push({ type: 'steam', at: [X + .9, Y + .5, z + 1.2] });
+      p.fin(g => { g.torii(.2, 1.76, 0, .7, .7); }); p.kind = 'Hillside inn'; p.garden = [[1.85, 1.85], [-1.7, 1.8]];
     },
 
     Other(p, s, n, foot) {
-      if (p.band < 1) {
-        const z = p.drum({ x: 0, y: -.2, r: .82, r2: .56, n: n + 2, h: .36, col: '#f6ead6', st: { w: .15, h: .5, b: .3 }, wins: 4 });
-        p.add(z, g => { g.cyl(0, -.2, z, .66, .06, '#8f6f55'); g.dome(0, -.2, z + .06, .6, .62, '#a3573f'); const [a, b] = g.pt(0, -.2, z + 1.02); g.ctx.fillStyle = g.col('#d8a84e', .7); g.ctx.beginPath(); g.ctx.arc(a, b, .06, 0, 7); g.ctx.fill(); }); p.lift(z + 1.1);
-        p.live.push({ type: 'blades', at: [.45, .3, z + .3], r: 1.05 });
-        p.fin(g => { door(g, -.32, .56, 0, .26, .36, '#4f7364'); for (let i = 0; i < 4; i++) g.hedge(-1.6, .9 + i * .24, 0, 1.6, .1, .1, i % 2 ? '#d8b45e' : '#c9a552'); });
-        p.kind = 'Windmill'; p.garden = [[1.4, -.9], [1.45, 1.2]]; return;
+      const tile = tiled(p);
+      if (p.band < 1) { // bell tower
+        const w = 1.45, a = -w / 2, y = a - .2, H = n * .4, q = 1.05, b = -q / 2, yb = y + (w - q) / 2; plinth(p, a - .1, y - .1, w + .2, w + .2, .14);
+        for (let i = 0; i < n; i++) { const f = t => (w - q) / 2 * t, t0 = i / n, t1 = (i + 1) / n, zi = .14 + H * t0; p.parts.push({ z0: zi, z1: zi + H / n, draw: g => { g.hip(a + f(t0), y + f(t0), zi, w - 2 * f(t0), w - 2 * f(t0), H / n, f(t1) - f(t0), f(t1) - f(t0), '#f7efde'); for (const v of [0, .33, .67, 1]) { g.line([[a + f(t0) + (w - 2 * f(t0)) * v, y + w - f(t0), zi], [a + f(t1) + (w - 2 * f(t1)) * v, y + w - f(t1), zi + H / n]], g.col(DARK, 'L'), .05); g.line([[a + w - f(t0), y + w - f(t0) - (w - 2 * f(t0)) * v, zi], [a + w - f(t1), y + w - f(t1) - (w - 2 * f(t1)) * v, zi + H / n]], g.col(DARK, 'R'), .05); } g.line([[a + f(t1), y + w - f(t1), zi + H / n], [a + w - f(t1), y + w - f(t1), zi + H / n], [a + w - f(t1), y + f(t1), zi + H / n]], g.col(DARK, .5), .05); }, grow: (g, k) => g.hip(a + f(t0), y + f(t0), zi, w - 2 * f(t0), w - 2 * f(t0), H / n * k, (f(t1) - f(t0)) * k, (f(t1) - f(t0)) * k, '#d9c6a8') }); }
+        const z = .14 + H; p.top = z; p.vol(a, y, w, w, z, 0, 0);
+        p.add(z, g => { g.box(b - .22, yb - .22, z, q + .44, q + .44, .07, WOOD, '#d3a777'); g.post(b, yb, z, .8, .07, RED); g.post(b + q, yb, z, .8, .07, RED); g.cyl(0, yb + q / 2, z + .25, .22, .36, '#6c8a72', '#6c8a72', .17); g.dome(0, yb + q / 2, z + .61, .17, .08, '#7d9c84'); g.post(b, yb + q, z, .8, .07, RED); g.post(b + q, yb + q, z, .8, .07, RED); rail(g, b - .2, yb - .2, z + .07, q + .4, q + .4, RED); });
+        p.temple(b, yb, z + .8, q, q, .85, 'x', { out: .36, col: tile, trim: RED, lift: .2 }); p.main = { x: a, y, w, d: w };
+        p.fin(g => { g.torii(0, 1.45, 0, .7, .72); stones(g, 0, .85, 0, 1.75, 4); g.toro(1.1, .95); }); p.kind = 'Bell tower'; p.garden = [[1.45, -.9], [-1.45, 1.2]]; return;
       }
-      if (p.band < 2 && p.seed % 2) {
-        const w = Math.min(2.6, foot + .2), b = Math.max(2, Math.ceil(n * .5)), z = p.floors({ x: -w / 2, y: -w / 2, w, d: w, n: b, col: '#e8d3b0', win: 'arch' });
-        p.add(z, g => { g.box(-w / 2 - .06, -w / 2 - .06, z, w + .12, w + .12, .08, '#fbf1dd', '#d9cba8'); });
-        const r = w * .4, zz = p.drum({ x: 0, y: 0, z: z + .08, r, n: Math.max(1, n - b - 1), col: '#f6ead6', st: { w: .18, h: .6, b: .2 }, wins: 7 });
-        p.add(zz, g => { g.cyl(0, 0, zz, r + .06, .07, '#d8a84e'); g.dome(0, 0, zz + .07, r, r * .95, '#5f7f8c'); const z0 = zz + .07, v = r * 1.12, az = -.4, turn = (a, b, h) => [a * Math.cos(az) - b * Math.sin(az), a * Math.sin(az) + b * Math.cos(az), h], on = (t, q) => turn(Math.sqrt(1 - q * q) * r * Math.cos(t), q * r, z0 + v * Math.sin(t)), edge = q => Array.from({ length: 15 }, (_, k) => on(.1 + k * .108, q));
-          const A = edge(.2), D = edge(-.2); g.poly([...A, ...D.slice().reverse()], g.env.night > .3 && !g.ruin ? '#f6cf8b' : g.col('#22303c', .3)); for (const q of [A, D]) g.line(q, g.col('#dfe5df', .7), .045); g.line([A[0], D[0]], g.col('#dfe5df', .7), .045);
-          // the tube leans out through the slit; its inner end stays in the dark of the dome
-          const t = .72, along = k => turn(Math.cos(t) * r * k, 0, z0 + Math.sin(t) * v * k), c = g.ctx, [ax, ay] = g.pt(...along(.86)), [bx, by] = g.pt(...along(1.95)), L = Math.hypot(bx - ax, by - ay);
-          c.save(); c.translate(ax, ay); c.rotate(Math.atan2(by - ay, bx - ax));
-          const tube = (a, b, w0, w1, col) => { const q = c.createLinearGradient(0, -w1, 0, w1); q.addColorStop(0, g.col(col, 1)); q.addColorStop(1, g.col(col, .35)); c.fillStyle = q; c.beginPath(); c.moveTo(a, -w0); c.lineTo(b, -w1); c.ellipse(b, 0, w1 * .4, w1, 0, -Math.PI / 2, Math.PI / 2); c.lineTo(a, w0); c.ellipse(a, 0, w0 * .4, w0, 0, Math.PI / 2, Math.PI * 1.5); c.fill(); };
-          tube(0, L * .5, .1, .1, '#c9a35a'); tube(L * .42, L, .14, .14, '#f3ead6'); tube(L * .42, L * .5, .155, .155, '#d8a84e'); tube(L * .9, L, .165, .165, '#d8a84e');
-          c.fillStyle = g.col('#a9cbd6', .9); c.beginPath(); c.ellipse(L, 0, .052, .13, 0, 0, 7); c.fill(); c.restore(); });
-        p.main = { x: -w / 2, y: -w / 2, w, d: w }; p.lift(zz + r * 1.9); p.tip = [0, 0, zz + r * 1.38]; p.kind = 'Observatory'; p.garden = [[-1.6, 1.6], [1.65, 1.55]]; return;
+      if (p.band < 2 && p.seed % 2) { // treasure pagoda: square below, round above
+        const w = Math.min(2.4, foot + .1), a = -w / 2, z0 = plinth(p, a, a, w, w, .2), m = Math.max(1, Math.round(n * .4)), z = p.floors({ x: a, y: a, z: z0, w, d: w, n: m, h: .42, col: PAPER, win: 'shoji', posts: RED }), r = w * .33, z1 = p.skirt([a, a, w, w], [-r, -r, 2 * r, 2 * r], z, .36, { out: .36, col: tile, lift: .2 });
+        p.add(z1, g => { g.dome(0, 0, z1 - .08, r * 1.16, .16, '#fbf5e8'); }); const z2 = p.drum({ x: 0, y: 0, z: z1 + .08, r: r * .96, n: Math.max(1, n - m), h: .36, col: '#fbf5e8', st: { w: .24, h: .7, b: .12, arch: 1 }, wins: 5 });
+        p.pyramid(-r, -r, z2, 2 * r, 2 * r, .95, { out: .55, col: tile, lift: .26 }); p.add(z2 + .01, g => spire(g, 0, 0, z2 + .93, .95)); p.lift(z2 + 2); p.tip = [0, 0, z2 + 1.9]; p.main = { x: a, y: a, w, d: w };
+        p.fin(g => { steps(g, -.35, -a + .16, .7); for (const u of [-.75, .75]) g.toro(u, 1.6); }); p.kind = 'Treasure pagoda'; p.garden = [[-1.65, 1.6], [1.65, 1.55]]; return;
       }
-      if (p.band < 2 || p.seed % 2) {
-        let w = Math.min(3, foot + .35), z = .2; const tiers = Math.max(2, Math.min(9, Math.round(n / 2.4))), sh = n * FH / tiers - .2;
-        p.add(0, g => { g.box(-w / 2 - .2, -w / 2 - .2, 0, w + .4, w + .4, .2, '#d9c9aa', '#eadcc0'); });
-        for (let i = 0; i < tiers; i++) {
-          const q = w * (.82 - i * .5 / tiers), a = -q / 2; const zt = p.floors({ x: a, y: a, z, w: q, d: q, n: 1, h: sh, col: i % 2 ? '#f6ead6' : '#c4684a', win: 'tall', trim: '#d8a84e' });
-          p.add(zt, g => { g.hip(a - .24, a - .24, zt - .02, q + .48, q + .48, .2, .3, .3, '#5f8574'); g.line([[a - .24, a + q + .24, zt - .01], [a + q + .24, a + q + .24, zt - .01], [a + q + .24, a - .24, zt - .01]], g.col('#d8a84e', .8), .04); }); z = zt + .18;
-        }
-        p.add(z, g => { const q = w * .36; g.hip(-q / 2, -q / 2, z, q, q, .5, q * .48, q * .48, '#5f8574'); g.post(0, 0, z + .48, .6, .05, '#d8a84e'); g.dome(0, 0, z + .72, .07, .08, '#d8a84e'); });
-        p.main = { x: -w * .41, y: -w * .41, w: w * .82, d: w * .82 }; p.lift(z + 1.1); p.tip = [0, 0, z + 1.05]; p.fin(g => { g.box(-.35, w / 2 + .2, 0, .7, .3, .1, '#eadcc0'); for (const u of [-.6, .6]) { g.post(u, w / 2 + .4, 0, .4, .04, '#8f6f55'); g.dome(u, w / 2 + .4, .4, .08, .1, '#e2683f'); } });
-        p.kind = 'Lantern pagoda'; p.garden = [[1.75, 1.7], [-1.75, 1.7]]; return;
+      if (p.band < 2 || p.seed % 2) { // the pagoda, five roofs or nine
+        const big = p.band > 1, w = Math.min(2.6, foot + .15), T = big ? Math.max(4, Math.min(9, Math.round(n / 2.6))) : Math.max(3, Math.min(5, Math.round(n / 2))), wi = i => w * (.86 - .4 * i / T), sh = Math.max(.34, n * FH / T - .18); let z = plinth(p, -w / 2, -w / 2, w, w, .22);
+        for (let i = 0; i < T; i++) { const q = wi(i), a = -q / 2, g8 = big && i % 2 === 1, zi = z; z = p.floors({ x: a, y: a, z, w: q, d: q, n: big ? 2 : 1, h: big ? sh / 2 : sh, col: PAPER, win: g8 ? 'glass' : 'shoji', tint: GLASS[0], bar: RED, posts: RED }); if (i < T - 1) { const v = wi(i + 1), zt = z; z = p.skirt([a, a, q, q], [-v / 2, -v / 2, v, v], zt, .24, { out: .42 - i * .02, col: tile, lift: .2 }); } }
+        const q = wi(T - 1); p.pyramid(-q / 2, -q / 2, z, q, q, .62, { out: .4, col: tile, lift: .22 }); p.add(z + .01, g => spire(g, 0, 0, z + .6, big ? 1.5 : 1.1)); p.lift(z + (big ? 2.3 : 1.9)); p.tip = [0, 0, z + 1.6]; p.main = { x: -w * .43, y: -w * .43, w: w * .86, d: w * .86 };
+        p.fin(g => { steps(g, -.35, w / 2 + .16, .7); for (const u of [-.7, .7]) g.toro(u, 1.65); }); p.kind = big ? 'Glass pagoda' : 'Five-storey pagoda'; p.garden = [[1.75, 1.7], [-1.75, 1.7]]; return;
       }
-      p.floors({ x: -1.6, y: -1.6, w: 3.2, d: 3.2, n: 2, h: .44, col: '#eddcbd', win: 'shop' }); p.add(.9, g => { g.box(-1.6, -1.6, .88, 3.2, 3.2, .06, '#fffaf0', '#a9c08e'); });
-      const tops = [[-.7, .7, Math.round((n - 2) * .74)], [.7, -.7, n - 2]];
-      for (const [x, y, m] of tops) { const z = p.drum({ x, y, z: .94, r: .78, n: Math.round(m * .7), h: .5, col: '#f3dfc0', st: { w: .34, h: .46, b: .3 }, wins: 6, balcony: true }); p.add(z, g => { g.cyl(x, y, z, .9, .1, '#fffaf0', '#cfd6bd'); g.cyl(x, y, z + .1, .4, .3, '#d58d6f'); g.dome(x, y, z + .4, .4, .3, '#7fae9c'); }); p.lift(z + .9); }
-      p.main = { x: -1.6, y: -1.6, w: 3.2, d: 3.2 }; p.tip = [.7, -.7, p.peak]; p.kind = 'Twin garden towers'; p.garden = [[-1.8, 1.8], [1.8, 1.8]];
+      // two towers joined at the top into one great gate
+      const q = 1.05, d = 1.1, y = -.75, L = -1.55, R = .5, cut = Math.round((n - 2) * .72); let z = plinth(p, -1.65, y - .2, 3.3, d + .4, .2); z = p.floors({ x: -1.65, y: y - .15, z, w: 3.3, d: d + .3, n: 1, h: .5, col: PAPER, win: 'shoji', posts: DARK }); z = p.skirt([-1.65, y - .15, 3.3, d + .3], [-1.62, y, 3.24, d], z, .16, { out: .22, col: tile });
+      const pair = (zz, m) => { let t = zz; for (const x of [L, R]) t = p.floors({ x, y, z: zz, w: q, d, n: m, col: RED, win: 'glass', tint: GLASS[2], bar: '#d4583f', fin: true, line: false, extra: (g, c, len, f, i, h) => { c.fillStyle = g.col(RED, f); for (const u of [0, len - .13]) c.fillRect(u, 0, .13, h); } }); return t; };
+      z = pair(z, cut); z = p.floors({ x: -1.85, y: y - .06, z, w: 3.7, d: d + .12, n: 1, h: .42, col: RED, win: 'shoji', posts: RED }); z = pair(z, Math.max(1, n - 3 - cut)); const zt = z;
+      p.add(zt, g => { g.box(-1.95, y - .1, zt, 3.9, d + .2, .26, RED); g.walls(-1.95, y - .1, zt, 3.9, d + .2, (c, len, f) => { c.fillStyle = g.col(GOLD, f); c.fillRect(0, .2, len, .04); }); g.box(-.16, y + d + .1, zt - .46, .32, .06, .5, '#3f4352', GOLD); g.wallL(-.12, y + d + .165, zt - .42, (c, f) => { c.fillStyle = g.col(GOLD, f); c.fillRect(0, 0, .24, .42); c.fillStyle = g.col('#2f3a52', f); c.fillRect(.03, .03, .18, .36); }); });
+      p.vol(-1.95, y, 3.9, d, zt + .3); p.temple(-1.95, y - .1, zt + .26, 3.9, d + .2, .72, 'x', { out: .26, col: tile, trim: RED, lift: .42 }); p.main = { x: -1.65, y: y - .15, w: 3.3, d: d + .3 };
+      p.fin(g => { for (let i = 0; i < 3; i++) g.torii(0, .95 + i * .36, 0, .66, .62 + i * .03); g.toro(-.95, 1.6, 0, 1.1); g.toro(.95, 1.6, 0, 1.1); }); p.kind = 'Great gate towers'; p.garden = [[-1.8, 1.8], [1.8, 1.8]];
     },
   };
 
@@ -418,13 +372,14 @@
     for (const [q, f] of [[1.05, 'L'], [2.1, 'R']]) { const c = g.ctx; c.save(); c.transform(1, Math.cos(q) * .5, 0, -1, a - Math.cos(q) * R * E - .5, b + Math.sin(q) * R * F - Math.cos(q) * .25); f === 'L' ? word(c, f, TAGS[pl.seed % 7], 0, H * .2, .9, H * .32, 0) : flower(c, f, .5, H * .5, .2, 3); c.restore(); }
   }
 
-  /* What a near-perfect score adds: pennants, flower beds and brass lamps. */
+  /* What a near-perfect score adds: cloth banners and flower beds. The scene adds the carp streamers. */
   function honours(g, pl) {
-    const m = pl.main, H = Math.min(2.6, (pl.vols.find(q => q.z0 === 0) || pl.vols[0]).h), c = g.ctx;
-    if (!m.round) g.walls(m.x, m.y, 0, m.w, m.d, (cx, len, f) => { for (const u of [.07, len - .25]) { const l = Math.min(1.3, H * .55), y = H - .12; cx.fillStyle = g.col('#c4523f', f); cx.beginPath(); cx.moveTo(u, y); cx.lineTo(u + .18, y); cx.lineTo(u + .18, y - l); cx.lineTo(u + .09, y - l + .1); cx.lineTo(u, y - l); cx.fill(); cx.fillStyle = g.col('#e3b04b', f); cx.fillRect(u - .03, y, .24, .035); cx.beginPath(); cx.arc(u + .09, y - l * .4, .05, 0, 7); cx.fill(); } });
-    const e = 1.78, bed = (x, y, i) => { g.bush(x, y, 0, .1, i % 2 ? '#7d9a6c' : '#6f8f5c'); const q = g.pt(x, y, .12); dot(g, [q[0] - .04, q[1]], .042, g.col(BLOOM[i % 4], .85)); dot(g, [q[0] + .045, q[1] + .03], .038, g.col(BLOOM[(i + 1) % 4], .85)); };
-    for (let i = 0; i < 9; i++) { const u = -e + i * .3; bed(e, u, i); } for (let i = 0; i < 9; i++) { const u = -e + i * .3; if (Math.abs(u) > .3) bed(u, e, i + 1); }
-    for (const [x, y] of [[e, .98], [.98, e]]) { g.post(x, y, 0, .62, .045, '#b98a35'); const q = g.pt(x, y, .68); if (g.env.night > .3) { c.fillStyle = 'rgba(255,214,130,.3)'; c.beginPath(); c.arc(q[0], q[1], .26, 0, 7); c.fill(); } dot(g, q, .09, g.env.night > .3 ? '#ffe3a1' : g.col('#fff3cf', .9)); }
+    const c = g.ctx, e = 1.78, bed = (x, y, i) => { g.bush(x, y, 0, .1, i % 2 ? '#7d9a6c' : '#6f8f5c'); const q = g.pt(x, y, .12); dot(g, [q[0] - .04, q[1]], .042, g.col(BLOOM[i % 4], .85)); dot(g, [q[0] + .045, q[1] + .03], .038, g.col(BLOOM[(i + 1) % 4], .85)); };
+    for (let i = 0; i < 8; i++) bed(e, -1.3 + i * .26, i); for (let i = 0; i < 8; i++) bed(-.8 + i * .26, e, i + 1);
+    for (const [k, axis] of [[-1.72, 'x'], [-1.42, 'x'], [-1.12, 'x']]) { // tall cloth banners along the street
+      const X = axis === 'x', x = X ? k : e, y = X ? e : k, P = (a, z) => (X ? [x + a, y, z] : [x, y - a, z]), red = k !== -1.42, f = X ? 'L' : 'R'; g.line([P(0, 0), P(0, 1.3)], g.col('#6b4c3a', f), .035); g.line([P(-.02, 1.24), P(.2, 1.24)], g.col('#6b4c3a', f), .02);
+      g.poly([P(.02, 1.22), P(.19, 1.22), P(.19, .34), P(.02, .34)], g.col(red ? '#d0442f' : '#fbf5e8', f)); const q = g.pt(...P(.105, 1.03)); dot(g, q, .05, g.col(red ? '#fbf5e8' : '#d0442f', f)); for (const z of [.82, .68, .54]) g.line([P(.06, z), P(.15, z)], g.col(red ? '#fbf5e8' : '#35496d', f), .035);
+    }
   }
   /* Finishing touches that depend on the look the score has earned. */
   function dress(g, pl, look) {
