@@ -6,6 +6,21 @@
   const CATEGORIES = ['Health', 'Learning', 'Work', 'Creative', 'Relationships', 'Other'];
   const VERSION = 2;
 
+  /* ---- settings: the one list. An entry here gets its control in the panel, its default, its saving and its check on import.
+     To act on a value, add a function under the same id to APPLY in ui.js. ---- */
+  const TABS = [['city', 'Your city'], ['display', 'Display'], ['safe', 'Keep it safe']];
+  const SETTINGS = [
+    { id: 'name', tab: 'city', type: 'text', label: 'City name', help: 'Shown at the top left. Leave it empty to show PACiTy.', max: 28, value: '' },
+    { id: 'labels', tab: 'display', type: 'choice', label: 'Labels on buildings', help: 'With the first option, click the city or double tap it to bring the labels back.', options: [['fade', 'Vanish after 10 seconds'], ['on', 'Always on'], ['off', 'Always off']], value: 'fade' },
+  ];
+  const tidyText = (v, max) => [...String(v).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim()].slice(0, max).join('').trim();
+  function cleanSettings(o) { // keeps known settings with valid values that differ from the default
+    const out = {};
+    for (const s of SETTINGS) { let v = o && typeof o === 'object' && Object.hasOwn(o, s.id) ? o[s.id] : s.value; if (s.type === 'text') v = typeof v === 'string' ? tidyText(v, s.max) : s.value; else if (!s.options.some(q => q[0] === v)) v = s.value; if (v !== s.value) out[s.id] = v; }
+    return out;
+  }
+  const setting = (state, id) => state.settings?.[id] ?? SETTINGS.find(s => s.id === id).value;
+
   /* ---- dates: always the user's local calendar day, as YYYY-MM-DD ---- */
   const pad = n => String(n).padStart(2, '0');
   const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -135,7 +150,7 @@
     state.examplesDay = today;
   }
 
-  const fresh = today => ({ app: 'pact-city', version: VERSION, buildings: examples(today), examplesDay: today, lastCensus: today });
+  const fresh = today => ({ app: 'pact-city', version: VERSION, buildings: examples(today), examplesDay: today, lastCensus: today, settings: {} });
 
   /* Cities saved before scoring. Finished buildings keep their blanks as rest, so nothing already earned is marked down. */
   function upgrade(b) {
@@ -180,7 +195,7 @@
     });
     for (const b of out) if (!b.plot) b.plot = nextPlot(out.filter(o => o.plot));
     if (!(data.version >= 2)) out.forEach(upgrade);
-    return { app: 'pact-city', version: VERSION, buildings: out, examplesDay: isKey(data.examplesDay) ? data.examplesDay : null, lastCensus: isKey(data.lastCensus) ? data.lastCensus : null };
+    return { app: 'pact-city', version: VERSION, buildings: out, examplesDay: isKey(data.examplesDay) ? data.examplesDay : null, lastCensus: isKey(data.lastCensus) ? data.lastCensus : null, settings: cleanSettings(data.settings) };
   }
 
   /* ---- small helpers for the declaration sheet ---- */
@@ -221,7 +236,7 @@
 
   const api = { DURATIONS, CATEGORIES, VERSION, keyOf, toDate, addDays, daysBetween, current, endOf, kept, rested, missed, score, rating, LOOKS, look, lookAt, band, fullFloors, floors, totalKept, dayNumber,
     isPending, canCorrect, answersToday, settle, check, abandon, canReopen, reopen, renovate, districtOf, nextPlot, create, cleanAction, examples,
-    shiftExamples, fresh, parse, guessCategory, guessMinutes, census };
+    shiftExamples, fresh, parse, TABS, SETTINGS, cleanSettings, setting, guessCategory, guessMinutes, census };
   root.Model = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

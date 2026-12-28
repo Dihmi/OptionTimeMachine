@@ -381,10 +381,10 @@
     }
     /* Who lives in a haunted house: they circle it, passing behind and then in front. */
     function spirits(b, pl, front) {
-      const T = calm.matches ? 2.6 : t + b.seed % 50, h = haunts(pl), a = T * .32, R = pl.main.w * .5 + .75, dim = .55 + .45 * env.night;
+      const T = calm.matches ? 2.6 : t + b.seed % 50, h = haunts(pl), a = T * .32, R = pl.main.w * .5 + .5, dim = .55 + .45 * env.night;
       if (front) for (let i = 0; i < 5; i++) { const q = (T * .03 + i / 5) % 1, x = -2 + q * 4, y = .75 + .5 * hash(i * 7 + b.seed) - Math.abs(x) * .22; ctx.save(); ctx.globalAlpha = Math.sin(q * Math.PI) * .3; ctx.fillStyle = '#dfe4f4'; ctx.beginPath(); ctx.ellipse(x, y, .75, .13, 0, 0, 7); ctx.fill(); ctx.restore(); }
-      for (let i = 0; i < 3; i++) { const q = a * 1.7 + i * 2.1, d = Math.sin(q); if (d > 0 !== front) continue; const x = Math.cos(q) * (R + .15), y = d * .55 - .5 - i * .28 + Math.sin(T * 1.6 + i) * .08; glow(x, y - .1, .6, .55 * dim, '#7fd3ee'); wisp(ctx, x, y, .8, T + i); }
-      if (Math.sin(a) > 0 === front) { const x = Math.cos(a) * R, y = Math.sin(a) * .5 - h + Math.sin(T * 1.1) * .13; glow(x, y, 1.5, .45 * dim, '#cfdcff'); ghost(ctx, x, y, 1.05, T, front ? -1 : 1); }
+      for (let i = 0; i < 3; i++) { const q = a * 1.7 + i * 2.1, d = Math.sin(q); if (d > 0 !== front) continue; const x = Math.cos(q) * (R + .15), y = d * .55 - .5 - i * .28 + Math.sin(T * 1.6 + i) * .08; glow(x, y - .08, .42, .55 * dim, '#7fd3ee'); wisp(ctx, x, y, .5, T + i); }
+      if (Math.sin(a) > 0 === front) { const x = Math.cos(a) * R, y = Math.sin(a) * .5 - h + Math.sin(T * 1.1) * .13; glow(x, y, .7, .5 * dim, '#cfdcff'); ghost(ctx, x, y, .42, T, front ? -1 : 1); }
       for (let i = 0; i < 4; i++) { const q = T * (.7 + i * .09) + i * 1.7, d = Math.sin(q); if (d > 0 !== front) continue; bat(ctx, Math.cos(q) * (1 + i * .22), -pl.peak - .15 + d * .35 + Math.sin(T * 2 + i) * .14 - i * .12, .95, Math.sin(T * 13 + i * 2)); }
     }
     function markers(g) {
@@ -398,7 +398,8 @@
       }
     }
     /* ---------- name plates: every building carries its PACT ---------- */
-    let plates = []; let ready = false; const written = new Map(), FACE = '"Zen Kaku Gothic New"', plain = '"Hiragino Sans",system-ui,sans-serif'; // plain letters until the typeface has arrived
+    let nameMode = 'fade', plates = [], namesUntil = performance.now() + 10000, namesOn = 1; const showNames = () => { namesUntil = performance.now() + 10000; }, hidden = () => nameMode === 'off' || nameMode === 'fade' && performance.now() > namesUntil; // they rest after ten seconds
+    let ready = false; const written = new Map(), FACE = '"Zen Kaku Gothic New"', plain = '"Hiragino Sans",system-ui,sans-serif'; // plain letters until the typeface has arrived
     if (document.fonts) document.fonts.load('700 12px ' + FACE).then(f => { ready = f.length > 0; written.clear(); }, () => {});
     function wrap(text) { // at most two lines, cut with an ellipsis
       const key = text + (W <= 600); if (written.has(key)) return written.get(key); if (written.size > 300) written.clear();
@@ -407,10 +408,12 @@
       const lines = [cut(a)]; if (words.length && wide(a) <= max) lines.push(cut(words.join(' '))); const o = { lines, w: Math.max(...lines.map(wide)) }; written.set(key, o); return o;
     }
     function names(ox, oy) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); ctx.font = `700 ${W <= 600 ? 11 : 12.5}px ` + (ready ? FACE + ',sans-serif' : plain); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; plates = [];
+      plates = []; if (namesOn < .02 && (nameMode === 'off' || !selected && !hover)) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); ctx.font = `700 ${W <= 600 ? 11 : 12.5}px ` + (ready ? FACE + ',sans-serif' : plain); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       const is = (p, b) => p && p.join() === b.plot.join(), dark = env.night > .5;
       const rank = b => (is(selected, b) ? 0 : is(hover, b) ? 1 : M.isPending(b, today) ? 2 : { building: 3, complete: 4, ruin: 5 }[M.current(b).status]);
       for (const b of list.slice().sort((a, c) => rank(a) - rank(c))) { // where plates would collide, the more pressing one stays
+        if (namesOn < .02 && !is(selected, b) && !is(hover, b)) continue;
         const [cx, cy] = cen(b.plot), [u, v] = proj(cx + 2.02, cy + 2.02), X = ox + u * cam.z, Y = oy + v * cam.z, top = b.action.charAt(0).toUpperCase() + b.action.slice(1), site = M.answersToday(b, today); if (cam.z < 15 && list.length > 14 && !site && !is(selected, b) && !is(hover, b)) continue; // from high above a big city, only the sites under way
         const q = wrap(top), w = q.w + 16 + (site ? 20 : 0), h = q.lines.length * 15 + 9, off = X < 0 || X > W || Y < 0 || Y > H; if (off) continue;
         // a plate that would cover another first tries to step aside a little
@@ -419,7 +422,7 @@
         if (at) plates.push({ b, ...at, w, h, q, site });
       }
       for (const l of plates.slice().reverse()) {
-        const strong = !!(is(selected, l.b) || is(hover, l.b)), v = M.current(l.b).checks[today]; ctx.fillStyle = 'rgba(20,22,45,.2)'; ctx.beginPath(); ctx.roundRect(l.x - .5, l.y + 1, l.w + 1, l.h + 1, 5); ctx.fill();
+        const strong = !!(is(selected, l.b) || is(hover, l.b)), v = M.current(l.b).checks[today]; ctx.globalAlpha = strong ? 1 : namesOn; ctx.fillStyle = 'rgba(20,22,45,.2)'; ctx.beginPath(); ctx.roundRect(l.x - .5, l.y + 1, l.w + 1, l.h + 1, 5); ctx.fill();
         ctx.fillStyle = strong ? (dark ? '#f6efe0' : '#23262f') : dark ? 'rgba(24,29,54,.92)' : 'rgba(250,246,236,.95)'; ctx.beginPath(); ctx.roundRect(l.x, l.y, l.w, l.h, 4); ctx.fill();
         if (l.site) { // today's answer, in the same colours and marks as the buttons
           const x = l.x + 15, y = l.y + l.h / 2; ctx.fillStyle = { y: '#2f4f7c', n: '#cf9d3c', m: '#b83a24' }[v] || '#b83a24'; ctx.beginPath(); ctx.arc(x, y, v ? 7 : 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff8ec'; ctx.lineWidth = 1.6; ctx.beginPath();
@@ -477,7 +480,7 @@
         if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g);
         else { g.post(o.x, o.y, .05, .56, .045, '#3c3a40'); const [x, y] = proj(o.x, o.y, .72); ctx.fillStyle = env.night > .15 ? '#ffe3a4' : g.col('#fbf5e8', .8); ctx.fillRect(x - .055, y - .09, .11, .19); ctx.fillStyle = g.col('#c2432e', .5); ctx.beginPath(); ctx.moveTo(x - .11, y - .08); ctx.lineTo(x, y - .17); ctx.lineTo(x + .11, y - .08); ctx.fill(); ctx.fillRect(x - .06, y + .08, .12, .025); if (env.night > .05) { glow(x, y, .75, env.night * .75); ctx.save(); ctx.translate(...proj(o.x, o.y)); ctx.scale(1, .5); glow(0, 0, 1.1, env.night * .35); ctx.restore(); } }
       }
-      particles(real); if (bare) plates = []; else { markers(g); names(ox, oy); }
+      particles(real); if (bare) plates = []; else { namesOn = hidden() ? Math.max(0, namesOn - real * 1.6) : Math.min(1, namesOn + real * 5); markers(g); names(ox, oy); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flying(ox, oy); if (z < 70) nearClouds(); petals();
       const nr = cam.tz > homeZ * 1.22; if (nr !== near) { near = nr; hooks.onNear(nr); }
     }
@@ -496,7 +499,17 @@
       ptr.set(e.pointerId, q);
       if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) { zoomAt(m[0], m[1], d / pinch.d); cam.tx -= (m[0] - pinch.m[0]) / cam.tz; cam.ty -= (m[1] - pinch.m[1]) / cam.tz; } pinch = { d, m }; }
     });
-    const up = e => { if (!ptr.has(e.pointerId)) return; const q = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = null; if (ptr.size) return; gesture.down = false; canvas.classList.remove('grab'); if (performance.now() - lastMove > 90 || calm.matches) cam.vx = cam.vy = 0; cam.vx = clamp(cam.vx, -40, 40); cam.vy = clamp(cam.vy, -40, 40); if (e.type === 'pointerup' && moved < 7) { const p = pick(q[0], q[1]); hooks.onTap(p ? byPlot.get(p.join()) || null : null, p); } };
+    const up = e => { if (!ptr.has(e.pointerId)) return; const q = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = null; if (ptr.size) return; gesture.down = false; canvas.classList.remove('grab'); if (performance.now() - lastMove > 90 || calm.matches) cam.vx = cam.vy = 0; cam.vx = clamp(cam.vx, -40, 40); cam.vy = clamp(cam.vy, -40, 40); if (e.type === 'pointerup' && moved < 7) { tapAt(pick(q[0], q[1]), e.pointerType !== 'mouse'); } };
+    /* While the names are resting, a click anywhere brings them back; a finger taps twice, so one tap on a building waits a moment for the second. */
+    let waiting = 0, revealed = -1e9;
+    function tapAt(p, touch) {
+      const b = p && byPlot.get(p.join()) || null, go = () => { waiting = 0; hooks.onTap(b, p); }; if (bare || nameMode !== 'fade') return go();
+      if (waiting) { clearTimeout(waiting); waiting = 0; showNames(); return; }
+      if (performance.now() - revealed < 400) return; // the second half of a double tap
+      if (!hidden()) { showNames(); return go(); }
+      if (b && touch) { waiting = setTimeout(go, 320); return; }
+      revealed = performance.now(); showNames(); if (b || selected) go();
+    }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => point(null));
     function point(p) { const was = hover && hover.join(); hover = p; if (was !== (p && p.join())) hooks.onHover(p && byPlot.get(p.join()) || null); }
     canvas.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaY) > 3 && !e.deltaX) zoomAt(x, y, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : e.deltaMode ? .05 : .0016))); else { cam.tx += e.deltaX / cam.z; cam.ty += e.deltaY / cam.z; } }, { passive: false });
@@ -511,16 +524,16 @@
     function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     function frameCity(instant) {
       if (!bounds) return; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const ps = list.length ? list : [{ plot: [0, 0] }];
-      for (const b of ps) { const [u, v] = proj(...cen(b.plot)), h = list.length ? Math.min(builtHeight(b) + 1, 12) : 1; x0 = Math.min(x0, u - 3.6); x1 = Math.max(x1, u + 3.6); y0 = Math.min(y0, v - 1 - h); y1 = Math.max(y1, v + 3.1); }
+      for (const b of ps) { const [u, v] = proj(...cen(b.plot)), h = list.length ? Math.min(builtHeight(b) + (M.current(b).status === 'building' ? 2.4 : 1), 12) : 1; x0 = Math.min(x0, u - 3.6); x1 = Math.max(x1, u + 3.6); y0 = Math.min(y0, v - 1 - h); y1 = Math.max(y1, v + 3.1); }
       const w = W - inset.l - inset.r, h = H - inset.t - inset.b; cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2 + (list.length ? .1 : 0); cam.tz = clamp(Math.min(w / (x1 - x0) * (list.length ? .82 : .6), h / (y1 - y0) * (list.length ? .97 : .52)), 6, 74); homeZ = cam.tz; cam.vx = cam.vy = 0;
       if (instant) { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; off.x = (inset.l - inset.r) / 2; off.y = (inset.t - inset.b) / 2; }
     }
     function visit(b) { const [u, v] = proj(...cen(b.plot)), h = builtHeight(b) + 2; const avail = H - inset.t - inset.b; cam.tx = u; cam.ty = v - h / 2 + .6; cam.tz = clamp(Math.min((W - inset.l - inset.r) / 9.5, avail / (h + 4.5)), 18, 84); cam.vx = cam.vy = 0; }
     const heart = (b, h = 0) => { const [u, v] = proj(...cen(b.plot)); return [u, v - h]; };
     const api = {
-      update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; },
+      update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; showNames(); layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; },
       setHour, resize, frameCity, visit, step,
-      setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; }, bare(on) { bare = on; },
+      setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; }, bare(on) { bare = on; showNames(); }, showNames, labels(mode) { if (mode !== nameMode) { nameMode = mode; showNames(); } },
       play(kind, b, fromP) { anims.set(b.id, { kind, t: 0, dt: 0, from: fromP || 0 }); const h = builtHeight(b); if (kind === 'yes') { burst(...heart(b, h), 14, 'spark'); burst(...heart(b), 12, 'dust'); } if (kind === 'found' || kind === 'fall') burst(...heart(b), 22, 'dust'); if (kind === 'finish') setTimeout(() => { const q = heart(b, B.plan(b).peak); burst(q[0], q[1], 90, 'conf'); burst(q[0], q[1] + 1, 60, 'conf'); }, calm.matches ? 0 : 2100); },
       rest(b) { burst(...heart(b, .6), 3, 'lantern'); },
       stop(b) { anims.delete(b.id); }, zoom(f) { zoomAt(W / 2 + off.x, H / 2 + off.y, f); }, pan(x, y) { cam.vx += x * 9; cam.vy += y * 9; },
@@ -539,7 +552,7 @@
     if (mode === 'building') B.siteStuff(g, pl, true);
     B.structure(g, pl, p, { mode, bounce, ruin: mode === 'building' ? B.ruinLevel(b) : 0, mood: mode === 'ruin' ? B.mood(b) : '' }); const look = B.mood(b) || M.look(b).id; if (mode === 'building') B.siteStuff(g, pl); else if (mode !== 'building-preview' && p >= .97) B.dress(g, pl, look);
     if (mode === 'complete' && p >= 1) for (const l of pl.live) if (l.type === 'blades') blades(g, l, .5);
-    if (mode === 'ruin' && look === 'haunted') { const R = pl.main.w * .5 + .6, y = -haunts(pl); wisp(c, -R, -.35, .8, 1); wisp(c, R + .1, -.9, .7, 2); ghost(c, Math.min(1.75, R), y, 1.1, .6, -1); bat(c, -1, -pl.peak + .1, 1, .6); bat(c, .75, -pl.peak - .25, .8, -.4); }
+    if (mode === 'ruin' && look === 'haunted') { const R = pl.main.w * .5 + .45, y = -haunts(pl); wisp(c, -R, -.35, .5, 1); wisp(c, R + .1, -.9, .45, 2); ghost(c, Math.min(1.75, R), y, .44, .6, -1); bat(c, -1, -pl.peak + .1, 1, .6); bat(c, .75, -pl.peak - .25, .8, -.4); }
     if (mode === 'complete' && p >= 1 && look === 'landmark') carp(g, null, .66);
     if (ground && mode === 'complete' && p >= 1) for (const [x, y] of pl.garden) if (x + y > .2) { const q = g.pt(x, y, 0); c.strokeStyle = g.col('#84664c', .4); c.lineWidth = .06; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0], q[1] - .4); c.stroke(); for (const [a, e2, rr] of [[-.15, -.55, .24], [.15, -.52, .24], [0, -.74, .27]]) { c.fillStyle = g.col('#c9502f', .05); c.beginPath(); c.arc(q[0] + a, q[1] + e2, rr, 0, 7); c.fill(); } for (const [a, e2, rr] of [[-.2, -.6, .16], [.1, -.58, .16], [-.06, -.8, .19]]) { c.fillStyle = g.col('#c9502f', .85); c.beginPath(); c.arc(q[0] + a, q[1] + e2, rr, 0, 7); c.fill(); } }
   }

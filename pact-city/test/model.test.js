@@ -85,3 +85,12 @@ test('the sheet understands what you typed', () => {
   assert.equal(M.guessCategory('row for 15 minutes'), 'Health'); assert.equal(M.guessMinutes('row for 15 minutes'), 15);
   assert.equal(M.guessMinutes('write for an hour'), 60); assert.equal(M.guessMinutes('read half an hour'), 30); assert.equal(M.guessCategory('zzz'), null);
 });
+
+test('settings: defaults, valid values only, and they travel with the city', () => {
+  const st = M.fresh('2027-03-01'); assert.equal(M.setting(st, 'labels'), 'fade'); assert.equal(M.setting(st, 'name'), '');
+  st.settings = { labels: 'off', name: '  New \n Kyoto ', other: 1 }; const r = M.parse(JSON.parse(JSON.stringify(st)));
+  assert.deepEqual(r.settings, { labels: 'off', name: 'New Kyoto' });
+  assert.deepEqual(M.cleanSettings({ labels: 'maybe', name: 7 }), {}); assert.equal([...M.cleanSettings({ name: 'x'.repeat(90) }).name].length, 28);
+  delete st.settings; assert.equal(M.setting(M.parse(st), 'labels'), 'fade');
+  for (const s of M.SETTINGS) assert.ok(M.TABS.some(t => t[0] === s.tab), s.id);
+});

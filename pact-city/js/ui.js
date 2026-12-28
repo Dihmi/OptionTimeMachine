@@ -30,12 +30,41 @@
   }
   $('light').onclick = () => { light = (light + 1) % LIGHTS.length; ambience(); toast(LIGHTS[light][0]); if (open === 'card') renderCard(); };
 
+  /* ---------- settings: the list itself is in model.js ---------- */
+  const LOGO = document.querySelector('h1').innerHTML;
+  const APPLY = {
+    name(v) { const h = document.querySelector('h1'); h.classList.toggle('named', !!v); if (v) { h.textContent = v; h.removeAttribute('aria-label'); } else { h.innerHTML = LOGO; h.setAttribute('aria-label', 'PACiTy'); } document.title = v ? `${v}, PACiTy` : 'PACiTy'; },
+    labels(v) { scene.labels(v); },
+  }, applied = {};
+  function applySettings() { for (const { id } of M.SETTINGS) { const v = M.setting(state, id); if (applied[id] !== v) { applied[id] = v; APPLY[id]?.(v); } } }
+  function setSetting(id, v) { state.settings = M.cleanSettings({ ...state.settings, [id]: v }); save(); applySettings(); }
+  const CONTROL = { // one drawing function per type of setting
+    text: (s, v) => `<div class="setting"><label for="set-${s.id}">${s.label}</label><p id="help-${s.id}">${s.help}</p><input id="set-${s.id}" data-set="${s.id}" type="text" maxlength="${s.max}" value="${esc(v)}" aria-describedby="help-${s.id}" autocomplete="off" spellcheck="false"></div>`,
+    choice: (s, v) => `<fieldset class="setting"><legend>${s.label}</legend><p>${s.help}</p><div class="pick" role="radiogroup" aria-label="${s.label}">${s.options.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === v}" tabindex="${k === v ? 0 : -1}" data-set="${s.id}" data-value="${k}">${l}${ICON.y}</button>`).join('')}</div></fieldset>`,
+  };
+  let tab = 'city';
+  function renderSettings() {
+    $('tabs').innerHTML = M.TABS.map(([id, l]) => `<button type="button" role="tab" id="for-${id}" aria-controls="tab-${id}" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tab="${id}">${l}</button>`).join('');
+    for (const [id] of M.TABS) {
+      const p = $('tab-' + id), list = M.SETTINGS.filter(s => s.tab === id); p.hidden = id !== tab; p.setAttribute('aria-labelledby', 'for-' + id); if (!list.length) continue;
+      let box = p.querySelector('.settings'); if (!box) { box = document.createElement('div'); box.className = 'settings'; p.prepend(box); } box.innerHTML = list.map(s => CONTROL[s.type](s, M.setting(state, s.id))).join('');
+    }
+  }
+  $('settings').addEventListener('input', e => { if (e.target.dataset.set) setSetting(e.target.dataset.set, e.target.value); });
+  $('settings').addEventListener('click', e => {
+    const t = e.target.closest('[data-tab],[data-value]'); if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; renderSettings(); $('settings').scrollTop = 0; $('for-' + tab).focus({ preventScroll: true }); } else { const { set, value } = t.dataset; setSetting(set, value); renderSettings(); $('settings').querySelector(`[data-set="${set}"][data-value="${value}"]`).focus({ preventScroll: true }); }
+  });
+  $('settings').addEventListener('keydown', e => { // arrows move between tabs, and between the options of a setting
+    const t = e.target.closest('[role=tab],[role=radio]'), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!t || !d) return; e.preventDefault(); const l = [...t.parentNode.children]; l[(l.indexOf(t) + d + l.length) % l.length].click();
+  });
+
   /* ---------- state changes, always undoable ---------- */
   const find = id => state.buildings.find(b => b.id === id);
   function change(fn) { const before = JSON.stringify(state); const r = fn(); save(); refresh(); return () => { state = JSON.parse(before); state.buildings.forEach(b => scene.stop(b)); save(); refresh(); if (open === 'card') find(cardId) ? renderCard() : close(); }; }
   function refresh() {
     scene.update(state.buildings, today); const own = state.buildings.filter(b => !b.example), ex = state.buildings.length - own.length, empty = !state.buildings.length;
-    $('examples').hidden = !ex; $('invite').hidden = !empty || open === 'sheet'; $('dock').hidden = empty; renderDock(); insets(); ambience();
+    $('examples').hidden = !ex; $('invite').hidden = !empty || open === 'sheet'; $('dock').hidden = empty; applySettings(); renderDock(); insets(); ambience();
     $('index').innerHTML = state.buildings.map(b => `<li><button data-id="${esc(b.id)}">${esc(cap(b.action))}: ${esc(B.plan(b).kind)}, ${statusWord(b)}</button></li>`).join('');
     $('census-dot').hidden = !(own.length && state.lastCensus && M.daysBetween(state.lastCensus, today) >= 28);
   }
@@ -77,7 +106,7 @@
     el.innerHTML = order.map(id => {
       const b = find(id), y = M.score(b), done = M.current(b).status !== 'building', day = today > M.endOf(b) ? 'Term over' : done ? 'Finished today' : `Day ${M.dayNumber(b, today)} of ${b.duration}`;
       const act = M.answersToday(b, today) ? yn(b) : `<button class="noted" data-visit="${esc(id)}">Last corrections</button>`;
-      return `<li data-row="${esc(id)}"><button class="thumb" data-visit="${esc(id)}" tabindex="-1" aria-hidden="true"><canvas></canvas></button><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${act}<div class="meta"><i><u style="width:${Math.max(0, y / b.duration * 100)}%"></u></i>${day}, score ${signed(y)}${b.example ? ', example' : ''}</div></li>`;
+      return `<li data-row="${esc(id)}"><button class="thumb" data-visit="${esc(id)}" tabindex="-1" aria-hidden="true"><canvas></canvas></button><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${act}<div class="prog" role="img" aria-label="${day}, score ${signed(y)}" title="${day}, score ${signed(y)}"><u style="width:${Math.max(0, y / b.duration * 100)}%"></u></div></li>`;
     }).join('') || '<li class="calm">Nothing under way. Room for a new experiment.</li>';
     thumbs(); el.scrollTop = top; if (had) { const li = [...el.children].find(q => q.dataset.row === had); (mark && li?.querySelector(`[data-mark="${mark}"]`) || li?.querySelector('.what'))?.focus({ preventScroll: true }); }
   }
@@ -124,7 +153,7 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !open && isFull) fullView(false);
     if (e.key === 'Escape' && open) { e.preventDefault(); if (open === 'card') { close(); scene.frameCity(); } else close(); }
-    if (e.key === 'Tab' && open && modal(open)) { const f = [...$(open).querySelectorAll('button,input,textarea')].filter(x => x.offsetParent && !x.disabled), a = f[0], z = f[f.length - 1]; if (!$(open).contains(document.activeElement)) { a.focus(); e.preventDefault(); } else if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
+    if (e.key === 'Tab' && open && modal(open)) { const f = [...$(open).querySelectorAll('button,input,textarea')].filter(x => x.offsetParent && !x.disabled && x.tabIndex >= 0), a = f[0], z = f[f.length - 1]; if (!$(open).contains(document.activeElement)) { a.focus(); e.preventDefault(); } else if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
     if (!open && !/INPUT|TEXTAREA/.test(e.target.tagName)) { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { scene.pan(...m); e.preventDefault(); } if (e.key === '+' || e.key === '=') scene.zoom(1.3); if (e.key === '-') scene.zoom(1 / 1.3); }
   });
   $('veil').onclick = close; document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { const c = open === 'card'; close(); if (c) scene.frameCity(); } });
@@ -256,7 +285,7 @@
 
   /* ---------- export and import ---------- */
   const text = () => JSON.stringify(state, null, 2), say = m => { $('keep-note').textContent = m; };
-  $('open-keep').onclick = () => { say(''); show('keep'); $('save-file').focus({ preventScroll: true }); };
+  $('open-settings').onclick = () => { say(''); renderSettings(); show('settings'); $('settings').scrollTop = 0; $('for-' + tab).focus({ preventScroll: true }); };
   let hostSave = null; const hosted = !!(window.claude && window.claude.use); if (hosted) { $('save-file').hidden = true; window.claude.use('downloads').then(d => { hostSave = d; $('save-file').hidden = !d; }).catch(() => {}); }
   $('save-file').onclick = async () => {
     const name = `pacity-${today}.json`;
