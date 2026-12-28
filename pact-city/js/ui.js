@@ -39,51 +39,54 @@
     $('index').innerHTML = state.buildings.map(b => `<li><button data-id="${esc(b.id)}">${esc(cap(b.action))}: ${esc(B.plan(b).kind)}, ${statusWord(b)}</button></li>`).join('');
     $('census-dot').hidden = !(own.length && state.lastCensus && M.daysBetween(state.lastCensus, today) >= 28);
   }
-  const statusWord = b => ({ complete: 'finished', building: M.isPending(b, today) ? 'waiting for today' : 'under construction', ruin: 'ruin' })[M.current(b).status];
+  const statusWord = b => ({ complete: 'finished', building: M.isPending(b, today) ? 'waiting for today' : 'under construction', ruin: 'gone wild' })[M.current(b).status];
   $('index').addEventListener('focusin', e => { const b = find(e.target.dataset.id); if (b) { scene.select(b.plot); scene.visit(b); } });
   $('index').addEventListener('click', e => { const b = find(e.target.dataset.id); if (b) showCard(b); });
 
   /* ---------- the daily check-in ---------- */
-  const YES = ['Another floor for the city.', 'The site hums along.', 'Up she goes.', 'Noted, and built.', 'A few more windows lit.'];
-  const NO = ['Rest day. The site waits.', 'Noted. The crane takes a tea break.', 'A quiet day on site. Nothing is lost.', 'Recorded. That is useful data too.'];
-  const said = { y: 0, n: 0 };
+  const SAY = {
+    y: ['Another step up for the city.', 'The site hums along.', 'Up she goes.', 'Noted, and built.', 'A few more windows lit.'],
+    n: ['Rest day. The site waits.', 'Noted. The crane takes a tea break.', 'A quiet day on site. Nothing gained, nothing lost.'],
+    m: ['Missed, and noted. The site settles by one point.', 'Recorded. That is useful data too.', 'One point down. Tomorrow is a new day on site.'],
+  }, WORD = { y: 'Done', n: 'Rest', m: 'Missed' }, said = { y: 0, n: 0, m: 0 };
+  const signed = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
   function record(b, v, day = today) {
     const from = B.progress(b); let res;
     const undo = change(() => { M.check(b, day, v, today); res = M.settle(b, today); });
     if (res) return outcome(b, res, from, undo);
-    if (v === 'y') { scene.play('yes', b, from); toast(YES[said.y++ % YES.length], undo); }
-    else if (v === 'n') { scene.rest(b); toast(NO[said.n++ % NO.length], undo); }
+    const up = B.progress(b) - from; if (up > 0) scene.play('yes', b, from); else if (up < 0) scene.play('down', b, from); else if (v === 'n') scene.rest(b);
+    toast(SAY[v][said[v]++ % SAY[v].length], undo);
   }
   let fanTimer = 0;
   function outcome(b, res, from, undo) {
     const kind = B.plan(b).kind;
     if (res === 'complete') {
-      close(); scene.visit(b); scene.play('finish', b, from); clearTimeout(fanTimer);
-      fanTimer = setTimeout(() => { const f = $('fanfare'); f.innerHTML = `<h2>${esc(kind)}, finished</h2><p>${M.kept(b)} of ${b.duration} days. It stands for good.</p>`; f.hidden = false; fanTimer = setTimeout(() => { f.hidden = true; }, 7000); }, 1900);
-      toast(`You kept your PACT: ${b.action}.`, undo, 9000);
-    } else { scene.visit(b); scene.play('fall', b, from); toast('This experiment has ended. The ruin stays, and can be renovated any time.', undo, 9000); if (open === 'card') renderCard(); }
+      close(); scene.visit(b); scene.play('finish', b, Math.min(.85, from ? .85 : 0)); clearTimeout(fanTimer);
+      fanTimer = setTimeout(() => { const f = $('fanfare'); f.innerHTML = `<h2>${esc(kind)}, ${M.look(b).id === 'landmark' ? 'a landmark' : 'finished'}</h2><p>${signed(M.score(b))} of ${b.duration} points. It stands for good.</p>`; f.hidden = false; fanTimer = setTimeout(() => { f.hidden = true; }, 7000); }, 1900);
+      toast(`${M.look(b).name}: ${b.action}.`, undo, 9000);
+    } else { scene.visit(b); scene.play('fall', b, from); toast('This experiment has ended. Nature takes over, and you can renovate any time.', undo, 9000); if (open === 'card') renderCard(); }
   }
   let dockSig = '', order = [], orderSig = '';
   function renderDock() {
     const on = state.buildings.filter(b => M.current(b).status === 'building'), c = M.census(state.buildings), sig = JSON.stringify([today, on.map(b => [b.id, M.current(b)]), c]); if (sig === dockSig) return; dockSig = sig;
     // waiting sites come first, but rows never jump about while you are checking in
     const set = today + on.map(b => b.id).sort().join(); if (set !== orderSig) { orderSig = set; order = on.slice().sort((a, b) => M.isPending(b, today) - M.isPending(a, today) || (M.current(a).start < M.current(b).start ? -1 : 1)).map(b => b.id); }
-    $('stats').innerHTML = [[c.building, 'active'], [c.complete, 'completed'], [c.ruin, c.ruin === 1 ? 'ruin' : 'ruins', 'wide'], [c.kept, c.kept === 1 ? 'day kept' : 'days kept']].map(([n, l, k]) => `<div class="${k || ''}"><b>${n}</b>${l}</div>`).join('');
+    $('stats').innerHTML = [[c.building, 'active'], [c.complete, 'completed'], [c.ruin, 'gone wild', 'wide'], [c.kept, c.kept === 1 ? 'day done' : 'days done']].map(([n, l, k]) => `<div class="${k || ''}"><b>${n}</b>${l}</div>`).join('');
     const el = $('today'), top = el.scrollTop, had = el.contains(document.activeElement) && document.activeElement.closest('li')?.dataset.row;
     el.innerHTML = order.map(id => {
-      const b = find(id), a = M.current(b), v = a.checks[today], over = today > M.endOf(b), y = M.kept(b);
-      const state2 = M.isPending(b, today) ? yn(b) : `<button class="noted ${v || ''}" data-visit="${esc(id)}">${over ? 'Fill in blanks' : v === 'y' ? 'Kept today' : 'Rest day'}</button>`;
-      return `<li data-row="${esc(id)}"><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${state2}<div class="meta"><i><u style="width:${Math.min(100, y / b.duration * 100)}%"></u></i>Day ${M.dayNumber(b, today)} of ${b.duration}, ${y} kept${b.example ? ', example' : ''}</div></li>`;
+      const b = find(id), a = M.current(b), v = a.checks[today], over = today > M.endOf(b), y = M.score(b);
+      const state2 = M.isPending(b, today) ? yn(b) : `<button class="noted ${v || ''}" data-visit="${esc(id)}">${over ? 'Last corrections' : { y: 'Done today', n: 'Rest day', m: 'Missed today' }[v]}</button>`;
+      return `<li data-row="${esc(id)}"><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${state2}<div class="meta"><i><u style="width:${Math.max(0, y / b.duration * 100)}%"></u></i>Day ${M.dayNumber(b, today)} of ${b.duration}, score ${signed(y)}${b.example ? ', example' : ''}</div></li>`;
     }).join('') || '<li class="calm">Nothing under way. Room for a new experiment.</li>';
     el.scrollTop = top; if (had) [...el.children].find(q => q.dataset.row === had)?.querySelector('.what').focus({ preventScroll: true });
   }
   const fold = shut => { $('dock').classList.toggle('shut', shut); $('fold').setAttribute('aria-expanded', String(!shut)); };
   try { fold(localStorage.getItem('pact-city.fold') === '1'); } catch (e) { /* no storage, stay open */ }
   $('fold').onclick = () => { const shut = !$('dock').classList.contains('shut'); fold(shut); try { localStorage.setItem('pact-city.fold', shut ? '1' : '0'); } catch (e) { /* not remembered */ } insets(); scene.frameCity(); };
-  const yn = b => `<div class="yn"><button class="yes" data-yes="${esc(b.id)}">Yes</button><button class="no" data-no="${esc(b.id)}">Not today</button></div>`;
+  const yn = b => `<div class="yn" role="group" aria-label="${esc(cap(b.action))}, today">${[['y', 'yes'], ['n', 'no'], ['m', 'miss']].map(([v, c]) => `<button class="${c}" data-mark="${v}" data-b="${esc(b.id)}">${WORD[v]}</button>`).join('')}</div>`;
   document.addEventListener('click', e => {
-    const q = e.target.closest('[data-yes],[data-no],[data-visit]'); if (!q) return; const d = q.dataset, b = find(d.yes || d.no || d.visit); if (!b) return;
-    if (d.visit) return showCard(b); if (M.isPending(b, today)) { if (open !== 'card') { scene.visit(b); clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!open && $('fanfare').hidden) scene.frameCity(); }, 4200); } record(b, d.yes ? 'y' : 'n'); if (open === 'card') renderCard(); }
+    const q = e.target.closest('[data-mark],[data-visit]'); if (!q) return; const d = q.dataset, b = find(d.b || d.visit); if (!b) return;
+    if (d.visit) return showCard(b); if (M.isPending(b, today)) { if (open !== 'card') { scene.visit(b); clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!open && $('fanfare').hidden) scene.frameCity(); }, 4200); } record(b, d.mark); if (open === 'card') renderCard(); }
   });
   let homeTimer = 0; $('city').addEventListener('pointerdown', () => clearTimeout(homeTimer)); $('city').addEventListener('wheel', () => clearTimeout(homeTimer), { passive: true });
 
@@ -125,13 +128,13 @@
   /* ---------- building card ---------- */
   let cardId = null, asking = false;
   function showCard(b) { cardId = b.id; asking = false; cardP = null; show('card'); renderCard(); $('card').scrollTop = 0; scene.select(b.plot); scene.visit(b); $('card').querySelector('.close').focus({ preventScroll: true }); }
+  const KIND = { landmark: 'A landmark', handsome: 'A handsome building', modest: 'A modest building, with a little ivy', overgrown: 'Overgrown', abandoned: 'Abandoned to vines and graffiti' };
   function story(b) {
-    const a = M.current(b), y = M.kept(b), again = b.attempts.length > 1;
-    if (a.status === 'complete') return `${again ? 'Restored and completed' : 'Completed'} ${month(a.ended)}: ${y} of ${b.duration} days.`;
-    if (a.status === 'ruin') return `${{ abandoned: 'Let go', lapsed: 'Fell quiet', short: 'Ended' }[a.reason] || 'Ended'} ${month(a.ended)} after ${plural(y, 'day')} of building. The ivy likes it here, and the plot is still yours.`;
-    const end = M.endOf(b), left = Math.max(0, M.needed(b) - y);
-    if (today > end) return 'The term has ended. Fill in any blank days below and the building will settle today.';
-    return `Day ${M.dayNumber(b, today)} of ${b.duration}, ${again ? 'renovating' : 'building'} until ${short(end)}. ${left ? `${plural(left, 'more day')} will secure it.` : 'Enough days are kept. It will be revealed at the end of the term.'}`;
+    const a = M.current(b), again = b.attempts.length > 1;
+    if (a.status !== 'building') return `${KIND[M.look(b).id]}. ${a.reason === 'abandoned' ? 'Let go' : again ? 'Renovation ended' : 'Ended'} ${month(a.ended)}${a.status === 'ruin' ? ', and the plot is still yours' : ''}.`;
+    const end = M.endOf(b); if (today > end) return 'The term has ended. Correct any day below, and the building settles tomorrow.';
+    const left = b.duration - Object.keys(a.checks).length, best = M.score(b) + left, look = M.lookAt(best / b.duration);
+    return `Day ${M.dayNumber(b, today)} of ${b.duration}, ${again ? 'renovating' : 'building'} until ${short(end)}. ${best > 0 ? `You can still reach ${signed(best)}: ${/^[aeiou]/.test(look.id) ? 'an' : 'a'} ${look.id === 'landmark' ? 'landmark' : look.id + ' building'}.` : 'Every day done still lifts it.'}`;
   }
   function calendar(b, a, edit) {
     const end = M.endOf(b, a), first = (M.toDate(a.start).getDay() + 6) % 7; let h = ['', 'M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span aria-hidden="true">${d}</span>`).join('');
@@ -139,20 +142,19 @@
     const rows = Math.ceil((first + b.duration) / 7), names = Array.from({ length: rows }, () => []);
     for (let i = 0, was = ''; i < b.duration; i++) { const k = M.addDays(a.start, i), m = k.slice(0, 7); if (m === was) continue; was = m; let r = Math.floor((first + i) / 7); if (names[r].length && r + 1 < rows) r++; names[r].push(`<em class="${+k.slice(5, 7) % 2 ? '' : 'alt'}">${esc(fmt(k, { month: 'short' }))}</em>`); }
     const label = r => `<span class="mon" aria-hidden="true">${names[r].join('')}</span>`; h += label(0) + '<span></span>'.repeat(first);
-    for (let i = 0; i < b.duration; i++) { if (i && (first + i) % 7 === 0) h += label((first + i) / 7); const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v === 'y' ? 'kept' : v === 'n' ? 'rest day' : fut ? 'ahead' : 'not recorded'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
+    for (let i = 0; i < b.duration; i++) { if (i && (first + i) % 7 === 0) h += label((first + i) / 7); const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v ? WORD[v].toLowerCase() : fut ? 'ahead' : 'not answered yet'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
     return `<div class="cal">${h}</div>`;
   }
   function renderCard() {
-    const b = find(cardId), el = $('card'); if (!b) return close(); const a = M.current(b), st = a.status, d = M.districtOf(b.plot), y = M.kept(b), n = M.rested(b);
-    const upto = Math.max(0, Math.min(b.duration, M.daysBetween(a.start, st === 'ruin' ? a.ended : today) + (st === 'complete' ? 99 : 0))), blank = Math.max(0, upto - Object.keys(a.checks).filter(k => k < (st === 'building' ? today : '9')).length);
-    const past = b.attempts.slice(0, -1).map(q => `<p>First built from ${full(q.start)}: ${M.kept(b, q)} of ${b.duration} days, then a ruin.</p>`).join('');
-    const acts = asking ? `<p style="flex-basis:100%">Let this one go? It becomes a ruin and keeps its place in the city.</p><button class="ghost" data-act="keep">Keep building</button><button class="primary" data-act="drop">Let it go</button>`
+    const b = find(cardId), el = $('card'); if (!b) return close(); const a = M.current(b), st = a.status, d = M.districtOf(b.plot), y = M.kept(b), n = M.rested(b), m = M.missed(b), s = M.score(b);
+    const past = b.attempts.slice(0, -1).map(q => `<p>First built from ${full(q.start)}: ${signed(M.score(b, q))} of ${b.duration} points, then gone wild.</p>`).join('');
+    const reopen = M.canReopen(b, today) ? '<button class="ghost" data-act="reopen">Reopen where I left off</button>' : '', acts = asking ? `<p style="flex-basis:100%">Let this one go? ${s > 0 ? `It keeps its ${plural(s, 'point')} and is finished at that size.` : 'Nature takes over, and it keeps its place in the city.'}</p><button class="ghost" data-act="keep">Keep building</button><button class="primary" data-act="drop">Let it go</button>`
       : st === 'building' ? '<button class="ghost" data-act="ask">Let this one go</button>'
-      : st === 'ruin' ? `<button class="primary" data-act="renovate">Renovate, day 1 today</button>${M.canReopen(b, today) ? '<button class="ghost" data-act="reopen">Reopen where I left off</button>' : ''}`
-      : '<button class="ghost" data-act="again">Declare a follow-up PACT</button>';
+      : st === 'ruin' ? `<button class="primary" data-act="renovate">Renovate, day 1 today</button>${reopen}`
+      : `<button class="ghost" data-act="again">Declare a follow-up PACT</button>${reopen}`;
     el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.isPending(b, today) ? yn(b) : ''}
-      <div class="figs"><div><b>${y}</b>kept</div><div><b>${n}</b>rest</div>${blank ? `<div><b>${blank}</b>not recorded</div>` : ''}<div><b>${b.minutes}</b>min a day</div></div>
-      ${calendar(b, a, st === 'building')}<p class="key"><i></i><span>Kept</span><i class="n"></i><span>Rest</span>${st === 'building' ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`; if (open === 'card') paintCard(b);
+      <div class="figs"><div class="score"><b>${signed(s)}</b>of ${b.duration} points</div><div><b>${y}</b>done</div><div><b>${n}</b>rest</div><div><b>${m}</b>missed</div></div>
+      ${calendar(b, a, st === 'building')}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span><i class="m"></i><span>Missed</span>${st === 'building' ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`; if (open === 'card') paintCard(b);
   }
   /* On a phone the card covers the city, so the building comes along, and rises there. */
   let cardRaf = 0, cardP = null;
@@ -163,9 +165,9 @@
   }
   $('card').addEventListener('click', e => {
     const b = find(cardId), q = e.target.closest('[data-day],[data-act]'); if (!b || !q) return; const day = q.dataset.day, act = q.dataset.act;
-    if (day) { const v = { y: 'n', n: null }[M.current(b).checks[day]]; record(b, v === undefined ? 'y' : v, day); if (open === 'card') { const s = $('card').scrollTop; renderCard(); $('card').scrollTop = s; $('card').querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true }); } return; }
+    if (day) { record(b, { y: 'n', n: 'm', m: 'y' }[M.current(b).checks[day]] || 'y', day); if (open === 'card') { const s = $('card').scrollTop; renderCard(); $('card').scrollTop = s; $('card').querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true }); } return; }
     if (act === 'ask' || act === 'keep') { asking = act === 'ask'; renderCard(); $('card').scrollTop = 1e6; return; }
-    if (act === 'drop') { asking = false; const undo = change(() => M.abandon(b, today)); scene.play('fall', b); toast('Let go. A ruin is a record, not a reset.', undo); }
+    if (act === 'drop') { asking = false; const from = B.progress(b), undo = change(() => M.abandon(b, today)), stands = M.current(b).status === 'complete'; if (stands) scene.play('finish', b, Math.min(.85, from ? .85 : 0)); else scene.play('fall', b); toast(stands ? 'Let go. What you built stands.' : 'Let go. A record, not a reset.', undo); }
     if (act === 'renovate') { const undo = change(() => { M.renovate(b, today); }); scene.play('found', b); toast('Back on site. Day one of the restoration.', undo); }
     if (act === 'reopen') { const undo = change(() => M.reopen(b, today)); scene.play('found', b); toast('Welcome back. The site is open again.', undo); }
     if (act === 'again') return declare({ action: b.action, minutes: b.minutes, duration: b.duration, category: b.category });
@@ -185,18 +187,16 @@
     clearTimeout(homeTimer); draft = { step: 0, action: '', minutes: 15, duration: 14, category: null, seed: Math.floor(Math.random() * 1e9), touchedMin: !!o.minutes, touchedCat: !!o.category, ...o };
     $('f-action').value = draft.action; $('invite').hidden = true; show('sheet'); shownPlan = ''; paintSheet(); $('f-action').focus({ preventScroll: true });
   }
-  const SIZES = [[.14, 'a corner building'], [.4, 'a low house or two'], [.72, 'a mid-rise'], [.93, 'a tall building'], [2, 'a landmark on the skyline']];
   function paintSheet() {
     const d = draft; document.querySelectorAll('.step').forEach((s, i) => { s.hidden = i !== d.step; }); $('sheet-title').textContent = TITLES[d.step];
     for (const [id, v] of [['f-duration', d.duration], ['f-category', d.category]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.dataset.v === String(v));
     $('f-minutes').value = nearest(d.minutes); $('f-minutes').setAttribute('aria-valuetext', d.minutes + ' minutes'); $('minutes-out').textContent = `${d.minutes} minutes`;
-    const s = M.sizeScore(d), total = M.commitment(d) / 60, hrs = total < 1.5 ? plural(Math.round(total * 60), 'minute') : plural(Math.round(total), 'hour');
-    $('size-note').textContent = `About ${hrs} in all. That makes ${SIZES.find(q => s < q[0])[1]}.`;
+    $('size-note').textContent = `Worth up to ${d.duration} points, one for each day done. A full score builds ${M.fullFloors(d)} floors. The minutes are for you, not for the score.`;
     $('back').style.visibility = d.step ? '' : 'hidden'; $('next').textContent = d.step < 2 ? 'Next' : 'Break ground'; $('next').disabled = d.step === 0 ? !M.cleanAction(d.action) : d.step === 2 ? !d.category : false;
     const act = M.cleanAction(d.action); $('sentence').textContent = d.step && act ? `I will ${act}, every day for ${d.duration} days.` : ''; previewDraft();
   }
   function previewDraft() {
-    const b = { ...draft, category: draft.category || M.guessCategory(draft.action) || 'Other', id: 'draft', attempts: [{ start: today, checks: {}, status: 'complete' }] }, pl = B.plan(b), sig = [b.category, b.duration, b.minutes].join(); if (sig === shownPlan) return; shownPlan = sig;
+    const b = { ...draft, category: draft.category || M.guessCategory(draft.action) || 'Other', id: 'draft', attempts: [{ start: today, checks: Object.fromEntries(Array.from({ length: draft.duration }, (_, i) => [M.addDays(today, i), 'y'])), status: 'complete' }] }, pl = B.plan(b), sig = [b.category, b.duration, b.minutes].join(); if (sig === shownPlan) return; shownPlan = sig;
     $('preview-kind').textContent = pl.kind; cancelAnimationFrame(prevRaf); const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fit = Math.max(5.5, pl.peak * .62 + 3.6); // small stays small, so sizes can be compared
     const go = now => { const q = still ? 1 : Math.min(1, (now - t0) / 1300); window.Scene.portrait($('preview'), b, { p: q < 1 ? q : 1.01, mode: q < 1 ? 'building-preview' : 'complete', bounce: q < 1 ? 1 : 0, fit: Math.max(fit, pl.peak) }); if (q < 1) prevRaf = requestAnimationFrame(go); }; prevRaf = requestAnimationFrame(go);
@@ -221,14 +221,14 @@
     const l = state.buildings, c = M.census(l), el = $('census'), ex = l.some(b => b.example), hrs = Math.round(c.minutes / 60), first = l.length ? l.map(b => b.attempts[0].start).sort()[0] : null;
     const cats = Object.entries(c.byCategory).filter(q => q[1]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...cats.map(q => q[1])), mw = Math.max(1, ...c.weekday), DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], best = c.weekday.indexOf(mw);
     const time = m => (m < 90 ? `${m} min` : `${Math.round(m / 60)} h`);
-    const note = c.kept < 7 ? 'A young city. The records will grow more interesting with every day, kept or not.' : `${DAY[best]}s have seen the most building. An observation, not an instruction.`;
+    const note = c.kept < 7 ? 'A young city. The records will grow more interesting with every day, done or not.' : `${DAY[best]}s have seen the most building. An observation, not an instruction.`;
     const sorted = l.slice().sort((a, b) => (a.attempts[0].start < b.attempts[0].start ? -1 : 1));
     el.innerHTML = `<button type="button" class="close" data-close aria-label="Close">${X}</button><h2 id="census-title">City almanac</h2><p class="sub">${esc(month(today))} edition${first ? `, founded ${esc(full(first))}` : ''}${ex ? '. Example buildings are counted until you clear them' : ''}.</p>
       ${l.length ? `<div class="sky" tabindex="0" aria-label="Every building, in order of founding">${sorted.map(b => `<button data-id="${esc(b.id)}"><canvas data-w="118" data-h="210"></canvas>${esc(cap(b.action.length > 34 ? b.action.slice(0, 32).trim() + '…' : b.action))}</button>`).join('')}</div>` : ''}
-      <div class="big"><div><b>${c.complete}</b>${c.complete === 1 ? 'building' : 'buildings'} finished${c.renovated ? `, ${c.renovated} restored` : ''}</div><div><b>${c.building}</b>under construction</div><div><b>${c.ruin}</b>${c.ruin === 1 ? 'ruin' : 'ruins'}, open to renovation</div><div><b>${c.kept}</b>${c.kept === 1 ? 'day' : 'days'} kept, about ${plural(hrs, 'hour')}</div></div>
+      <div class="big"><div><b>${c.complete}</b>${c.complete === 1 ? 'building' : 'buildings'} finished${c.renovated ? `, ${c.renovated} restored` : ''}</div><div><b>${c.building}</b>under construction</div><div><b>${c.ruin}</b>gone wild, open to renovation</div><div><b>${c.kept}</b>${c.kept === 1 ? 'day' : 'days'} done, about ${plural(hrs, 'hour')}</div></div>
       <div class="cols"><section><h3>Where the energy went</h3>${cats.map(([n, m]) => `<div class="bar"><span>${n}</span><i style="width:${m / mx * 100}%"></i><em>${time(m)}</em></div>`).join('') || '<p class="sub">Nothing recorded yet.</p>'}</section>
-      <section><h3>Days kept, by weekday</h3>${c.weekday.map((v, i) => `<div class="bar w"><span>${DAY[i].slice(0, 3)}</span><i style="width:${v / mw * 100}%"></i><em>${v}</em></div>`).join('')}</section>
-      <section><h3>Districts</h3>${c.districts.map(d => `<div class="dist">${esc(d.name)}<span>${[d.complete && `${d.complete} finished`, d.building && `${d.building} rising`, d.ruin && plural(d.ruin, 'ruin')].filter(Boolean).join(', ')}</span></div>`).join('') || '<p class="sub">One empty plot, and plenty of light.</p>'}</section>
+      <section><h3>Days done, by weekday</h3>${c.weekday.map((v, i) => `<div class="bar w"><span>${DAY[i].slice(0, 3)}</span><i style="width:${v / mw * 100}%"></i><em>${v}</em></div>`).join('')}</section>
+      <section><h3>Districts</h3>${c.districts.map(d => `<div class="dist">${esc(d.name)}<span>${[d.complete && `${d.complete} finished`, d.building && `${d.building} rising`, d.ruin && `${d.ruin} gone wild`].filter(Boolean).join(', ')}</span></div>`).join('') || '<p class="sub">One empty plot, and plenty of light.</p>'}</section>
       <section><h3>From the surveyor</h3><p class="note" style="margin-top:0">${esc(note)}</p></section></div>`;
     show('census'); el.scrollTop = 0; el.querySelector('.close').focus({ preventScroll: true }); const tall = Math.max(4, ...sorted.map(b => B.plan(b).peak));
     el.querySelectorAll('.sky canvas').forEach((cv, i) => { const b = sorted[i]; window.Scene.portrait(cv, b, { p: B.progress(b) >= 1 ? 1.01 : B.progress(b), mode: M.current(b).status, ground: false, fit: Math.min(tall, 13) }); });
@@ -254,7 +254,7 @@
   /* ---------- the passing of days ---------- */
   function tidy() { M.shiftExamples(state, today); const out = []; for (const b of state.buildings) { const from = B.progress(b), r = M.settle(b, today); if (r) out.push([b, r, from]); } return out; }
   function newDay() { today = M.keyOf(new Date()); const ev = tidy(); save(); dockSig = ''; refresh(); if (open === 'card') renderCard(); announce(ev); }
-  function announce(ev) { const e = ev.find(q => q[1] === 'complete') || ev[0]; if (!e) return; setTimeout(() => { if (open) return; if (e[1] === 'complete') outcome(e[0], 'complete', e[2]); else { scene.play('fall', e[0]); toast(ev.length > 1 ? `${ev.length} sites have gone quiet. The ivy is moving in, and you can renovate any time.` : `A site went quiet: ${e[0].action}. The ivy is moving in, and you can renovate any time.`, null, 9000); } }, 1200); }
+  function announce(ev) { const e = ev.find(q => q[1] === 'complete') || ev[0]; if (!e) return; setTimeout(() => { if (open) return; if (e[1] === 'complete') outcome(e[0], 'complete', e[2]); else { scene.play('fall', e[0]); toast(ev.length > 1 ? `${ev.length} sites have gone wild. You can renovate any time.` : `Gone wild: ${e[0].action}. You can renovate any time.`, null, 9000); } }, 1200); }
   setInterval(() => { if (M.keyOf(new Date()) !== today) newDay(); else ambience(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (M.keyOf(new Date()) !== today) newDay(); else ambience(); } });
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { state = M.parse(JSON.parse(e.newValue)); dockSig = ''; refresh(); if (open === 'card') renderCard(); } catch (x) { /* keep what we have */ } } });

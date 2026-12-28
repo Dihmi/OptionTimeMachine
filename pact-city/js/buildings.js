@@ -104,13 +104,13 @@
   const FAMILY = {
     Learning(p, s, n, foot) {
       const stone = at(STONE, p.r), roof = at(ROOF, p.r);
-      if (n <= 3) {
+      if (p.band < 1) {
         const w = 1.9, d = 1.55, x = -w / 2, y = -d / 2 - .15, z = p.floors({ x, y, w, d, n, col: stone, win: 'haus', ground: 'arch' });
         p.mansard(x, y, z, w, d, .42, roof);
         p.fin(g => { path(g, -.3, y + d, .6, 1.2); door(g, -.14, y + d + .005, 0, .28, .32, '#4f7364'); g.hedge(-1.5, 1.1, 0, .9, .16); g.hedge(.6, 1.1, 0, .9, .16); });
         p.kind = 'Old-town bookshop'; p.garden = [[1.35, -.9], [-1.4, .55]]; return;
       }
-      if (n <= 11) {
+      if (p.band < 2) {
         const w = Math.min(3.1, foot + .5), d = Math.min(2.4, foot), x = -w / 2, y = -d / 2 - .4, m = n > 6 ? n - 3 : n;
         const z = p.floors({ x, y, w, d, n: m, col: stone, win: 'haus', ground: 'arch' });
         p.mansard(x, y, z, w, d, .48, roof, true, .24);
@@ -139,13 +139,13 @@
 
     Work(p, s, n, foot) {
       const tint = at(TINT, p.r), pale = '#e9e4d8';
-      if (n <= 3) {
+      if (p.band < 1) {
         const w = 2, d = 1.6, x = -1.1, y = -.95, z = p.floors({ x, y, w, d, n, col: pale, win: 'glass', tint, h: .42 });
         p.add(z, g => { g.box(x - .18, y - .18, z, w + .5, d + .4, .09, '#f4eee0', '#e4dcc9'); g.box(x + .3, y + .3, z + .09, .6, .5, .18, '#b9c0bd'); g.hedge(x + 1.2, y + .2, z + .09, .7, .9, .1); });
         p.fin(g => { g.slab(x + w, y, .01, .7, d, '#c9a77c'); for (const v of [.3, 1]) { g.box(x + w + .2, y + v, .01, .3, .16, .13, '#8f6f55'); } g.hedge(x, 1.2, 0, 2.4, .18); });
         p.kind = 'Glass studio'; p.garden = [[1.4, 1.1], [-1.5, 1.1]]; return;
       }
-      if (n <= 11) {
+      if (p.band < 2) {
         const w = Math.min(2.7, foot + .1), d = w * .86, x = -w / 2, y = -d / 2 - .15, b = Math.max(3, Math.ceil(n * .62));
         p.floors({ x: x - .15, y: y - .1, w: w + .3, d: d + .3, n: 1, h: .5, col: '#e9d8ba', win: 'shop' });
         const z = p.floors({ x, y, z: .5, w, d, n: b, col: pale, win: 'glass', tint });
@@ -168,13 +168,13 @@
 
     Creative(p, s, n, foot) {
       const brick = at(['#c9785a', '#d79a76', '#bf7f6a'], p.r);
-      if (n <= 3) {
+      if (p.band < 1) {
         const w = 2.1, d = 1.7, x = -w / 2, y = -d / 2 - .1, z = p.floors({ x, y, w, d, n, col: brick, win: 'grid', ground: 'big', trim: '#f7ead2' });
         p.add(z, g => { const m = 3, q = w / m; for (let i = 0; i < m; i++) { const a = x + i * q; g.poly([[a, y + d, z], [a + q, y + d, z], [a, y + d, z + .42]], g.col(brick, 'L')); g.poly([[a, y, z + .42], [a, y + d, z + .42], [a + q, y + d, z], [a + q, y, z]], g.col('#8aa39c', g.env.kR * .6 + g.env.kT * .5)); g.poly([[a + q * .15, y + d * .9, z + .36], [a + q * .15, y + d * .1, z + .36], [a + q * .7, y + d * .1, z + .13], [a + q * .7, y + d * .9, z + .13]], g.env.night > .3 && !g.ruin ? '#ffd999' : g.col('#cfe0dd', 'T')); } });
         p.lift(z + .42); p.fin(g => { path(g, .1, y + d, .5, 1.1); door(g, .22, y + d + .004, 0, .26, .32, '#d8a84e'); g.box(-1.2, 1.2, 0, .3, .3, .16, '#e6d5b6'); g.cone(-1.05, 1.35, .16, .12, .4, '#6d8b97'); });
-        p.kind = 'Skylight studio'; p.garden = [[1.45, .9]]; return;
+        p.tip = [x + .02, y + d / 2, z + .42]; p.kind = 'Skylight studio'; p.garden = [[1.45, .9]]; return;
       }
-      if (n <= 11) {
+      if (p.band < 2) {
         const w = Math.min(2.9, foot + .35), d = 2.5, x = -w / 2, y = -1.55, b = Math.max(3, Math.ceil(n * .55)), wall = at(['#f0dcc0', '#eabfa2', '#f3e0b4'], p.r);
         const zf = p.floors({ x: x + .25, y, w: w - .5, d: 1.15, n, col: '#d58d6f', win: null });
         p.add(zf, g => { g.box(x + .19, y - .06, zf, w - .38, 1.27, .09, '#fbf1dd', '#a9a892'); });
@@ -185,7 +185,7 @@
           g.wallL(-.3, Y, z + .06, (c, fc) => { c.beginPath(); c.arc(.3, 0, .38, 0, Math.PI); c.fillStyle = g.col('#fbf3e2', fc); c.fill(); c.beginPath(); c.arc(.3, .02, .31, 0, Math.PI); c.fillStyle = g.env.night > .3 && !g.ruin ? '#ffd080' : g.col('#7d9fa6', fc); c.fill(); }); });
         p.main = { x, y, w, d };
         p.fin(g => { const Y = y + d; g.box(x + .35, Y, .48, w - .7, .42, .16, '#b8523c', '#e2a24c'); g.walls(x + .35, Y, .48, w - .7, .42, (c, len) => { for (let u = .06; u < len; u += .12) { c.fillStyle = '#ffe9b8'; c.beginPath(); c.arc(u, .035, .022, 0, 7); c.arc(u, .125, .022, 0, 7); c.fill(); } }); g.box(x + w, Y - .3, .7, .1, .2, 1, '#b8523c', '#e2a24c'); g.wallR(x + w + .1, Y - .1, .7, c => { for (let v = .1; v < 1; v += .16) { c.fillStyle = '#ffe9b8'; c.beginPath(); c.arc(.1, v, .04, 0, 7); c.fill(); } }); g.slab(-.4, Y, .008, .8, 1, '#c25f49'); });
-        p.kind = 'Theatre'; p.garden = [[-1.65, 1.6], [1.7, 1.6]]; return;
+        p.tip = [0, y + .57, zf + .09]; p.kind = 'Theatre'; p.garden = [[-1.65, 1.6], [1.7, 1.6]]; return;
       }
       const cols = ['#f4ebda', '#e9b79a', '#f1dcaa', '#f4ebda', '#b9c9c1', '#efd0b8'], k = 5, each = n / k; let z = 0, done = 0;
       for (let i = 0; i < k; i++) {
@@ -202,14 +202,14 @@
     Health(p, s, n, foot) {
       const tile = at(['#6fa8a4', '#7fb0a0', '#6c9cb0'], p.r);
       const band = (g, c, len, f, i, h) => { if (i === 0) { c.fillStyle = g.col(tile, f); c.fillRect(0, 0, len, .07); } c.fillStyle = g.col(tile, f, .85); c.fillRect(0, h - .07, len, .04); };
-      if (n <= 3) {
+      if (p.band < 1) {
         const w = 2.2, d = 1.7, x = -w / 2, y = -d / 2 - .25, z = p.floors({ x, y, w, d, n, col: '#f6ead6', win: 'arch', extra: band });
         p.add(z, g => { g.box(x - .04, y - .04, z, w + .08, d + .08, .07, '#fffaf0', '#e9dcc2'); g.cyl(0, y + d / 2, z + .07, .56, .12, '#fbf1dd'); g.dome(0, y + d / 2, z + .19, .54, .5, tile); for (const [a, b] of [[x + .3, y + d - .35], [x + w - .3, y + d - .35]]) g.dome(a, b, z + .07, .2, .2, '#e0a184'); g.post(0, y + d / 2, z + .95, .22, .025, '#d8a84e'); });
         p.live.push({ type: 'steam', at: [.5, y + .2, z + .5] }); p.lift(z + 1.1);
         p.fin(g => { g.box(-.9, .85, 0, 1.8, .62, .06, '#f3e6cd', '#fbf1dd'); g.slab(-.78, .95, .065, 1.56, .42, '#7fc0c0'); door(g, -.13, y + d + .004, 0, .26, .34, '#3f6f6c'); });
         p.kind = 'Neighbourhood bathhouse'; p.garden = [[-1.45, .7], [1.5, -.6]]; return;
       }
-      if (n <= 11 && p.seed % 2) {
+      if (p.band < 2 && p.seed % 2) {
         const R = Math.min(1.8, 1.1 + foot * .24), m = n > 7 ? 3 : 2, h = .33;
         const bowl = (g, z) => { // looking down into it: whatever the near rim hides is clipped away
           const c = g.ctx, ring = (r, zz) => { const [a, b] = g.pt(0, 0, zz); c.beginPath(); c.ellipse(a, b, r * E, r * F, 0, 0, 7); }, seats = ['#d9805c', '#e39a74', '#d9805c', '#e39a74', '#d9805c'];
@@ -232,7 +232,7 @@
         p.add(z, g => { for (const a of [-2.75, -1.95, -.95, 2.52]) mast(g, a); });
         p.lift(z + 1.05); p.tip = [Math.cos(-2.36) * R, Math.sin(-2.36) * R, z]; p.kind = 'City stadium'; p.garden = [[1.75, 1.75], [-1.75, 1.75], [1.75, -1.75]]; return;
       }
-      if (n <= 11) {
+      if (p.band < 2) {
         const w = Math.min(2.9, foot + .3), d = 2.2, x = -w / 2, y = -1.35, b = Math.max(2, Math.round(n * .6)), z = p.floors({ x, y, w, d, n: b, h: .42, col: '#f4e7d0', win: 'big', extra: band });
         const bw = w * .3, cx = x + bw + .12, cw = w - bw - .24, cy = y + .14, cd = d - .28, Z = z + .07;
         p.add(z, g => { g.box(x, y, z, w, d, .06, '#fffaf0', '#e3d3b6'); });
@@ -248,7 +248,7 @@
           const X = x + w - .03, Y = y + d - .03, rail = g.col('#8d9b99', .6, .8); for (const h of [.09, .18]) g.line([[x + bw, Y, Z + h], [X, Y, Z + h], [X, y + .03, Z + h]], rail, .014); for (let k = 0; k <= 8; k++) { g.line([[X, y + .03 + (d - .06) * k / 8, Z], [X, y + .03 + (d - .06) * k / 8, Z + .18]], rail, .014); if (k > 0) g.line([[x + bw + (w - bw - .03) * k / 8, Y, Z], [x + bw + (w - bw - .03) * k / 8, Y, Z + .18]], rail, .014); }
         });
         p.main = { x, y, w, d }; p.fin(g => { g.box(x, 1.15, 0, w, .55, .05, '#f3e6cd', '#fbf1dd'); g.slab(x + .1, 1.23, .055, w - .2, .36, '#7fc0c0'); g.line([[x + .1, 1.41, .06], [x + w - .1, 1.41, .06]], g.col('#fffaf0', 'T'), .02); });
-        p.kind = 'Gymnasium'; p.garden = [[1.75, .6], [-1.75, .4]]; return;
+        p.tip = [x + bw / 2, y + .3, z2 + .07]; p.kind = 'Gymnasium'; p.garden = [[1.75, .6], [-1.75, .4]]; return;
       }
       let z = 0; const sizes = [[3.1, .3], [2.5, .3], [1.9, .4]]; let left = n;
       sizes.forEach(([w, q], i) => {
@@ -262,7 +262,7 @@
 
     Relationships(p, s, n, foot) {
       const wall = at(['#f6e6c8', '#efc9a8', '#f3dcb8'], p.r), roof = at(TERRA, p.r);
-      if (n <= 3) {
+      if (p.band < 1) {
         if (p.seed % 2) { // corner cafe
           const w = 1.8, d = 1.5, x = -w / 2 - .2, y = -d / 2 - .4, z = p.floors({ x, y, w, d, n, col: wall, win: 'small', ground: 'shop' });
           p.add(z, g => { g.hip(x - .08, y - .08, z, w + .16, d + .16, .55, .55, .8, roof); g.box(x + .3, y + .3, z + .2, .16, .16, .5, '#d9a183'); });
@@ -276,11 +276,11 @@
         p.fin(g => { path(g, -.15, y + d, .32, 1.35); door(g, -.12, y + d + .004, 0, .25, .34, '#4f7364'); for (let i = 0; i < 9; i++) { const u = -1.5 + i * .37; if (Math.abs(u) > .25) { g.bush(u, 1.45, 0, .13, i % 2 ? '#8aa878' : '#7d9a6c'); g.ctx.fillStyle = g.col(['#e58f73', '#f3c765', '#f4e3e0'][i % 3], .8); const q = g.pt(u, 1.45, .14); g.ctx.beginPath(); g.ctx.arc(q[0], q[1], .045, 0, 7); g.ctx.arc(q[0] + .08, q[1] + .04, .04, 0, 7); g.ctx.fill(); } } for (let i = 0; i < 3; i++) g.hedge(1.05, -.9 + i * .5, 0, .6, .24, .08, '#9a7f5c'); });
         p.kind = 'House with a garden'; p.garden = [[-1.4, .5], [1.45, .95]]; return;
       }
-      if (n <= 11) {
+      if (p.band < 2) {
         const k = 3, W = Math.min(3.1, foot + .6), w = W / k, d = 1.5, y = -.95, cols = PASTEL.slice(p.seed % 3).concat(PASTEL);
         for (let i = 0; i < k; i++) {
           const m = Math.max(3, n - [2, 0, 1][(i + p.seed) % 3]), x = -W / 2 + i * w, c1 = cols[i], z = p.floors({ x, y, w, d, n: m, col: c1, win: 'tall', ground: i === 1 ? 'shop' : 'arch', trim: '#fffaf0' });
-          p.add(z, g => { g.gableY(x, y, z, w, d, .5, [roof, '#7f9c8a', '#6d8290'][i], c1, .02); g.wallL(x + w / 2 - .09, y + d, z + .1, (c, f) => g.pane(c, 0, 0, .18, .22, f, p.seed + i, 1)); g.box(x + w * .7, y + .2, z + .2, .14, .14, .4, '#d9a183'); }); p.lift(z + .6);
+          p.add(z, g => { g.gableY(x, y, z, w, d, .5, [roof, '#7f9c8a', '#6d8290'][i], c1, .02); g.wallL(x + w / 2 - .09, y + d, z + .1, (c, f) => g.pane(c, 0, 0, .18, .22, f, p.seed + i, 1)); g.box(x + w * .7, y + .2, z + .2, .14, .14, .4, '#d9a183'); }); p.lift(z + .6); if (!p.tip || z + .5 > p.tip[2]) p.tip = [x + w / 2, y + d / 2, z + .5];
         }
         p.main = { x: -W / 2, y, w: W, d }; p.live.push({ type: 'steam', at: [W * .35, y + .3, p.peak + .05] });
         p.fin(g => { for (let i = 0; i < k; i++) { const x = -W / 2 + i * w; g.hedge(x + .06, 1.1, 0, w - .32, .16, .14); g.box(x + w - .2, y + d, 0, .16, .26, .06, '#efe0c4'); } g.wallL(-W / 2 + w + .06, y + d, .37, (c, f) => g.awning(c, 0, 0, w - .12, '#5f8a7a', f)); });
@@ -293,18 +293,18 @@
         const zt = z; p.add(zt, g => { g.box(x, y, zt, w, d, .07, '#fffaf0', '#dcc8a0'); if (i < 4) { for (let q = 0; q < 6; q++) { g.bush(x + w - .16, y + .25 + q * d * .17, zt + .07, .12 + hash(q + i) * .05, q % 2 ? '#8aa878' : '#7d9a6c'); g.bush(x + .25 + q * w * .17, y + d - .16, zt + .07, .12 + hash(q + i * 3) * .05); } } }); z += .07;
       }
       p.add(z, g => { const w = 3.2 - 4 * .42, d = 3.1 - 4 * .46; g.hip(-1.71, -1.71, z, w + .12, d + .12, .6, .5, .5, roof); g.box(-1.3, -1.3, z + .3, .2, .2, .6, '#d9a183'); });
-      p.live.push({ type: 'steam', at: [-1.2, -1.2, z + .95] }); p.lift(z + .9); p.main = { x: -1.65, y: -1.65, w: 3.2, d: 3.1 }; p.kind = 'Garden terraces'; p.garden = [[1.8, 1.8]];
+      p.live.push({ type: 'steam', at: [-1.2, -1.2, z + .95] }); p.lift(z + .9); p.main = { x: -1.65, y: -1.65, w: 3.2, d: 3.1 }; p.tip = [-1.71 + .82, -1.71 + .69, z + .55]; p.kind = 'Garden terraces'; p.garden = [[1.8, 1.8]];
     },
 
     Other(p, s, n, foot) {
-      if (n <= 3) {
+      if (p.band < 1) {
         const z = p.drum({ x: 0, y: -.2, r: .82, r2: .56, n: n + 2, h: .36, col: '#f6ead6', st: { w: .15, h: .5, b: .3 }, wins: 4 });
         p.add(z, g => { g.cyl(0, -.2, z, .66, .06, '#8f6f55'); g.dome(0, -.2, z + .06, .6, .62, '#a3573f'); const [a, b] = g.pt(0, -.2, z + 1.02); g.ctx.fillStyle = g.col('#d8a84e', .7); g.ctx.beginPath(); g.ctx.arc(a, b, .06, 0, 7); g.ctx.fill(); }); p.lift(z + 1.1);
         p.live.push({ type: 'blades', at: [.45, .3, z + .3], r: 1.05 });
         p.fin(g => { door(g, -.32, .56, 0, .26, .36, '#4f7364'); for (let i = 0; i < 4; i++) g.hedge(-1.6, .9 + i * .24, 0, 1.6, .1, .1, i % 2 ? '#d8b45e' : '#c9a552'); });
         p.kind = 'Windmill'; p.garden = [[1.4, -.9], [1.45, 1.2]]; return;
       }
-      if (n <= 11 && p.seed % 2) {
+      if (p.band < 2 && p.seed % 2) {
         const w = Math.min(2.6, foot + .2), b = Math.max(2, Math.ceil(n * .5)), z = p.floors({ x: -w / 2, y: -w / 2, w, d: w, n: b, col: '#e8d3b0', win: 'arch' });
         p.add(z, g => { g.box(-w / 2 - .06, -w / 2 - .06, z, w + .12, w + .12, .08, '#fbf1dd', '#d9cba8'); });
         const r = w * .4, zz = p.drum({ x: 0, y: 0, z: z + .08, r, n: Math.max(1, n - b - 1), col: '#f6ead6', st: { w: .18, h: .6, b: .2 }, wins: 7 });
@@ -316,10 +316,10 @@
           const tube = (a, b, w0, w1, col) => { const q = c.createLinearGradient(0, -w1, 0, w1); q.addColorStop(0, g.col(col, 1)); q.addColorStop(1, g.col(col, .35)); c.fillStyle = q; c.beginPath(); c.moveTo(a, -w0); c.lineTo(b, -w1); c.ellipse(b, 0, w1 * .4, w1, 0, -Math.PI / 2, Math.PI / 2); c.lineTo(a, w0); c.ellipse(a, 0, w0 * .4, w0, 0, Math.PI / 2, Math.PI * 1.5); c.fill(); };
           tube(0, L * .5, .1, .1, '#c9a35a'); tube(L * .42, L, .14, .14, '#f3ead6'); tube(L * .42, L * .5, .155, .155, '#d8a84e'); tube(L * .9, L, .165, .165, '#d8a84e');
           c.fillStyle = g.col('#a9cbd6', .9); c.beginPath(); c.ellipse(L, 0, .052, .13, 0, 0, 7); c.fill(); c.restore(); });
-        p.main = { x: -w / 2, y: -w / 2, w, d: w }; p.lift(zz + r * 1.9); p.tip = [0, 0, zz + r * .95]; p.kind = 'Observatory'; p.garden = [[-1.6, 1.6], [1.65, 1.55]]; return;
+        p.main = { x: -w / 2, y: -w / 2, w, d: w }; p.lift(zz + r * 1.9); p.tip = [0, 0, zz + r * 1.38]; p.kind = 'Observatory'; p.garden = [[-1.6, 1.6], [1.65, 1.55]]; return;
       }
-      if (n <= 11 || p.seed % 2) {
-        let w = Math.min(3, foot + .35), z = .2; const tiers = Math.max(3, Math.min(9, Math.round(n / 2.4))), sh = n * FH / tiers - .2;
+      if (p.band < 2 || p.seed % 2) {
+        let w = Math.min(3, foot + .35), z = .2; const tiers = Math.max(2, Math.min(9, Math.round(n / 2.4))), sh = n * FH / tiers - .2;
         p.add(0, g => { g.box(-w / 2 - .2, -w / 2 - .2, 0, w + .4, w + .4, .2, '#d9c9aa', '#eadcc0'); });
         for (let i = 0; i < tiers; i++) {
           const q = w * (.82 - i * .5 / tiers), a = -q / 2; const zt = p.floors({ x: a, y: a, z, w: q, d: q, n: 1, h: sh, col: i % 2 ? '#f6ead6' : '#c4684a', win: 'tall', trim: '#d8a84e' });
@@ -336,19 +336,20 @@
     },
   };
 
-  const cache = new Map();
+  /* While it is going up, a site aims for the building a perfect run would earn. Once the term is over, the score decides. */
+  const cache = new Map(), GROUND = { 7: .12, 14: .45, 30: .68, 60: .88, 90: 1 };
   function plan(b) {
-    const k = [b.category, b.seed, b.duration, b.minutes].join();
+    const st = M.current(b).status, n = st === 'building' ? M.fullFloors(b) : M.floors(b), k = [b.category, b.seed, b.duration, n].join();
     if (cache.has(k)) return cache.get(k);
-    const s = M.sizeScore(b), n = Math.round(2 + Math.pow(s, 2.1) * 22), p = new Plan(b.seed);
-    FAMILY[b.category](p, s, n, 1.5 + s * 1.6); p.storeys = n; p.score = s;
+    const s = GROUND[b.duration], p = new Plan(b.seed); p.band = M.band(b.duration);
+    FAMILY[b.category](p, s, n, 1.5 + s * 1.6); p.storeys = n;
     cache.set(k, p.finish()); if (cache.size > 400) cache.delete(cache.keys().next().value);
     return p;
   }
 
-  /* How far along is it? Construction never quite closes the roof: that is saved for the finish. */
-  const progress = b => { const a = M.current(b); return a.status === 'complete' ? 1 : a.status === 'ruin' ? Math.max(.3, Math.min(.74, .22 + .7 * M.kept(b) / b.duration)) : Math.min(.95, .95 * M.kept(b) / M.needed(b) * .94); };
-  const ruinLevel = b => { const n = b.attempts.length; if (n < 2) return 0; const a = b.attempts[n - 2]; return Math.max(.3, Math.min(.74, .22 + .7 * M.kept(b, a) / b.duration)); };
+  /* How far along is it? Each point raises the site by the same step; a missed day lowers it. The roof waits for the finish. */
+  const progress = b => (M.current(b).status === 'building' ? .9 * Math.max(0, M.rating(b)) : 1);
+  const ruinLevel = b => { const n = b.attempts.length; return n < 2 ? 0 : .9 * M.floors(b, b.attempts[n - 2]) / M.fullFloors(b); };
 
   /* Draw the structure at progress p. bounce: p is moving, so parts that have just arrived settle into place. */
   function structure(g, pl, p, { mode = 'complete', ruin = 0, bounce = 0 } = {}) {
@@ -365,23 +366,69 @@
     }
   }
 
-  const IVY = ['#6f8f5c', '#5d7f52', '#87a36b', '#7b9a5e', '#a3a860'];
-  function ivy(g, pl, p) {
-    const c = g.ctx;
-    for (const m of [pl.main]) {
-      const v = pl.vols.find(q => q.z0 === 0 && Math.abs(q.x - m.x) < .4) || pl.vols[0], H = Math.max(.4, Math.min(v.h, p * pl.top * 1.02));
-      g.walls(m.x, m.y, 0, m.w, m.d, (cx, len, f) => {
-        const r = rng(pl.seed + (f === 'L' ? 1 : 2)), n = Math.ceil(len * 2.6);
-        for (let i = 0; i < n; i++) {
-          let u = r() * len, v = 0; const top = H * (.25 + Math.pow(r(), 1.5) * .8) * (i % 3 ? 1 : .5), dir = (r() - .5) * .05;
-          while (v < top) { const s = (.085 - .045 * v / top) * (.7 + r() * .7); cx.fillStyle = g.col(IVY[Math.floor(r() * 5)], f, .96); for (let k = 0; k < 2; k++) { cx.beginPath(); cx.arc(Math.max(.03, Math.min(len - .03, u + (r() - .5) * .16)), v + r() * .06, s, 0, 7); cx.fill(); } v += .055; u += dir + (r() - .5) * .05; }
-        }
-      });
+  const IVY = ['#6f8f5c', '#5d7f52', '#87a36b', '#7b9a5e', '#a3a860'], BLOOM = ['#e58f73', '#f3c765', '#f6e7df', '#c98bb0'];
+  const dot = (g, q, r, col) => { g.ctx.fillStyle = col; g.ctx.beginPath(); g.ctx.arc(q[0], q[1], r, 0, 7); g.ctx.fill(); };
+  /* Climbers on the walls, and from .5 up: vines spilling from every terrace, saplings, long grass and flowers. */
+  function ivy(g, pl, wild) {
+    const m = pl.main, v0 = pl.vols.find(q => q.z0 === 0 && Math.abs(q.x - m.x) < .4) || pl.vols[0], H = Math.max(.4, v0.h), leaf = (c, f, r) => { c.fillStyle = g.col(IVY[Math.floor(r() * 5)], f, .96); };
+    g.walls(m.x, m.y, 0, m.w, m.d, (cx, len, f) => {
+      const r = rng(pl.seed + (f === 'L' ? 1 : 2)), n = Math.ceil(len * (.6 + 2 * wild));
+      for (let i = 0; i < n; i++) {
+        let u = r() * len, v = 0; const top = H * (.2 + Math.pow(r(), 1.5) * .8) * (i % 3 ? 1 : .5) * (.45 + .55 * wild), dir = (r() - .5) * .05;
+        while (v < top) { const s = (.085 - .045 * v / top) * (.7 + r() * .7); leaf(cx, f, r); for (let k = 0; k < 2; k++) { cx.beginPath(); cx.arc(Math.max(.03, Math.min(len - .03, u + (r() - .5) * .16)), v + r() * .06, s, 0, 7); cx.fill(); } v += .055; u += dir + (r() - .5) * .05; }
+      }
+    });
+    if (wild < .5) return;
+    const seen = new Set();
+    for (const v of pl.vols) { // terraces and eaves
+      if (v.z0 === undefined || v.round || seen.has(v.x + ',' + v.y + v.h)) continue; seen.add(v.x + ',' + v.y + v.h);
+      const r = rng(pl.seed + v.h * 90 + v.x * 31);
+      g.walls(v.x, v.y, v.h, v.w, v.d, (cx, len, f) => { for (let u = .06; u < len; u += .1 + r() * .22 / wild) { const drop = (.1 + Math.pow(r(), 2) * 1.1) * wild * Math.min(1, (v.h - v.z0) / 1.2); for (let q = -.05; q < drop; q += .05) { leaf(cx, f, r); cx.beginPath(); cx.arc(u + (r() - .5) * .05, .03 - q, .055 * (1 - .6 * Math.max(0, q) / drop) + .012, 0, 7); cx.fill(); } } });
     }
-    const m = pl.main, r = rng(pl.seed + 9); // weeds and fallen stone
-    for (let i = 0; i < 16; i++) { const side = r() < .5, u = r(), o = .12 + r() * .35, x = side ? m.x + m.w + o : m.x + u * m.w, y = side ? m.y + u * m.d : m.y + m.d + o; if (r() < .4) g.box(x, y, 0, .08 + r() * .12, .08 + r() * .1, .05 + r() * .06, '#c9bda2'); else g.bush(x, y, 0, .06 + r() * .1, IVY[Math.floor(r() * 5)]); }
-    const h = p * pl.top; if (!m.round) { g.bush(m.x + m.w * .3, m.y + m.d * .35, h, .2, '#8fa564'); g.bush(m.x + m.w * .72, m.y + m.d * .3, h, .13, '#6f8f5c'); }
-    c.globalAlpha = 1;
+    const r = rng(pl.seed + 9), e = 1.84;
+    if (wild > .8) for (const v of pl.vols) if (v.z0 !== undefined && !v.round && r() < .6) sapling(g, v.x + v.w - .1, v.y + v.d * (.25 + r() * .5), v.h, .5 + r() * .25, r);
+    for (let i = 0; i < 26 * wild; i++) { const side = r() < .5, u = -e + r() * e * 2, o = r(), x = side ? m.x + m.w + .06 + o * Math.max(.1, e - m.x - m.w) : u, y = side ? u : m.y + m.d + .06 + o * Math.max(.1, e - m.y - m.d); if (x > e || y > e || (side && y > m.y + m.d + .1 && o > .5)) continue;
+      const q = g.pt(x, y, 0), k = r(); if (k < .12) g.box(x, y, 0, .08 + r() * .12, .08 + r() * .1, .05 + r() * .06, '#c9bda2'); else if (k < .5) g.bush(x, y, 0, .07 + r() * .12 * wild, IVY[Math.floor(r() * 5)]);
+      else { g.ctx.lineWidth = .02; for (let b = 0; b < 6; b++) { const a = (b - 2.5) * .05, h = .14 + r() * .2 * wild; g.ctx.strokeStyle = g.col(IVY[b % 5], .5); g.ctx.beginPath(); g.ctx.moveTo(q[0] + a * .5, q[1]); g.ctx.quadraticCurveTo(q[0] + a, q[1] - h * .6, q[0] + a * 2.2, q[1] - h); g.ctx.stroke(); if (b % 3 === 1) dot(g, [q[0] + a * 2.2, q[1] - h], .032, g.col(BLOOM[Math.floor(r() * 4)], .8)); } } }
+    if (wild > .8) { sapling(g, m.x + m.w + .2, m.y + m.d * .3, 0, 1.05, r); sapling(g, m.x + m.w * .2, Math.min(1.75, m.y + m.d + .22), 0, .8, r); }
+  }
+  function sapling(g, x, y, z, s, r) {
+    const [a, b] = g.pt(x, y, z), c = g.ctx, t = [a + (r() - .3) * .2 * s, b - .75 * s]; c.strokeStyle = g.col('#7a5f49', .4); c.lineWidth = .05 * s; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(a, b - .4 * s, ...t); c.stroke();
+    for (let i = 0; i < 9; i++) { const q = i / 9 * 6.3, d = i % 2 ? .22 : .1; dot(g, [t[0] + Math.cos(q) * d * s, t[1] + Math.sin(q) * d * .8 * s], (.17 - .04 * (i % 3)) * s, g.col(IVY[i % 5], i % 2 ? .1 : .7)); }
+  }
+
+  /* Graffiti: bright paint on tired walls. */
+  const INK = ['#e8604c', '#f2b632', '#3aa6a0', '#d9679e', '#5b7fd1', '#f0803c'], TAGS = ['HELLO', 'BRB', 'WILD', 'ZZZ', 'LATER', 'OH WELL', 'NAP TIME'];
+  function graffiti(g, pl) {
+    const m = pl.main, r = rng(pl.seed + 77), H = Math.min(1.5, (pl.vols.find(q => q.z0 === 0) || pl.vols[0]).h), ink = k => INK[(k + pl.seed) % 6], paint = (k, f) => g.col(ink(k), f === 'L' ? .75 : .5);
+    const word = (c, f, t, x, y, w, h, k) => { // fat letters, dark edge, a highlight and a few drips
+      c.save(); c.translate(x, y); c.rotate(.07); c.scale(1, -1); c.font = '900 italic 60px "Arial Black",Impact,sans-serif'; c.textBaseline = 'alphabetic'; const q = Math.min(w / (c.measureText(t).width + 12), h / 48); c.scale(q, q); c.lineJoin = 'round';
+      c.strokeStyle = g.col('#fff8ea', f === 'L' ? .9 : .6); c.lineWidth = 24; c.strokeText(t, 6, 0); c.strokeStyle = g.col('#2c3040', .5); c.lineWidth = 13; c.strokeText(t, 6, 0); c.fillStyle = paint(k, f); c.fillText(t, 6, 0);
+      c.save(); c.beginPath(); c.rect(-20, -60, 900, 30); c.clip(); c.globalAlpha = .4; c.fillStyle = '#fff8e0'; c.fillText(t, 6, 0); c.restore();
+      const W = c.measureText(t).width; c.fillStyle = paint(k, f); for (let i = 0; i < 3; i++) c.fillRect(W * (.15 + i * .3), 0, 4, 14 + r() * 26); c.restore();
+    };
+    const flower = (c, f, x, y, s, k) => { c.lineWidth = s * .16; c.strokeStyle = g.col('#4f8f5c', .6); c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x + s * .3, y - s * 1.6, x, Math.max(.02, y - s * 2.6)); c.stroke(); c.fillStyle = paint(k, f); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; c.beginPath(); c.arc(x + Math.cos(a) * s * .68, y + Math.sin(a) * s * .68, s * .42, 0, 7); c.fill(); } c.fillStyle = g.col('#fff3cf', .8); c.beginPath(); c.arc(x, y, s * .52, 0, 7); c.fill(); c.fillStyle = g.col('#2c3040', .5); for (const d of [-.18, .18]) { c.beginPath(); c.arc(x + d * s, y + s * .1, s * .07, 0, 7); c.fill(); } c.strokeStyle = g.col('#2c3040', .5); c.lineWidth = s * .08; c.beginPath(); c.arc(x, y, s * .26, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); };
+    const face = (c, len, f) => {
+      const t = TAGS[(pl.seed + (f === 'L' ? 0 : 3)) % 7];
+      if (f === 'L') { word(c, f, t, .1, H * .14, Math.min(1.25, len * .5), H * .34, 0); if (len > 1.5) flower(c, f, len - .34, H * .52, Math.min(.24, H * .2), 3); }
+      else { word(c, f, t, len * .3, H * .3, Math.min(1.7, len * .62), H * .42, 1); c.strokeStyle = paint(4, f); c.lineWidth = .045; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 24; i++) c.lineTo(len * .12 + Math.cos(i * .5) * (.02 + i * .005), H * .5 + Math.sin(i * .5) * (.02 + i * .005)); c.stroke(); }
+    };
+    if (!m.round) { g.walls(m.x, m.y, 0, m.w, m.d, face); return; }
+    const R = m.w / 1.6, cx = m.x + m.w / 2, cy = m.y + m.d / 2, [a, b] = g.pt(cx, cy, 0); // round walls: paint two flat patches that follow the curve
+    for (const [q, f] of [[1.05, 'L'], [2.1, 'R']]) { const c = g.ctx; c.save(); c.transform(1, Math.cos(q) * .5, 0, -1, a - Math.cos(q) * R * E - .5, b + Math.sin(q) * R * F - Math.cos(q) * .25); f === 'L' ? word(c, f, TAGS[pl.seed % 7], 0, H * .2, .9, H * .32, 0) : flower(c, f, .5, H * .5, .2, 3); c.restore(); }
+  }
+
+  /* What a near-perfect score adds: pennants, flower beds and brass lamps. */
+  function honours(g, pl) {
+    const m = pl.main, H = Math.min(2.6, (pl.vols.find(q => q.z0 === 0) || pl.vols[0]).h), c = g.ctx;
+    if (!m.round) g.walls(m.x, m.y, 0, m.w, m.d, (cx, len, f) => { for (const u of [.07, len - .25]) { const l = Math.min(1.3, H * .55), y = H - .12; cx.fillStyle = g.col('#c4523f', f); cx.beginPath(); cx.moveTo(u, y); cx.lineTo(u + .18, y); cx.lineTo(u + .18, y - l); cx.lineTo(u + .09, y - l + .1); cx.lineTo(u, y - l); cx.fill(); cx.fillStyle = g.col('#e3b04b', f); cx.fillRect(u - .03, y, .24, .035); cx.beginPath(); cx.arc(u + .09, y - l * .4, .05, 0, 7); cx.fill(); } });
+    const e = 1.78, bed = (x, y, i) => { g.bush(x, y, 0, .1, i % 2 ? '#7d9a6c' : '#6f8f5c'); const q = g.pt(x, y, .12); dot(g, [q[0] - .04, q[1]], .042, g.col(BLOOM[i % 4], .85)); dot(g, [q[0] + .045, q[1] + .03], .038, g.col(BLOOM[(i + 1) % 4], .85)); };
+    for (let i = 0; i < 9; i++) { const u = -e + i * .3; bed(e, u, i); } for (let i = 0; i < 9; i++) { const u = -e + i * .3; if (Math.abs(u) > .3) bed(u, e, i + 1); }
+    for (const [x, y] of [[e, .98], [.98, e]]) { g.post(x, y, 0, .62, .045, '#b98a35'); const q = g.pt(x, y, .68); if (g.env.night > .3) { c.fillStyle = 'rgba(255,214,130,.3)'; c.beginPath(); c.arc(q[0], q[1], .26, 0, 7); c.fill(); } dot(g, q, .09, g.env.night > .3 ? '#ffe3a1' : g.col('#fff3cf', .9)); }
+  }
+  /* Finishing touches that depend on the look the score has earned. */
+  function dress(g, pl, look) {
+    if (look === 'landmark') honours(g, pl); else if (look === 'modest') ivy(g, pl, .3); else if (look === 'overgrown') ivy(g, pl, .7); else if (look === 'abandoned') { ivy(g, pl, 1); graffiti(g, pl); }
   }
 
   /* The site itself: hoarding, sand, timber, a cabin. */
@@ -399,5 +446,5 @@
     fence(1.9, -1.95, .05, 3.9); fence(-1.95, 1.9, 1.5, .05); fence(.45, 1.9, 1.5, .05);
   }
 
-  window.Build = { plan, structure, progress, ruinLevel, ivy, siteFloor, siteStuff, IVY };
+  window.Build = { plan, structure, progress, ruinLevel, dress, siteFloor, siteStuff, IVY };
 })();

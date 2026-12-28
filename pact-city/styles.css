@@ -1,13 +1,13 @@
 :root{
   --ink:#2c3838;--soft:#5b6460;--line:rgba(60,60,50,.16);--glass:rgba(255,250,240,.78);--solid:#fdf7ea;--well:rgba(120,105,75,.1);
-  --go:#2f5a4c;--go-ink:#fff8e9;--accent:#b4502f;--kept:#3f7462;--kept2:#4a6c88;--band:rgba(74,108,136,.17);--rest:#d9a55c;--on-sky:#2a3440;--halo:rgba(255,248,232,.55);
+  --go:#2f5a4c;--go-ink:#fff8e9;--accent:#b4502f;--kept:#3f7462;--kept2:#4a6c88;--band:rgba(74,108,136,.17);--rest:#d9a55c;--miss:#c98a74;--on-sky:#2a3440;--halo:rgba(255,248,232,.55);
   --serif:Newsreader,"Iowan Old Style",Georgia,serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px);--pl:env(safe-area-inset-left,0px);--pr:env(safe-area-inset-right,0px);
   --spring:cubic-bezier(.2,1.1,.3,1);color-scheme:light;
 }
 body.night{
   --ink:#f8eeda;--soft:#c3c0cb;--line:rgba(255,240,210,.16);--glass:rgba(32,37,70,.76);--solid:#262b50;--well:rgba(255,240,210,.09);
-  --go:#f2c579;--go-ink:#2a2540;--accent:#ffb48f;--kept:#8cc7ae;--kept2:#9dbde6;--band:rgba(157,189,230,.2);--rest:#e5b46c;--on-sky:#fbf0d8;--halo:rgba(20,26,58,.6);color-scheme:dark;
+  --go:#f2c579;--go-ink:#2a2540;--accent:#ffb48f;--kept:#8cc7ae;--kept2:#9dbde6;--band:rgba(157,189,230,.2);--rest:#e5b46c;--miss:#c98791;--on-sky:#fbf0d8;--halo:rgba(20,26,58,.6);color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -70,12 +70,13 @@ body.busy #dock{transform:translate(-50%,30px)}
 #today .meta u{display:block;height:100%;background:var(--kept);border-radius:3px;transition:width .6s var(--spring)}
 #today .yn,.noted{grid-column:2;grid-row:1/3}
 .noted{min-height:44px;padding:0 16px;border-radius:22px;font-size:14px;font-weight:600;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--line)}
+.noted.m{color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--miss)}
 .noted.y{color:var(--kept);box-shadow:inset 0 0 0 1.5px var(--kept)}.noted.n{box-shadow:inset 0 0 0 1.5px var(--rest)}
 #today li.calm{display:block;font:400 18px/1.3 var(--serif)}
 .yn{display:flex;gap:8px}
 .yn button{min-height:46px;border-radius:23px;padding:0 18px;font-weight:600;transition:transform .25s var(--spring);white-space:nowrap}
 .yn button:hover{transform:translateY(-1px)}.yn button:active{transform:scale(.94)}
-.yes{background:var(--kept);color:var(--go-ink)}.no{background:var(--well)}
+.yes{background:var(--kept);color:var(--go-ink)}.no{background:var(--well)}.miss{box-shadow:inset 0 0 0 1.5px var(--line);color:var(--soft)}
 .night .yes{color:#1f2b3a}
 .enter{animation:rise .45s var(--spring)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
@@ -94,7 +95,8 @@ body.busy #dock{transform:translate(-50%,30px)}
 #card .place{font-size:14px;color:var(--soft);padding-right:44px}
 #card h2{font-size:29px;margin:4px 30px 10px 0;overflow-wrap:break-word}
 #card .story{font-size:15px}
-.figs{display:flex;gap:22px;margin:18px 0 14px}
+.figs .score{padding-right:20px;border-right:1px solid var(--line)}
+.figs{display:flex;gap:20px;margin:18px 0 14px}
 .figs div{font-size:13px;color:var(--soft)}.figs b{display:block;font:500 32px/1 var(--serif);color:var(--ink);font-variant-numeric:lining-nums}
 #card .yn{margin:16px 0 4px}#card .yn button{flex:1}
 .cal{isolation:isolate;display:grid;grid-template-columns:2.7em repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
@@ -106,12 +108,13 @@ body.busy #dock{transform:translate(-50%,30px)}
 .cal .n{background:none;box-shadow:inset 0 0 0 1.5px var(--rest);color:var(--ink)}
 /* every other month sits on its own band, so the calendar reads in stripes */
 .cal .d.alt::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--band)}
-.cal .alt:not(.y){background:none}.cal .alt.y{background:var(--kept2)}
+.cal .alt:not(.y):not(.m){background:none}.cal .alt.y{background:var(--kept2)}
+.cal .m{background:repeating-linear-gradient(135deg,var(--miss) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--miss);color:var(--ink);font-weight:600}
 .cal .f{background:none}.cal .t{outline:2px solid var(--accent);outline-offset:1px}
 .key{font-size:13px;color:var(--soft);margin-top:10px}
 .key i:first-child{background:linear-gradient(90deg,var(--kept) 50%,var(--kept2) 50%)!important}
 .key i{display:inline-block;width:11px;height:11px;border-radius:4px;margin:0 5px 0 0;vertical-align:-1px;background:var(--kept)}
-.key i+*{margin-right:12px}.key i.n{background:none;box-shadow:inset 0 0 0 1.5px var(--rest)}
+.key i+*{margin-right:12px}.key i.m{background:repeating-linear-gradient(135deg,var(--miss) 0 2px,transparent 2px 4px);box-shadow:inset 0 0 0 1.5px var(--miss)}.key i.n{background:none;box-shadow:inset 0 0 0 1.5px var(--rest)}
 .past{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:14px;color:var(--soft)}
 #card>*{flex:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:18px}
@@ -190,7 +193,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
   #dock{left:12px;right:12px;bottom:calc(12px + var(--pb));transform:none;width:auto;max-height:46%;padding:0 10px 0 18px;border-radius:28px}
   body.busy #dock{transform:translateY(30px)}
   #stats .wide{display:none}
-  .yn button{padding:0 14px}#today .yn{gap:6px}
+  .yn button{padding:0 14px}#today .yn{gap:4px}#today .yn button{padding:0 11px;font-size:14px}
   #sheet,#census,#keep{left:0;right:0;top:auto;bottom:0;width:auto;transform:none;border-radius:28px 28px 0 0;animation:up .5s var(--spring);padding-bottom:calc(24px + var(--pb))}
   @keyframes up{from{transform:translateY(40%);opacity:0}}
   #sheet{height:calc(100% - 24px - var(--pt));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,34%) minmax(0,1fr);padding-bottom:0}

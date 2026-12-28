@@ -9,7 +9,7 @@ No build step and no dependencies. Open `index.html`, or serve the folder:
 
 ```bash
 python3 -m http.server 8020   # then http://localhost:8020
-node --test test/*.test.js    # rules: dates, completion, lapsing, import
+node --test test/*.test.js    # rules: dates, scoring, corrections, import
 ```
 
 | File | Holds |
@@ -23,24 +23,28 @@ node --test test/*.test.js    # rules: dates, completion, lapsing, import
 
 ## Building designs
 
-Open `gallery.html` to see every design finished, under construction or in ruins, in any light.
-`gallery.html#growth` explains how buildings grow, with a live example.
+Open `gallery.html` to see every design in each look and under construction, in any light.
+`gallery.html#growth` explains scoring, with a live example.
 
-Each design is a block in `FAMILY` in `js/buildings.js`, chosen by category, then storeys (`n`: up to 3 is small, up to
-11 is mid-size, above that is a landmark), then `p.seed` where a size has more than one. To add one, stack storeys with
+Each design is a block in `FAMILY` in `js/buildings.js`, chosen by category, then `p.band` (0 for 7 days, 1 for 14
+or 30, 2 for 60 or 90), then `p.seed` where a size has more than one. To add one, stack storeys with
 `p.floors()` or `p.drum()`, add roofs with `p.add()`, put gardens and doors in `p.fin()`, and name it with `p.kind`.
-Construction, ruins, night windows and shadows then follow by themselves. Changing which seed picks which design also
+It must stand on 2, 4 or 8 floors, the fewest for
+each band. Construction, vines, graffiti, night windows and shadows then follow by themselves. Changing which seed picks which design also
 changes buildings already standing in people's cities.
 
 ## Rules
 
-- **Finished**: at least 70% of the days kept when the term ends. Construction stops short of the roof until then.
-- **Ruin**: the term ends with fewer days kept, the PACT is let go, or nothing is recorded for a quarter of the
-  term (4 to 10 days). Rest days count as recorded, so they never cause a lapse.
-- After the last day there is one day of grace to fill in blanks. Past days can be corrected from the building's card.
-- A lapsed or abandoned site can be reopened while its term is still running. Any ruin can be renovated: day 1 again,
-  same plot, with the first attempt kept in its history.
-- **Size** follows days × minutes a day, on a log scale from 50 minutes to 90 hours.
+- **Answers**: done +1, rest 0, missed −1. The score is their sum, so its best value is the number of days. Daily
+  minutes do not count. A past day with no answer becomes missed.
+- **Corrections**: any past day can be changed from the building's card until the term ends, and for one day after.
+- **Height**: a full score builds 3, 7, 11, 18 or 24 floors for 7, 14, 30, 60 or 90 days. A lower score builds that share
+  of them, down to the fewest the design can stand on. While under way, the site follows the score up and down.
+- **Look**, from score ÷ days: landmark (90% and up), handsome (50%), modest (above 0), overgrown (0 and below), abandoned
+  (−50% and below).
+- Letting go ends the PACT at its current score. It can be reopened while its term is running; the pause counts as rest.
+- Anything overgrown or abandoned can be renovated: day 1 again, same plot, with the first attempt kept in its history.
+- Files from before scoring (version 1) are carried over: blank days count as rest in finished buildings, missed in ruins.
 - Nothing is ever deleted, apart from the examples.
 
 Data lives in `localStorage` under `pact-city.v1`. If a saved city cannot be read it is set aside under

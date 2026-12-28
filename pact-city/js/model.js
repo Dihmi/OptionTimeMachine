@@ -4,8 +4,7 @@
 
   const DURATIONS = [7, 14, 30, 60, 90];
   const CATEGORIES = ['Health', 'Learning', 'Work', 'Creative', 'Relationships', 'Other'];
-  const KEEP_RATIO = 0.7; // "a strong majority of days"
-  const VERSION = 1;
+  const VERSION = 2;
 
   /* ---- dates: always the user's local calendar day, as YYYY-MM-DD ---- */
   const pad = n => String(n).padStart(2, '0');
@@ -19,43 +18,40 @@
   /* ---- derived facts ---- */
   const current = b => b.attempts[b.attempts.length - 1];
   const endOf = (b, a = current(b)) => addDays(a.start, b.duration - 1);
-  const needed = b => Math.ceil(b.duration * KEEP_RATIO - 1e-9);
   const count = (a, v) => Object.values(a.checks).filter(x => x === v).length;
   const kept = (b, a = current(b)) => count(a, 'y');
   const rested = (b, a = current(b)) => count(a, 'n');
+  const missed = (b, a = current(b)) => count(a, 'm');
+
+  /* ---- the score: done +1, rest 0, missed -1. Its best value is the number of days, whatever the daily minutes ---- */
+  const score = (b, a = current(b)) => kept(b, a) - missed(b, a);
+  const rating = (b, a = current(b)) => score(b, a) / b.duration; // -1 to 1
+  const LOOKS = [['landmark', 'Landmark', .9], ['handsome', 'Handsome', .5], ['modest', 'Modest', 1e-9], ['overgrown', 'Overgrown', -.5 + 1e-9], ['abandoned', 'Abandoned', -9]];
+  const lookAt = r => { const [id, name] = LOOKS.find(l => r >= l[2]); return { id, name }; };
+  const look = (b, a = current(b)) => lookAt(rating(b, a));
+  const outcomeOf = (b, a = current(b)) => (score(b, a) > 0 ? 'complete' : 'ruin');
+  /* Floors a perfect run would build, and the fewest a design can stand on. */
+  const FULL = { 7: 3, 14: 7, 30: 11, 60: 18, 90: 24 };
+  const band = d => (d <= 7 ? 0 : d <= 30 ? 1 : 2);
+  const fullFloors = b => FULL[b.duration];
+  const floors = (b, a = current(b)) => Math.max([2, 4, 8][band(b.duration)], Math.round(fullFloors(b) * Math.max(0, rating(b, a))));
   const totalKept = b => b.attempts.reduce((s, a) => s + count(a, 'y'), 0);
   const dayNumber = (b, today) => Math.max(1, Math.min(b.duration, daysBetween(current(b).start, today) + 1));
-  const lapseLimit = b => Math.max(4, Math.min(10, Math.round(b.duration / 4)));
   const isPending = (b, today) => {
     const a = current(b);
     return a.status === 'building' && today >= a.start && today <= endOf(b) && !a.checks[today];
   };
 
-  /* Size is ambition: total minutes promised, on a log scale from a corner cafe (0) to a landmark (1). */
-  const commitment = b => b.duration * b.minutes;
-  const sizeScore = b => Math.max(0, Math.min(1, Math.log(commitment(b) / 50) / Math.log(5400 / 50)));
+  const fillBlanks = (a, from, to, v) => { for (let k = from; k < to; k = addDays(k, 1)) if (!a.checks[k]) a.checks[k] = v; };
 
-  /* Days since anything was recorded, not counting today. */
-  function silence(b, today) {
-    const a = current(b);
-    let from = addDays(a.start, -1);
-    for (const k of Object.keys(a.checks)) if (k > from) from = k;
-    if (a.reopened && addDays(a.reopened, -1) > from) from = addDays(a.reopened, -1);
-    return Math.max(0, daysBetween(from, today) - 1);
-  }
-
-  /* Decide whether a site is finished, has fallen quiet, or carries on. Returns the new status if it changed. */
+  /* A day that passes unanswered becomes a missed day, which can still be corrected. When the term is over, the score
+     decides what stands: closed at once if the last day is answered on the day, otherwise after one day for corrections. */
   function settle(b, today) {
-    const a = current(b);
+    const a = current(b), end = endOf(b);
     if (a.status !== 'building') return null;
-    const end = endOf(b), enough = kept(b) >= needed(b);
-    const recorded = Object.keys(a.checks).length;
-    const close = (status, ended, reason) => { a.status = status; a.ended = ended; if (reason) a.reason = reason; return status; };
-    if (enough && (a.checks[end] || today > end)) return close('complete', end);
-    if (recorded >= b.duration) return close('ruin', end, 'short');
-    if (today > addDays(end, 1)) return close('ruin', end, 'short'); // one day's grace to fill in blanks
-    if (today <= end && silence(b, today) >= lapseLimit(b)) return close('ruin', today, 'lapsed');
-    return null;
+    fillBlanks(a, a.start, today > end ? addDays(end, 1) : today, 'm');
+    if (!(today === end && a.checks[end]) && today <= addDays(end, 1)) return null;
+    a.status = outcomeOf(b); a.ended = end; return a.status;
   }
 
   /* ---- mutations ---- */
@@ -65,9 +61,9 @@
     if (value) a.checks[day] = value; else delete a.checks[day];
     return true;
   }
-  function abandon(b, today) { const a = current(b); if (a.status === 'building') Object.assign(a, { status: 'ruin', ended: today, reason: 'abandoned' }); }
-  const canReopen = (b, today) => { const a = current(b); return a.status === 'ruin' && a.reason !== 'short' && today <= endOf(b); };
-  function reopen(b, today) { if (canReopen(b, today)) { const a = current(b); a.status = 'building'; a.ended = null; delete a.reason; a.reopened = today; } }
+  function abandon(b, today) { const a = current(b); if (a.status === 'building') Object.assign(a, { status: outcomeOf(b), ended: today, reason: 'abandoned' }); }
+  const canReopen = (b, today) => { const a = current(b); return a.status !== 'building' && a.reason && a.reason !== 'short' && today <= endOf(b); };
+  function reopen(b, today) { if (canReopen(b, today)) { const a = current(b); fillBlanks(a, a.ended, today, 'n'); a.status = 'building'; a.ended = null; delete a.reason; a.reopened = today; } } // the pause counts as rest
   function renovate(b, today) { if (current(b).status === 'ruin') b.attempts.push(newAttempt(today)); }
   const newAttempt = start => ({ start, checks: {}, status: 'building', ended: null });
 
@@ -79,10 +75,10 @@
     ['Upper Terraces', 'Quai des Arts', 'Fairweather', 'West Lawns'],
   ];
   const ring = (i, j) => Math.max(Math.abs(i), Math.abs(j));
-  const band = r => (r <= 1 ? 0 : Math.floor(r / 2));           // rings 0-1, 2-3, 4-5, 6-7 ...
+  const zone = r => (r <= 1 ? 0 : Math.floor(r / 2));           // rings 0-1, 2-3, 4-5, 6-7 ...
   const sector = (i, j) => (j < 0 && -j >= Math.abs(i) ? 0 : i > 0 && i >= Math.abs(j) ? 1 : j > 0 && j >= Math.abs(i) ? 2 : 3);
   function districtOf([i, j]) {
-    const b = band(ring(i, j));
+    const b = zone(ring(i, j));
     if (!b) return { id: '0', name: DISTRICTS[0][0] };
     const s = sector(i, j), names = DISTRICTS[Math.min(b, 3)];
     return { id: `${b}-${s}`, name: names[s] + (b > 3 ? ` ${b - 1}` : '') };
@@ -91,7 +87,7 @@
   const order = (() => {
     const rest = [];
     for (let i = -11; i <= 11; i++) for (let j = -11; j <= 11; j++) if (ring(i, j) > 1) rest.push([i, j]);
-    rest.sort((p, q) => band(ring(...p)) - band(ring(...q)) || sector(...p) - sector(...q)
+    rest.sort((p, q) => zone(ring(...p)) - zone(ring(...q)) || sector(...p) - sector(...q)
       || Math.hypot(...p) - Math.hypot(...q) || p[0] - q[0] || p[1] - q[1]);
     return CORE.concat(rest);
   })();
@@ -110,15 +106,15 @@
 
   /* ---- example buildings ---- */
   function examples(today) {
-    const fill = (start, n, no) => { const c = {}; for (let i = 0; i < n; i++) c[addDays(start, i)] = no.includes(i) ? 'n' : 'y'; return c; };
+    const fill = (start, n, no, miss = []) => { const c = {}; for (let i = 0; i < n; i++) c[addDays(start, i)] = miss.includes(i) ? 'm' : no.includes(i) ? 'n' : 'y'; return c; };
     const s1 = addDays(today, -52), s2 = addDays(today, -38), s3 = addDays(today, -74);
     return [
       { id: 'ex-library', example: true, action: 'read 20 pages before bed', minutes: 30, duration: 30, category: 'Learning', seed: 11, plot: [0, 0],
-        attempts: [{ start: s1, checks: fill(s1, 30, [6, 13, 14, 25]), status: 'complete', ended: addDays(s1, 29) }] },
+        attempts: [{ start: s1, checks: fill(s1, 30, [6, 14, 25]), status: 'complete', ended: addDays(s1, 29) }] },
       { id: 'ex-tower', example: true, action: 'write one page of the business plan', minutes: 45, duration: 60, category: 'Work', seed: 4, plot: [0, -1],
-        attempts: [{ start: s2, checks: fill(s2, 38, [4, 11, 19, 20, 33]), status: 'building', ended: null }] },
+        attempts: [{ start: s2, checks: fill(s2, 38, [4, 11, 19, 33], [20]), status: 'building', ended: null }] },
       { id: 'ex-ruin', example: true, action: 'sketch something on the tram', minutes: 20, duration: 30, category: 'Creative', seed: 8, plot: [-1, 0],
-        attempts: [{ start: s3, checks: fill(s3, 15, [3, 8, 11, 12, 14]), status: 'ruin', ended: addDays(s3, 22), reason: 'lapsed' }] },
+        attempts: [{ start: s3, checks: fill(s3, 30, [3, 8], [2, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]), status: 'ruin', ended: addDays(s3, 29) }] },
     ];
   }
   /* Examples stay "today-relative" so the demo site never quietly lapses. */
@@ -137,6 +133,13 @@
 
   const fresh = today => ({ app: 'pact-city', version: VERSION, buildings: examples(today), examplesDay: today, lastCensus: today });
 
+  /* Cities saved before scoring. Finished buildings keep their blanks as rest, so nothing already earned is marked down. */
+  function upgrade(b) {
+    const a = current(b); if (a.status === 'building') return;
+    if (a.status === 'ruin') fillBlanks(a, a.start, a.ended < endOf(b) ? a.ended : addDays(endOf(b), 1), 'm');
+    a.status = outcomeOf(b);
+  }
+
   /* ---- import: accept only what we recognise ---- */
   function parse(data) {
     if (!data || typeof data !== 'object' || data.app !== 'pact-city' || !Array.isArray(data.buildings)) throw new Error('This does not look like a PACiTy file.');
@@ -154,9 +157,9 @@
       const attempts = b.attempts.map((a, i) => {
         if (!a || !isKey(a.start) || !['building', 'complete', 'ruin'].includes(a.status)) bad('its dates are damaged');
         if (a.status !== 'building' && !isKey(a.ended)) bad('its end date is missing');
-        if (i < b.attempts.length - 1 && a.status !== 'ruin') bad('its history is out of order');
+        if (i < b.attempts.length - 1 && a.status === 'building') bad('its history is out of order');
         const end = addDays(a.start, b.duration - 1), checks = {};
-        for (const [k, v] of Object.entries(a.checks || {})) if (isKey(k) && k >= a.start && k <= end && (v === 'y' || v === 'n')) checks[k] = v;
+        for (const [k, v] of Object.entries(a.checks || {})) if (isKey(k) && k >= a.start && k <= end && (v === 'y' || v === 'n' || v === 'm')) checks[k] = v;
         const o = { start: a.start, checks, status: a.status, ended: a.status === 'building' ? null : a.ended };
         if (['lapsed', 'abandoned', 'short'].includes(a.reason)) o.reason = a.reason;
         if (isKey(a.reopened)) o.reopened = a.reopened;
@@ -172,6 +175,7 @@
       out.push(o);
     });
     for (const b of out) if (!b.plot) b.plot = nextPlot(out.filter(o => o.plot));
+    if (!(data.version >= 2)) out.forEach(upgrade);
     return { app: 'pact-city', version: VERSION, buildings: out, examplesDay: isKey(data.examplesDay) ? data.examplesDay : null, lastCensus: isKey(data.lastCensus) ? data.lastCensus : null };
   }
 
@@ -211,8 +215,8 @@
     return c;
   }
 
-  const api = { DURATIONS, CATEGORIES, VERSION, keyOf, toDate, addDays, daysBetween, current, endOf, needed, kept, rested, totalKept, dayNumber, lapseLimit,
-    isPending, commitment, sizeScore, silence, settle, check, abandon, canReopen, reopen, renovate, districtOf, nextPlot, create, cleanAction, examples,
+  const api = { DURATIONS, CATEGORIES, VERSION, keyOf, toDate, addDays, daysBetween, current, endOf, kept, rested, missed, score, rating, LOOKS, look, lookAt, band, fullFloors, floors, totalKept, dayNumber,
+    isPending, settle, check, abandon, canReopen, reopen, renovate, districtOf, nextPlot, create, cleanAction, examples,
     shiftExamples, fresh, parse, guessCategory, guessMinutes, census };
   root.Model = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
