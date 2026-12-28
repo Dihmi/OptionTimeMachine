@@ -49,7 +49,7 @@
     }
 
     /* ---------- baking ---------- */
-    const quant = s => Math.min(150, Math.pow(1.3, Math.ceil(Math.log(s) / Math.log(1.3))));
+    const quant = (s, most = 150) => Math.min(most, Math.pow(1.3, Math.ceil(Math.log(s) / Math.log(1.3))));
     function bake(w0, h0, ax, ay, s, draw, e = to) {
       const c = document.createElement('canvas'); c.width = Math.ceil(w0 * s); c.height = Math.ceil(h0 * s);
       const x = c.getContext('2d'); x.setTransform(s, 0, 0, s, ax * s, ay * s); x.lineJoin = 'round';
@@ -57,7 +57,7 @@
     }
     let budget = 0;
     function sprite(id, sig, scale, spec) { // keep the old picture until there is time to paint the new one
-      const s = quant(scale), full = `${sig}|${s}|${envKey}`; let o = sprites.get(id);
+      const s = quant(scale, id.startsWith('tfig') ? 1400 : cam.z > 130 ? 330 : 150), full = `${sig}|${s}|${envKey}`; let o = sprites.get(id);
       if (o && o.full === full) return o;
       if (o && (budget <= 0 || gesture.busy && o.sig === sig)) return o;
       const t0 = performance.now(); o = bake(spec.w, spec.h, spec.ax, spec.ay, s, spec.draw); o.full = full; o.sig = sig; sprites.set(id, o); budget -= performance.now() - t0;
@@ -78,8 +78,8 @@
     function trunk(g) { g.ctx.strokeStyle = g.col('#84664c', .4); g.ctx.lineWidth = .06; g.ctx.beginPath(); g.ctx.moveTo(0, 0); g.ctx.lineTo(0, -.5); g.ctx.stroke(); }
     function puff(g, list, col) { const c = g.ctx, s = g.env.kL >= g.env.kR ? -1 : 1; for (const [x, y, r] of list) { c.fillStyle = g.col(col, .02); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } for (const [x, y, r] of list) { c.fillStyle = g.col(col, .85); c.beginPath(); c.arc(x + s * r * .2, y - r * .2, r * .72, 0, 7); c.fill(); } }
     function tree(kind, x, y, size, seed) { // x, y in projected units
-      const T = TREES[kind], o = sprite('tree' + kind, 'tree', Math.min(60, cam.z) * dpr, { w: T.w, h: T.h, ax: T.w / 2, ay: T.h - .1, draw: T.d });
-      ctx.save(); ctx.translate(x, y); ctx.transform(size, 0, calm.matches ? 0 : -Math.sin(t * .9 + seed) * .035 - Math.sin(t * 2.3 + seed * 2) * .012, size, 0, 0); put(o, 0, 0); ctx.restore();
+      const T = TREES[kind], o = cam.z > 130 ? null : sprite('tree' + kind, 'tree', Math.min(60, cam.z) * dpr, { w: T.w, h: T.h, ax: T.w / 2, ay: T.h - .1, draw: T.d });
+      ctx.save(); ctx.translate(x, y); ctx.transform(size, 0, calm.matches ? 0 : -Math.sin(t * .9 + seed) * .035 - Math.sin(t * 2.3 + seed * 2) * .012, size, 0, 0); if (o) put(o, 0, 0); else T.d(new G(ctx, env)); ctx.restore();
     }
 
     /* ---------- the land: rebuilt only when the city changes ---------- */
@@ -285,6 +285,20 @@
       ctx.restore();
     }
 
+    /* ---------- characters: from afar a few strong shapes, close up the figure of their own print ---------- */
+    let guests = []; // { id, x, y, tall, flat, hidden, wet }
+    function figure(g, q) {
+      const A = window.Art, { box: [bx, by, bw, bh], foot } = A.BODY[q.id], u = q.tall / 342, z = cam.z, px = q.tall * z, near = smooth(clamp((px - 58) / 30, 0, 1)), [x, y] = proj(q.x, q.y, q.wet ? -.02 : .05), deep = q.hidden && A.BODY[q.id].hides || by + bh;
+      const get = n => sprite(`tfig ${q.id} ${n}`, [n, q.flat, q.hidden].join(), Math.min(1000, z) * dpr, { w: (bw + 20) * u, h: (bh + 20) * u, ax: (foot - bx + 10) * u, ay: (deep - by + 10) * u, draw(p) {
+        const c = p.ctx; c.save(); c.scale(u, u); c.translate(-foot, -deep); A.stand(c, q.id, { near: n, flat: q.flat, hidden: q.hidden }); c.restore();
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = css([22, 26, 62], .34 * p.env.night); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.fillStyle = css(p.env.low, .07); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); // the light of the hour
+      } });
+      ctx.save(); ctx.translate(x, y + (q.wet && !calm.matches ? Math.sin(t * 1.4) * .006 : 0));
+      if (q.wet) { ctx.lineWidth = .012; for (const r of [1, 1.45]) { ctx.strokeStyle = css(mixC([240, 252, 248], env.mid, env.night * .5), .75 / r); ctx.beginPath(); ctx.ellipse(0, 0, bw * u * .42 * r, bw * u * .12 * r, 0, 0, 7); ctx.stroke(); } }
+      else { ctx.fillStyle = 'rgba(40,36,64,.26)'; ctx.beginPath(); ctx.ellipse(.03, -.005, bw * u * .42, bw * u * .13, 0, 0, 7); ctx.fill(); }
+      if (near < 1) put(get(false), 0, 0); if (near > 0) put(get(true), 0, 0, near); ctx.restore();
+    }
+
     /* ---------- birds, balloon, near clouds ---------- */
     const flocks = Array.from({ length: 3 }, (_, i) => ({ o: hash(i + 2) * 60, y: hash(i + 9), n: 4 + i * 2 }));
     function petals() {
@@ -441,7 +455,7 @@
       ctx.fillStyle = g.col('#a39c8f', .15); ctx.fill(land.wall); ctx.save(); ctx.translate(0, .28); ctx.fillStyle = g.col('#bdb5a5', .45); ctx.fill(land.top); ctx.restore(); ctx.fillStyle = T('#eee4cf'); ctx.fill(land.top); ctx.fillStyle = T('#b9c795'); ctx.fill(land.sand); ctx.fillStyle = T('#a3b983'); ctx.fill(land.grass);
       ctx.fillStyle = T('#cbc6bb'); ctx.fill(land.road); ctx.strokeStyle = T('#f2ece0', .8); ctx.lineWidth = .035; ctx.setLineDash([.22, .2]); ctx.stroke(land.dash); ctx.setLineDash([]); ctx.fillStyle = T('#f6ecd6', .85); ctx.fill(land.zebra);
       ctx.fillStyle = g.col('#b5ad9d', .3); ctx.fill(land.kerb); ctx.fillStyle = T('#e7e0d1'); ctx.fill(land.walk);
-      for (const p of shown) { const b = byPlot.get(p.join()), [u, v] = proj(...cen(p), .05), o = sprite('base' + p.join(), (b ? b.id + M.current(b).status : list.length ? 'park' : 'empty'), Math.min(80, z) * dpr, { w: 7, h: 4.6, ax: 3.5, ay: 2.4, draw: q2 => drawBase(q2, p, b) }); if (Math.abs(ox + u * z - W / 2) < W / 2 + 4 * z) put(o, u, v); }
+      for (const p of shown) { const b = byPlot.get(p.join()), [u, v] = proj(...cen(p), .05); if (z > 130) { if (Math.abs(ox + u * z - W / 2) < W / 2 + 3.6 * z && Math.abs(oy + v * z - H / 2) < H / 2 + 2.2 * z) { ctx.save(); ctx.translate(u, v); drawBase(g, p, b); ctx.restore(); } continue; } const o = sprite('base' + p.join(), (b ? b.id + M.current(b).status : list.length ? 'park' : 'empty'), Math.min(80, z) * dpr, { w: 7, h: 4.6, ax: 3.5, ay: 2.4, draw: q2 => drawBase(q2, p, b) }); if (Math.abs(ox + u * z - W / 2) < W / 2 + 4 * z) put(o, u, v); }
       ctx.save(); ctx.clip(land.top); ctx.fillStyle = css(mixC([48, 40, 78], env.seaN, .3), env.sh); ctx.fill(land.shadow);
       if (env.night < .8 && !calm.matches) for (let i = 0; i < 2; i++) { const R = bounds.a + 6, x = ((t * .5 + i * R * 1.5) % (R * 3)) - R * 1.5 + c0[0], y = c0[1] + (i ? 3 : -2), gr = ctx.createRadialGradient(x, y, 0, x, y, 5); gr.addColorStop(0, 'rgba(50,60,90,.12)'); gr.addColorStop(.6, 'rgba(50,60,90,.08)'); gr.addColorStop(1, 'rgba(50,60,90,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(0, y * .5); ctx.scale(1, .5); ctx.fillRect(x - 5, y - 5, 10, 10); ctx.restore(); }
       ctx.restore();
@@ -456,13 +470,14 @@
       for (const l of lamps) if (vis(l.x, l.y, 2)) items.push([l.x + l.y, 2, l]);
       for (const c of cars) { drive(c, dt); if (vis(c.x, c.y, 1)) items.push([c.x + c.y, 3, c]); }
       if (z > 20) for (const w of walkers) { w.p += w.v * dt; [w.x, w.y] = walkPos(w); if (vis(w.x, w.y, 1)) items.push([w.x + w.y, 4, w]); }
+      for (const q of guests) if (vis(q.x, q.y, 1)) items.push([q.x + q.y, 6, q]);
       items.sort((a, b) => a[0] - b[0]);
       for (const [, kind, o] of items) {
-        if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g);
+        if (kind === 0) drawPlot(g, o); else if (kind === 1) { const [x, y] = proj(o.x, o.y); tree(o.k, x, y, o.s, o.r); } else if (kind === 3) car(g, o); else if (kind === 4) person(g, o); else if (kind === 5) seaGate(g); else if (kind === 6) figure(g, o);
         else { g.post(o.x, o.y, .05, .56, .045, '#3c3a40'); const [x, y] = proj(o.x, o.y, .72); ctx.fillStyle = env.night > .15 ? '#ffe3a4' : g.col('#fbf5e8', .8); ctx.fillRect(x - .055, y - .09, .11, .19); ctx.fillStyle = g.col('#c2432e', .5); ctx.beginPath(); ctx.moveTo(x - .11, y - .08); ctx.lineTo(x, y - .17); ctx.lineTo(x + .11, y - .08); ctx.fill(); ctx.fillRect(x - .06, y + .08, .12, .025); if (env.night > .05) { glow(x, y, .75, env.night * .75); ctx.save(); ctx.translate(...proj(o.x, o.y)); ctx.scale(1, .5); glow(0, 0, 1.1, env.night * .35); ctx.restore(); } }
       }
       particles(real); if (bare) plates = []; else { namesOn = hidden() ? Math.max(0, namesOn - real * 1.6) : Math.min(1, namesOn + real * 5); markers(g); names(ox, oy); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flying(ox, oy); if (z < 70) nearClouds(); petals();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (z < 150) flying(ox, oy); if (z < 70) nearClouds(); petals();
       const nr = cam.tz > homeZ * 1.22; if (nr !== near) { near = nr; hooks.onNear(nr); }
     }
 
@@ -470,8 +485,8 @@
     const gesture = { down: false, busy: false }, ptr = new Map(); let moved = 0, pinch = null, lastMove = 0;
     const toWorld = (sx, sy) => [(sx - W / 2 - off.x) / cam.z + cam.x, (sy - H / 2 - off.y) / cam.z + cam.y];
     const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const maxZ = 120, minZ = () => Math.min(26, homeZ, clamp(Math.min(W, H * 1.5) / (bounds.a + bounds.b) / 2.1, 6, 26));
-    function zoomAt(sx, sy, f) { const z0 = cam.tz, z1 = clamp(z0 * f, minZ(), maxZ), dx = sx - W / 2 - off.x, dy = sy - H / 2 - off.y; cam.tx += dx / z0 - dx / z1; cam.ty += dy / z0 - dy / z1; cam.tz = z1; cam.vx = cam.vy = 0; }
+    const minZ = () => Math.min(26, homeZ, clamp(Math.min(W, H * 1.5) / (bounds.a + bounds.b) / 2.1, 6, 26));
+    function zoomAt(sx, sy, f) { const z0 = cam.tz, z1 = clamp(z0 * f, minZ(), guests.length ? 480 : 120), dx = sx - W / 2 - off.x, dy = sy - H / 2 - off.y; cam.tx += dx / z0 - dx / z1; cam.ty += dy / z0 - dy / z1; cam.tz = z1; cam.vx = cam.vy = 0; }
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, local(e)); if (ptr.size === 1) { moved = 0; gesture.down = true; cam.vx = cam.vy = 0; canvas.classList.add('grab'); } else { moved = 99; pinch = null; } });
     canvas.addEventListener('pointermove', e => {
       const q = local(e), o = ptr.get(e.pointerId);
@@ -516,6 +531,7 @@
       setHour, resize, frameCity, visit, step,
       setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; }, bare(on) { bare = on; showNames(); }, showNames, labels(mode) { if (mode !== nameMode) { nameMode = mode; showNames(); } },
       play(kind, b, fromP) { anims.set(b.id, { kind, t: 0, dt: 0, from: fromP || 0 }); const h = builtHeight(b); if (kind === 'yes') { burst(...heart(b, h), 14, 'spark'); burst(...heart(b), 12, 'dust'); } if (kind === 'found' || kind === 'fall') burst(...heart(b), 22, 'dust'); if (kind === 'finish') setTimeout(() => { const q = heart(b, B.plan(b).peak); burst(q[0], q[1], 90, 'conf'); burst(q[0], q[1] + 1, 60, 'conf'); }, calm.matches ? 0 : 2100); },
+      invite(l) { guests = l; }, look(x, y, z, up = 0) { const [u, v] = proj(x, y, up); cam.x = cam.tx = u; cam.y = cam.ty = v; cam.z = cam.tz = z; cam.vx = cam.vy = 0; }, nudge(x, y) { cam.x = cam.tx += x / cam.z; cam.y = cam.ty += y / cam.z; },
       gone(b) { burst(...heart(b), 30, 'dust'); burst(...heart(b, 1), 12, 'dust'); },
       rest(b) { burst(...heart(b, .6), 3, 'lantern'); },
       stop(b) { anims.delete(b.id); }, zoom(f) { zoomAt(W / 2 + off.x, H / 2 + off.y, f); }, pan(x, y) { cam.vx += x * 9; cam.vy += y * 9; },
