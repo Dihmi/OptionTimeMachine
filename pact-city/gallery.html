@@ -32,6 +32,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 .pickers{display:grid;gap:12px;margin-top:16px}#d-says{min-height:1.5em;color:var(--ink)}
 .asks{padding:0;margin:20px 0 0;list-style:none;counter-reset:q;max-width:860px}.asks li{counter-increment:q;display:grid;grid-template-columns:52px 1fr;border-top:1px solid var(--well);padding:16px 0}.asks li::before{content:counter(q);font:500 32px/1 "Shippori Mincho",Georgia,serif;color:var(--go);font-variant-numeric:lining-nums}.asks b{font:500 21px/1.25 "Shippori Mincho",Georgia,serif}.asks p{margin-top:4px}
 @media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.idea h2{font-size:30px}}
+.scroll{overflow-x:auto;margin-top:16px}table{border-collapse:collapse;width:100%;max-width:1000px;font-variant-numeric:tabular-nums lining-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--well);white-space:nowrap;font-size:15px}thead th{color:var(--soft);font-weight:500;font-size:14px}tbody th{font-weight:700}td{min-width:92px}td i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--go);margin-bottom:4px}td.t{color:var(--soft);vertical-align:bottom}#d-odds tbody th{vertical-align:bottom}
+.pickers .bar{position:static;margin:0;padding:0}.pickers fieldset{margin:0}
 </style>
 </head>
 <body><main>
@@ -68,43 +70,39 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 <div class="strip" id="g-strip"></div>
 </section>
 <section id="v-drafts" hidden>
-<p>Three ideas to discuss. Nothing on this page is in the game yet, and the pictures are first sketches. It gives away every secret, so keep it away from anyone who should discover them alone.</p>
+<p>Second round, with your decisions worked in. Nothing on this page is in the game yet. It gives away every secret, so keep it away from anyone who should discover them alone.</p>
 <div class="idea"><h2>1. A citizen who is you</h2>
-<p>You pick a character. From then on it lives in your city and spends each day somewhere else. The game never says so.</p>
+<p>You pick a character in Settings, titled only "Your citizen". It spends each day somewhere else in the city, always in plain view. Double click it and it waves. The game never mentions any of this.</p>
 <div class="cards" id="d-people"></div>
-<h3>How it would work</h3>
-<ul class="pts"><li><b>Choosing.</b> A row of faces in Settings, under Your city, titled only "Your citizen". That is the single clue.</li><li><b>Hiding.</b> The date picks the place, so it stays put all day and moves at midnight. It is always in plain view, never behind a building, because the city cannot be turned.</li><li><b>Places.</b> Fishing from the shore, reading in the rock garden, feeding the carp, waiting at a crossing, sheltering under a tree in the rain, sitting on a roof edge, waving from a boat. About fifteen, some easy and some mean.</li><li><b>Finding.</b> Double click it and it looks up and waves, with a few petals. No message. After seven different places it starts carrying a small lantern at night.</li></ul></div>
+<h3>The face is the hint</h3>
+<p>Your citizen normally smiles. A flat mouth means that a visitor you have not found yet is in the city right now. It is the only hint in the game, and you have to find your citizen and zoom in to read it.</p>
+<div class="cards" id="d-faces"></div></div>
 <div class="idea"><h2>2. Weather</h2>
-<p>The sky changes every three hours and follows the real seasons. These are live previews over one of your buildings.</p>
+<p>Invented by the game, changing every three hours and following the seasons. It never depends on your score. Lightning is a slow glow, never a flash.</p>
 <div class="cards sky" id="d-sky"></div>
-<h3>How it would work</h3>
-<ul class="pts"><li><b>Never a judgement.</b> The weather has nothing to do with your score. A storm must not feel like a punishment for a missed day.</li><li><b>The city reacts.</b> Umbrellas open, boats head for shore, windows light up earlier, cats vanish. This is what makes it feel alive, more than the rain itself.</li><li><b>Gentle.</b> Lightning is a slow glow, with no flashing. Rain and snow stand still for people who ask their device for less motion.</li><li><b>A setting.</b> Weather on, or always clear, in the Display tab.</li></ul></div>
+<h3>How likely is each one?</h3>
+<p>The chance for each three-hour spell. Storms and rainbows are now much rarer: over the year storms went from 5.5% to about 2%, and rainbows from 2.5% to 1%. The last column is for someone who opens the app twice a day.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Chance of each kind of weather"><table id="d-odds"></table></div></div>
 <div class="idea"><h2>3. Mythical visitors</h2>
-<p>Sixteen creatures, each with its own place and conditions. Double click one to keep it as a trophy. Your ideas are all here, joined by some from Japanese folklore.</p>
-<h3>Who could be out?</h3>
-<p>Choose a weather, then an hour. Those who could appear stay lit.</p>
-<div class="pickers"><div class="bar" style="position:static;margin:0;padding:0"><div id="d-w" role="group" aria-label="Weather"></div></div><label class="lab" for="d-h"><span>Time of day</span><output id="d-hour"></output></label><input id="d-h" type="range" min="0" max="23" step="1" value="21"></div>
+<p>Sixteen creatures, each tied to a weather and to one or more of the four times on the game's light button. The portrait is what you win. "In the city" shows how little of it you would see before that.</p>
+<div class="pickers"><div class="bar"><div id="d-look" role="group" aria-label="View"></div><button id="d-show" aria-pressed="false">Show me where</button></div>
+<fieldset><legend>Weather</legend><div id="d-w"></div></fieldset><fieldset><legend>Time</legend><div id="d-t"></div></fieldset></div>
 <p id="d-says" aria-live="polite"></p>
 <div class="cards" id="d-myth"></div>
 <h3>How it would work</h3>
-<ul class="pts"><li><b>One at a time.</b> When the conditions are right there is a chance that one creature comes, and it stays until the weather changes. The chance is 30% for common and uncommon ones, 35% for rare ones, and 60% for the two legends, whose weather is rare enough already.</li><li><b>Small and still.</b> Each is about the size of a street lamp and moves a little every few seconds. The sea dragon is the exception.</li><li><b>The catch.</b> It looks at you, does its own small trick, and flies off to the trophy shelf.</li><li><b>The shelf.</b> Its button does not exist until your first find. It shows what you have, with the date and the weather, and never how many are left.</li><li><b>Only for fun.</b> Trophies do not add points. The buildings should go on telling the truth about your PACTs.</li></ul>
-<h3>Would people really find them?</h3>
-<p>I ran these rules through 1,500 simulated years for someone who opens the app twice a day at random times and notices a creature half the time. These are the typical results.</p>
-<ul class="rules" id="d-sim"><li><b>2</b><span>First week</span><em>The first find comes around day three.</em></li><li><b>6</b><span>First month</span><em>Mostly the common ones.</em></li><li><b>15</b><span>First year</span><em>About one player in four has all sixteen.</em></li></ul>
-<p>There is one flaw. Someone who always opens the app at the same hours can never meet some of them. With a visit around 8 and another around 21 every day, the tanuki, the lantern cat and the dream eater stay out of reach. Question 5 below is about that.</p></div>
-<div class="idea"><h2>What I need from you</h2>
-<p>Answer by number, or just say "go with your suggestions".</p>
+<ul class="pts"><li><b>Before you find it.</b> When its weather and time are right, there is a chance that it is there: 30% for common and uncommon ones, 35% for rare ones, 60% for the two legends. Only one undiscovered creature hides at a time.</li><li><b>Finding it.</b> Double click it. It looks at you, does its own small trick and becomes a trophy. Anywhere else, a double click still brings the labels back.</li><li><b>After that.</b> It is always there whenever its weather and time are right, and no longer hard to see. Several can be out together.</li><li><b>The light button counts.</b> Switching to night brings out the night creatures, as long as the weather suits them. The weather itself cannot be forced.</li><li><b>Trophies.</b> No points. The shelf appears with your first find and never says how many are left.</li></ul>
+<h3>How long would it take?</h3>
+<p>I ran these rules through 1,500 simulated players for each row. They open the app twice a day, around 8 and 21, and spot a hidden creature one time in three. The numbers are typical finds out of sixteen.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Typical finds"><table><thead><tr><th scope="col">Player</th><th scope="col">First week</th><th scope="col">First month</th><th scope="col">Three months</th><th scope="col">First year</th></tr></thead><tbody><tr><th scope="row">Never uses the light button</th><td>1</td><td>4</td><td>7</td><td>10</td></tr><tr><th scope="row">Tries all four times at every visit</th><td>4</td><td>9</td><td>13</td><td>16</td></tr></tbody></table></div>
+<p>So fixed times work: the light button puts every creature within reach. Without it, the tanuki, the lantern cat, the tengu and the phoenix chick would never appear for this player.</p></div>
+<div class="idea"><h2>Still open</h2>
 <ol class="asks">
-<li><div><b>Which characters stay?</b><p>I suggest all eight, with the cat in a raincoat as the starting one.</p></div></li>
-<li><div><b>Does finding your citizen give anything?</b><p>I suggest only the wave and, later, the lantern. A counter or a trophy would give the secret away.</p></div></li>
-<li><div><b>Invented weather, or the real weather outside?</b><p>I suggest invented. Real weather needs your location and an outside service, and someone in a dry place would never meet the kappa.</p></div></li>
-<li><div><b>Which creatures stay, go or are missing?</b><p>I suggest starting with all sixteen. New ones can be added later without touching the rest.</p></div></li>
-<li><div><b>What about people with fixed habits?</b><p>I suggest that a creature you have not met after two months starts to wander outside its usual hours, but keeps its weather.</p></div></li>
-<li><div><b>Should there be any hint at all?</b><p>I suggest one: walkers stop and look towards a visitor. No text, no badge.</p></div></li>
-<li><div><b>Double click or single click?</b><p>I suggest a double click, as you said. On a creature it catches it, and anywhere else it still brings the labels back.</p></div></li>
+<li><div><b>Should the flat mouth be only for creatures you have not found?</b><p>I suggest yes. Found creatures come back every time, so otherwise your citizen would hardly ever smile again.</p></div></li>
+<li><div><b>Are they hidden well enough, or too well?</b><p>Look at "In the city" first, then press "Show me where". Tell me which ones to make easier or harder.</p></div></li>
+<li><div><b>Is the paper bat right?</b><p>It replaces the ghost and hangs in a row of dark lanterns, away from the haunted house, which already has bats flying around it.</p></div></li>
 </ol>
-<h3>Suggested order</h3>
-<p>Weather first, because the creatures depend on it. Then your citizen. Then the creatures and the shelf together.</p></div>
+<h3>Order of work</h3>
+<p>Weather first, then your citizen, then the creatures with the trophy shelf.</p></div>
 </section>
 </main>
 <script src="js/model.js"></script><script src="js/light.js"></script><script src="js/iso.js"></script><script src="js/buildings.js"></script><script src="js/scene.js"></script><script src="js/drafts.js"></script>
@@ -141,20 +139,29 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
     for (const [id, v] of [['g-cat', G.cat], ['g-days', G.days + ' days']]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.textContent === v);
   }
   /* ---- draft ideas: rules and sketches come from js/drafts.js ---- */
-  const D = window.Drafts, drawn = [], skies = [], myths = [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wx = { w: '', h: 21 };
+  const D = window.Drafts, drawn = [], skies = [], myths = [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wx = { w: '', t: '', look: 'Portrait', show: false };
   for (const [id, name] of D.PEOPLE) drawn.push([figure('d-people', name, ''), id]);
+  for (const [t, x, id, flat] of [['Smiling', 'Nobody new around', 'cat'], ['Flat mouth', 'Someone is hiding', 'cat', 1], ['Smiling', 'Nobody new around', 'gardener'], ['Flat mouth', 'Someone is hiding', 'gardener', 1]]) drawn.push([figure('d-faces', t, x), id, flat, 2.7]);
   const sample = pact('Relationships', 30, 30, 0); for (const w of D.WEATHER) skies.push([figure('d-sky', w.name, w.text), w.id]);
-  for (const q of D.CREATURES) { const c = figure('d-myth', q.name, ''), t = c.nextElementSibling; for (const [tag, x] of [['em', q.rarity[0].toUpperCase() + q.rarity.slice(1)], ['span', q.place + '.'], ['span', q.when + '.']]) { const e = document.createElement(tag); e.textContent = x; t.append(e); } c.setAttribute('aria-label', q.name); drawn.push([c, q.id]); myths.push([c.parentNode, q]); }
+  for (const q of D.CREATURES) { const c = figure('d-myth', q.name, ''), t = c.nextElementSibling; for (const [tag, x] of [['em', q.rarity[0].toUpperCase() + q.rarity.slice(1)], ['span', q.place + '.'], ['span', q.when + '.']]) { const e = document.createElement(tag); e.textContent = x; t.append(e); } c.setAttribute('aria-label', q.name); myths.push([c.parentNode, q, c]); }
+  { // odds: one hue, bar length and number say the same thing
+    const cap = q => q[0].toUpperCase() + q.slice(1), seasons = ['spring', 'summer', 'autumn', 'winter'], num = v => v ? (Number.isInteger(v) ? v : v < 5 ? v.toFixed(v * 4 % 2 ? 2 : 1) : v.toFixed(1)) + '%' : '\u2013', bar = v => `<td><i style="width:${v / 46 * 100}%"></i>${num(v)}</td>`;
+    $('d-odds').innerHTML = `<thead><tr><th scope="col">Weather</th>${seasons.map(q => `<th scope="col">${cap(q)}</th>`).join('')}<th scope="col">Whole year</th><th scope="col">You would see it</th></tr></thead><tbody>` + D.WEATHER.map(w => { const y = seasons.reduce((a, q) => a + w.share[q], 0) / 4, n = 50 / y; return `<tr><th scope="row">${w.name}</th>${seasons.map(q => bar(w.share[q])).join('')}${bar(y)}<td class="t">${w.id === 'snow' ? 'Every 4 days in winter' : n < 1.5 ? 'Most days' : `Every ${Math.round(n)} days`}</td></tr>`; }).join('') + '</tbody>';
+  }
+  const press = (id, v) => { for (const q of $(id).children) q.setAttribute('aria-pressed', q.dataset.v === v); }, TIME = Object.fromEntries(D.TIMES);
   const who = () => {
-    $('d-hour').textContent = String(wx.h).padStart(2, '0') + ':00'; const on = myths.filter(([f, q]) => { const ok = !wx.w || q.test({ ...wx, moon: true, before: 'rain' }); f.classList.toggle('dim', !ok); return ok; });
-    $('d-h').disabled = !wx.w; $('d-says').textContent = !wx.w ? 'Showing all sixteen.' : on.length ? `${on.length} could appear: ${on.map(q => q[1].name).join(', ')}.` : 'Nobody comes out in this weather at this hour.'; for (const q of $('d-w').children) q.setAttribute('aria-pressed', q.textContent === (D.WEATHER.find(z => z.id === wx.w)?.name || 'Everyone'));
+    const on = myths.filter(([f, q]) => { const ok = (wx.w ? [wx.w] : D.WEATHER.map(z => z.id)).some(w => (wx.t ? [wx.t] : Object.keys(TIME)).some(t => q.test({ w: w === 'sunshower' && t === 'night' ? 'rain' : w, t, moon: true, landmark: true, before: 'rain' }))); f.classList.toggle('dim', !ok); return ok; }), city = wx.look === 'In the city';
+    $('d-says').textContent = on.length === 16 ? 'Showing all sixteen.' : on.length ? `${on.length} could appear: ${on.map(q => q[1].name).join(', ')}.` : 'Nobody comes out in this weather at this time.';
+    press('d-w', wx.w); press('d-t', wx.t); press('d-look', wx.look); $('d-show').setAttribute('aria-pressed', wx.show); $('d-show').hidden = !city;
+    for (const [, q, c] of myths) city ? D.hide(c, q.id, wx.show) : D.sketch(c, q.id);
   };
-  for (const w of [{ id: '', name: 'Everyone' }, ...D.WEATHER]) { const q = document.createElement('button'); q.textContent = w.name; q.onclick = () => { wx.w = w.id; who(); }; $('d-w').append(q); } $('d-h').oninput = e => { wx.h = +e.target.value; who(); };
+  const choose = (id, key, list) => { for (const [v, l] of list) { const q = document.createElement('button'); q.textContent = l; q.dataset.v = v; q.onclick = () => { wx[key] = v; who(); }; $(id).append(q); } };
+  choose('d-look', 'look', [['Portrait', 'Portrait'], ['In the city', 'In the city']]); choose('d-w', 'w', [['', 'Any'], ...D.WEATHER.map(w => [w.id, w.name])]); choose('d-t', 't', [['', 'Any'], ...D.TIMES]); $('d-show').onclick = () => { wx.show = !wx.show; who(); };
   let ticking = 0; const air = t => { ticking = 0; if ($('v-drafts').hidden) return; for (const [c, id] of skies) { const r = c.getBoundingClientRect(); if (calm || r.bottom > 0 && r.top < innerHeight || !c.base) D.weather(c, id, sample, calm ? 9 : t / 1000 + 20, calm); } if (!calm) ticking = requestAnimationFrame(air); };
   const VIEWS = ['designs', 'growth', 'drafts'];
   const view = () => { const h = location.hash.slice(1), g = h === 'score' ? 'growth' : VIEWS.includes(h) ? h : 'designs'; for (const v of VIEWS) $('v-' + v).hidden = v !== g; for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.hash === '#' + g); draw(); };
   const draw = () => {
-    if (!$('v-drafts').hidden) { who(); for (const [c, id] of drawn) D.sketch(c, id); if (!ticking) ticking = requestAnimationFrame(air); return; }
+    if (!$('v-drafts').hidden) { who(); for (const q of drawn) D.sketch(...q); if (!ticking) ticking = requestAnimationFrame(air); return; }
     if (!$('v-growth').hidden) { grow(); for (const q of still) paint(...q); return; }
     document.body.classList.toggle('night', light === 'Night');
     for (const i of items) { const [y, m, site] = MODES[mode], b = pact(i.category, i.duration, Math.round(y * i.duration), Math.round(m * i.duration), site, 10 + step * 2 + i.pick), k = (b.haunted = mode === 'Haunted', 0) || window.Build.plan(b).kind; i.n.textContent = k; i.c.setAttribute('role', 'img'); i.c.setAttribute('aria-label', `${k}, ${mode}`); paint(i.c, b, Bu.plan(pact(i.category, i.duration, i.duration, 0, 0, b.seed)).peak); }
