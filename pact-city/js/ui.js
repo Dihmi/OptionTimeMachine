@@ -1,7 +1,7 @@
 /* PACiTy: interface. Panels, check-ins, storage. */
 (function () {
   'use strict';
-  const M = window.Model, B = window.Build, KEY = 'pact-city.v1', $ = id => document.getElementById(id);
+  const M = window.Model, B = window.Build, W = window.World, KEY = 'pact-city.v1', $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const plural = (n, w, p) => `${n} ${n === 1 ? w : p || w + 's'}`;
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -21,12 +21,29 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); saveBroken = false; } catch (e) { if (!saveBroken) toast('This browser is not letting the city save. Export a copy to keep it.'); saveBroken = true; } }
 
   /* ---------- scene ---------- */
-  const scene = window.Scene.make($('city'), { onTap: tap, onNear: v => document.body.classList.toggle('near', v), onHover: b => lightRow(b) });
+  const scene = window.Scene.make($('city'), { onTap: tap, onNear: v => document.body.classList.toggle('near', v), onHover: b => lightRow(b), onMeet: met });
   const LIGHTS = [['Your local time', null], ['Dawn', 6.8], ['Midday', 12.6], ['Golden hour', 17.4], ['Night', 21.6]]; let light = 0;
   const localHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const hour = () => LIGHTS[light][1] ?? (state.buildings.length ? localHour() : 17.4);
   function ambience(instant) {
-    const h = hour(); scene.setHour(h, instant); document.body.classList.toggle('night', h < 5.6 || h > 19.2);
+    const h = hour(); scene.setHour(h, instant); document.body.classList.toggle('night', h < 5.6 || h > 19.2); outside(h, instant);
+  }
+
+  /* ---------- the sky, your citizen and the visitors: the rules are in world.js ---------- */
+  let tried = {}; const testing = () => M.setting(state, 'trySky') !== 'auto' || M.setting(state, 'tryAll') !== 'auto';
+  function outside(h, instant) {
+    const now = new Date(), n = W.spellOf(now); if (!state.sky || state.sky.n !== n) { state.sky = W.advance(state.sky, n, Math.floor(Math.random() * 4294967296)); save(); }
+    const sky = state.sky, pick = M.setting(state, 'trySky'), all = M.setting(state, 'tryAll'), w = pick === 'auto' ? sky.now : pick; scene.setSky(w, pick === 'auto' ? W.white(sky) : w === 'snow', instant);
+    const known = testing() ? { ...state.found, ...tried } : state.found, q = { w, before: pick === 'auto' ? sky.before : 'rain', t: W.timeOf(h), moon: all !== 'auto' || W.fullMoon(now), landmark: state.buildings.some(b => M.current(b).status === 'complete' && M.look(b).id === 'landmark') };
+    const out = all === 'auto' ? W.visitors(sky, known, q) : W.CREATURES.filter(c => c.test(q)).map(c => ({ id: c.id, hidden: all === 'hiding' && !tried[c.id] }));
+    scene.company({ citizen: M.setting(state, 'citizen'), flat: out.some(c => c.hidden), out });
+  }
+  function met(id, hidden) { // somebody was double clicked. A visitor finishes its trick before the print is shown
+    if (!hidden) return; const test = testing(); setTimeout(() => { if (test) tried[id] = today; else { state.found = { ...state.found, [id]: today }; save(); } ambience(); if (!open) showVisitor(id, today, true); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 1900);
+  }
+  function showVisitor(id, day, fresh) {
+    const c = W.CREATURES.find(q => q.id === id); $('visitor').innerHTML = `<button type="button" class="close" data-close aria-label="Close">${X}</button><canvas id="visitor-print" role="img" aria-label="${esc(c.name)}, a woodblock print"></canvas><div><h2 id="visitor-title">${esc(c.name)}</h2><p>Found on ${esc(full(day))}.${fresh ? ' You can visit it in your almanac.' : ''}</p></div>`;
+    show('visitor'); window.Art.draw($('visitor-print'), id); $('visitor').querySelector('.close').focus({ preventScroll: true });
   }
   $('light').onclick = () => { light = (light + 1) % LIGHTS.length; ambience(); toast(LIGHTS[light][0]); if (open === 'card') renderCard(); };
 
@@ -35,12 +52,14 @@
   const APPLY = {
     name(v) { const h = document.querySelector('h1'); h.classList.toggle('named', !!v); if (v) { h.textContent = v; h.removeAttribute('aria-label'); } else { h.innerHTML = LOGO; h.setAttribute('aria-label', 'PACiTy'); } document.title = v ? `${v}, PACiTy` : 'PACiTy'; },
     labels(v) { scene.labels(v); },
-    trial(v) { scene.trial(v); }, // the test characters, until the real rules are in
+    citizen() { ambience(); }, trySky() { tried = {}; ambience(); }, tryAll() { tried = {}; ambience(); },
   }, applied = {};
   function applySettings() { for (const { id } of M.SETTINGS) { const v = M.setting(state, id); if (applied[id] !== v) { applied[id] = v; APPLY[id]?.(v); } } }
   function setSetting(id, v) { state.settings = M.cleanSettings({ ...state.settings, [id]: v }); save(); applySettings(); }
+  const paintPeople = () => { for (const c of $('settings').querySelectorAll('canvas[data-print]')) window.Art.draw(c, c.dataset.print, { box: c.dataset.print === 'cat' ? [40, 40, 220, 220] : [60, 26, 180, 180] }); };
   const CONTROL = { // one drawing function per type of setting
     text: (s, v) => `<div class="setting"><label for="set-${s.id}">${s.label}</label><p id="help-${s.id}">${s.help}</p><input id="set-${s.id}" data-set="${s.id}" type="text" maxlength="${s.max}" value="${esc(v)}" aria-describedby="help-${s.id}" autocomplete="off" spellcheck="false"></div>`,
+    person: (s, v) => `<fieldset class="setting"><legend>${s.label}</legend><div class="people" role="radiogroup" aria-label="${s.label}">${s.options.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === v}" aria-label="${l}" title="${l}" tabindex="${k === v ? 0 : -1}" data-set="${s.id}" data-value="${k}"><canvas data-print="${k}" aria-hidden="true"></canvas></button>`).join('')}</div></fieldset>`,
     choice: (s, v) => `<fieldset class="setting"><legend>${s.label}</legend><p>${s.help}</p><div class="pick" role="radiogroup" aria-label="${s.label}">${s.options.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === v}" tabindex="${k === v ? 0 : -1}" data-set="${s.id}" data-value="${k}">${l}${ICON.y}</button>`).join('')}</div></fieldset>`,
   };
   let tab = 'city';
@@ -50,6 +69,7 @@
       const p = $('tab-' + id), list = M.SETTINGS.filter(s => s.tab === id); p.hidden = id !== tab; p.setAttribute('aria-labelledby', 'for-' + id); if (!list.length) continue;
       let box = p.querySelector('.settings'); if (!box) { box = document.createElement('div'); box.className = 'settings'; p.prepend(box); } box.innerHTML = list.map(s => CONTROL[s.type](s, M.setting(state, s.id))).join('');
     }
+    paintPeople();
   }
   $('settings').addEventListener('input', e => { if (e.target.dataset.set) setSetting(e.target.dataset.set, e.target.value); });
   $('settings').addEventListener('click', e => {
@@ -62,7 +82,7 @@
 
   /* ---------- state changes, always undoable ---------- */
   const find = id => state.buildings.find(b => b.id === id);
-  function change(fn) { const before = JSON.stringify(state); const r = fn(); save(); refresh(); return () => { state = JSON.parse(before); state.buildings.forEach(b => scene.stop(b)); save(); refresh(); if (open === 'card') find(cardId) ? renderCard() : close(); }; }
+  function change(fn, whole) { const before = JSON.stringify(state); const r = fn(); save(); refresh(); return () => { const { sky, found } = state; state = JSON.parse(before); if (!whole) Object.assign(state, { sky, found }); state.buildings.forEach(b => scene.stop(b)); save(); refresh(); if (open === 'card') find(cardId) ? renderCard() : close(); }; }
   function refresh() {
     scene.update(state.buildings, today); const own = state.buildings.filter(b => !b.example), ex = state.buildings.length - own.length, empty = !state.buildings.length;
     $('examples').hidden = !ex; $('invite').hidden = !empty || open === 'sheet'; $('dock').hidden = empty; applySettings(); renderDock(); insets(); ambience();
@@ -282,24 +302,27 @@
   $('open-census').onclick = () => {
     const l = state.buildings, c = M.census(l), el = $('census'), ex = l.some(b => b.example), hrs = Math.round(c.minutes / 60), first = l.length ? l.map(b => b.attempts[0].start).sort()[0] : null;
     const cats = Object.entries(c.byCategory).filter(q => q[1]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...cats.map(q => q[1])), mw = Math.max(1, ...c.weekday), DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], best = c.weekday.indexOf(mw);
+    const guests = Object.entries(testing() ? { ...state.found, ...tried } : state.found).sort((a, b) => (a[1] < b[1] ? -1 : 1));
     const note = c.kept < 7 ? 'A young city. The records will grow more interesting with every day, done or not.' : `${DAY[best]}s have seen the most building. An observation, not an instruction.`;
     const sorted = l.slice().sort((a, b) => (a.attempts[0].start < b.attempts[0].start ? -1 : 1));
     el.innerHTML = `<button type="button" class="close" data-close aria-label="Close">${X}</button><h2 id="census-title">City almanac</h2><p class="sub">${esc(month(today))} edition${first ? `, founded ${esc(full(first))}` : ''}${ex ? '. Example buildings are counted until you clear them' : ''}.</p>
       ${l.length ? `<div class="sky" tabindex="0" aria-label="Every building, in order of founding">${sorted.map(b => `<button data-id="${esc(b.id)}"><canvas data-w="118" data-h="210"></canvas>${esc(cap(b.action.length > 34 ? b.action.slice(0, 32).trim() + '…' : b.action))}</button>`).join('')}</div>` : ''}
       <div class="big"><div><b>${c.complete}</b>${c.complete === 1 ? 'building' : 'buildings'} finished${c.renovated ? `, ${c.renovated} restored` : ''}</div><div><b>${c.building}</b>under construction</div><div><b>${c.ruin}</b>gone wild, open to renovation</div><div><b>${c.kept}</b>${c.kept === 1 ? 'day' : 'days'} done${hrs ? `, about ${plural(hrs, 'hour')}` : ''}</div></div>
+      ${guests.length ? `<h3 class="shelf-title">Visitors</h3><div class="shelf">${guests.map(([id, d]) => `<button type="button" data-visitor="${id}" data-day="${d}"><canvas data-print="${id}" aria-hidden="true"></canvas>${esc(W.CREATURES.find(q => q.id === id).name)}</button>`).join('')}</div>` : ''}
       <div class="cols"><section><h3>Days done, by category</h3>${cats.map(([n, m]) => `<div class="bar"><span>${n}</span><i style="width:${m / mx * 100}%"></i><em>${m}</em></div>`).join('') || '<p class="sub">Nothing recorded yet.</p>'}</section>
       <section><h3>Days done, by weekday</h3>${c.weekday.map((v, i) => `<div class="bar w"><span>${DAY[i].slice(0, 3)}</span><i style="width:${v / mw * 100}%"></i><em>${v}</em></div>`).join('')}</section>
       <section><h3>Districts</h3>${c.districts.map(d => `<div class="dist">${esc(d.name)}<span>${[d.complete && `${d.complete} finished`, d.building && `${d.building} rising`, d.ruin && `${d.ruin} gone wild`].filter(Boolean).join(', ')}</span></div>`).join('') || '<p class="sub">One empty plot, and plenty of light.</p>'}</section>
       <section><h3>From the surveyor</h3><p class="note" style="margin-top:0">${esc(note)}</p></section></div>`;
     show('census'); el.scrollTop = 0; el.querySelector('.close').focus({ preventScroll: true }); const tall = Math.max(4, ...sorted.map(b => B.plan(b).peak));
     el.querySelectorAll('.sky canvas').forEach((cv, i) => { const b = sorted[i]; window.Scene.portrait(cv, b, { p: B.progress(b) >= 1 ? 1.01 : B.progress(b), mode: M.current(b).status, ground: false, fit: Math.min(tall, 13) }); });
+    el.querySelectorAll('.shelf canvas').forEach(cv => window.Art.draw(cv, cv.dataset.print));
     state.lastCensus = today; save(); $('census-dot').hidden = true;
   };
-  $('census').addEventListener('click', e => { const q = e.target.closest('[data-id]'); if (q) { const b = find(q.dataset.id); close(); showCard(b); } });
+  $('census').addEventListener('click', e => { const v = e.target.closest('[data-visitor]'); if (v) return showVisitor(v.dataset.visitor, v.dataset.day); const q = e.target.closest('[data-id]'); if (q) { const b = find(q.dataset.id); close(); showCard(b); } });
 
   /* ---------- export and import ---------- */
   const text = () => JSON.stringify(state, null, 2), say = m => { $('keep-note').textContent = m; };
-  $('open-settings').onclick = () => { say(''); renderSettings(); show('settings'); $('settings').scrollTop = 0; $('for-' + tab).focus({ preventScroll: true }); };
+  $('open-settings').onclick = () => { say(''); renderSettings(); show('settings'); paintPeople(); $('settings').scrollTop = 0; $('for-' + tab).focus({ preventScroll: true }); };
   let hostSave = null; const hosted = !!(window.claude && window.claude.use); if (hosted) { $('save-file').hidden = true; window.claude.use('downloads').then(d => { hostSave = d; $('save-file').hidden = !d; }).catch(() => {}); }
   $('save-file').onclick = async () => {
     const name = `pacity-${today}.json`;
@@ -308,7 +331,7 @@
   $('copy-json').onclick = async () => { try { await navigator.clipboard.writeText(text()); say('Copied. Paste it somewhere safe.'); } catch (e) { $('paste').value = text(); $('paste').select(); say('Copying was blocked, so the text is below, selected for you.'); } };
   function restore(raw) {
     let next; try { next = M.parse(JSON.parse(raw)); } catch (e) { say(e instanceof SyntaxError ? 'That text is not a complete PACiTy file.' : e.message); return; }
-    const undo = change(() => { state = next; tidy(); }); $('paste').value = ''; close(); scene.frameCity(); toast(`City restored: ${plural(next.buildings.length, 'building')}.`, undo, 9000);
+    const undo = change(() => { state = next; tidy(); }, true); $('paste').value = ''; close(); scene.frameCity(); toast(`City restored: ${plural(next.buildings.length, 'building')}.`, undo, 9000);
   }
   $('file').onchange = async e => { const f = e.target.files[0]; if (f) restore(await f.text()); e.target.value = ''; }; $('use-paste').onclick = () => restore($('paste').value);
 

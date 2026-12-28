@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
 
+  const World = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.World;
   const DURATIONS = [7, 14, 30, 60, 90];
   const CATEGORIES = ['Health', 'Learning', 'Work', 'Creative', 'Relationships', 'Other'];
   const VERSION = 3;
@@ -18,11 +19,13 @@
 
   /* ---- settings: the one list. An entry here gets its control in the panel, its default, its saving and its check on import.
      To act on a value, add a function under the same id to APPLY in ui.js. ---- */
-  const TABS = [['city', 'Your city'], ['display', 'Display'], ['safe', 'Keep it safe']];
+  const TABS = [['city', 'Your city'], ['display', 'Display'], ['safe', 'Keep it safe'], ['try', 'Try it out']];
   const SETTINGS = [
     { id: 'name', tab: 'city', type: 'text', label: 'City name', help: 'Shown at the top left. Leave it empty to show PACiTy.', max: 28, value: '' },
     { id: 'labels', tab: 'display', type: 'choice', label: 'Labels on buildings', help: 'With the first option, click the city or double tap it to bring the labels back.', options: [['fade', 'Vanish after 10 seconds'], ['on', 'Always on'], ['off', 'Always off']], value: 'fade' },
-    { id: 'trial', tab: 'city', type: 'choice', label: 'Test characters', help: 'A trial, until the real rules are in. Three characters are in your city: zoom in and look for them.', value: 'hiding', options: [['hiding', 'Hiding, before you find them'], ['found', 'Found'], ['off', 'Off']] },
+    { id: 'citizen', tab: 'city', type: 'person', label: 'Your citizen', options: World.PEOPLE, value: 'gardener' },
+    { id: 'trySky', tab: 'try', type: 'choice', label: 'Weather', help: 'A test, for now. Pick a weather to see it at once.', value: 'auto', options: [['auto', 'As it comes, every four hours'], ...World.WEATHER.map(w => [w.id, w.name])] },
+    { id: 'tryAll', tab: 'try', type: 'choice', label: 'Visitors', help: 'Finds made while you test are not kept.', value: 'auto', options: [['auto', 'As they come'], ['hiding', 'All that suit the weather and time, still hiding'], ['found', 'The same, already found']] },
   ];
   const tidyText = (v, max) => [...String(v).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim()].slice(0, max).join('').trim();
   function cleanSettings(o) { // keeps known settings with valid values that differ from the default
@@ -182,7 +185,7 @@
     state.examplesDay = today;
   }
 
-  const fresh = today => ({ app: 'pact-city', version: VERSION, buildings: examples(today), examplesDay: today, lastCensus: today, settings: {} });
+  const fresh = today => ({ app: 'pact-city', version: VERSION, buildings: examples(today), examplesDay: today, lastCensus: today, settings: {}, sky: null, found: {} });
 
   /* Cities saved before scoring. Finished buildings keep their blanks as rest, so nothing already earned is marked down. */
   function upgrade(b) {
@@ -228,7 +231,7 @@
     });
     for (const b of out) if (!b.plot) b.plot = nextPlot(out.filter(o => o.plot));
     if (!(data.version >= 2)) out.forEach(upgrade);
-    return { app: 'pact-city', version: VERSION, buildings: out, examplesDay: isKey(data.examplesDay) ? data.examplesDay : null, lastCensus: isKey(data.lastCensus) ? data.lastCensus : null, settings: cleanSettings(data.settings) };
+    return { app: 'pact-city', version: VERSION, buildings: out, examplesDay: isKey(data.examplesDay) ? data.examplesDay : null, lastCensus: isKey(data.lastCensus) ? data.lastCensus : null, settings: cleanSettings(data.settings), sky: World.cleanSky(data.sky), found: World.cleanFound(data.found) };
   }
 
   /* ---- small helpers for the declaration sheet ---- */

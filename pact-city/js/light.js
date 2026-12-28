@@ -42,11 +42,22 @@
     e.night = Math.max(0, Math.min(1, (e.lit - .2) / .35));
     return e;
   }
+  /* What the weather does to the light. grey: colour lost; dim: darker; pale: veiled; sun, sh: how much sunlight and shadow is taken away; the rest is read by the scene. */
+  const NONE = { grey: 0, dim: 0, pale: 0, sun: 0, sh: 0, cover: 0, gloom: 0, wind: 0, rain: 0, wet: 0, storm: 0, mist: 0, fall: 0, bow: 0 }, AIR = {
+    clear: {}, breeze: { wind: 1 }, clouds: { cover: 1, grey: .5, dim: .1, sun: .6, sh: .55, gloom: .1 }, rain: { cover: 1, grey: .6, dim: .24, sun: .8, sh: .75, gloom: .4, rain: .6, wet: 1 },
+    storm: { cover: 1, grey: .5, dim: .46, sun: .9, sh: .85, gloom: .7, rain: 1, wet: 1, wind: .8, storm: 1 }, fog: { cover: .5, grey: .7, pale: .5, sun: .75, sh: .85, gloom: .45, mist: 1 },
+    snow: { cover: .9, grey: .6, pale: .22, sun: .6, sh: .6, gloom: .2, fall: 1 }, sunshower: { cover: .12, rain: .14, wet: .7, bow: 1 },
+  };
+  function weathered(e, id, white = 0) {
+    const w = { ...NONE, ...AIR[id] }, o = { ...e, ...w, white }, veil = mixC([228, 232, 236], [92, 98, 136], e.night), n = 1 - w.dim * (1 - e.night * .5);
+    for (const q of ['top', 'mid', 'low', 'seaF', 'seaN', 'cloud', 'hill', 'glass']) { const c = e[q], g = c[0] * .3 + c[1] * .55 + c[2] * .15; o[q] = mixC(mixC(c, [g * .97, g * 1.01, g * 1.05], w.grey), veil, w.pale * (q === 'glass' ? .3 : 1)).map(v => v * n); }
+    const lost = w.sun * .55; o.sun = e.sun.map(v => v * (1 - w.sun)); o.amb = e.amb.map((v, i) => (v + e.sun[i] * lost) * n * [.98, 1, 1.03][i]); o.sh = e.sh * (1 - w.sh); o.lit = Math.min(.8, e.lit + w.gloom * .55); o.lamp = Math.max(e.night, w.gloom); return o;
+  }
   const NAMES = [[5, 'night'], [8, 'dawn'], [11, 'morning'], [15, 'midday'], [16.8, 'afternoon'], [18.6, 'golden hour'], [20.4, 'dusk'], [24, 'night']];
   const nameOf = h => NAMES.find(n => h < n[0])[1];
 
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
-  window.Light = { rgb, css, lerp, mix, mixC, at, nameOf, rng, hash };
+  window.Light = { rgb, css, lerp, mix, mixC, at, weathered, nameOf, rng, hash };
 })();

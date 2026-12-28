@@ -63,14 +63,25 @@ Data lives in `localStorage` under `pact-city.v1`. If a saved city cannot be rea
 
 ## Settings
 
-Every setting is one entry in `SETTINGS` in `js/model.js`: id, tab, type (`text` or `choice`), label, help, options and default. The panel,
+Every setting is one entry in `SETTINGS` in `js/model.js`: id, tab, type (`text`, `choice` or `person`), label, help, options and default. The panel,
 saving, export and the check on import all follow from it. To make a value do something, add a function with the same id to `APPLY` in
 `js/ui.js`. A new tab is one entry in `TABS` plus an empty `tab-<id>` panel in `index.html`; a new type is one function in `CONTROL`.
 
-## Draft ideas
+## Weather, your citizen and the visitors
 
-`js/drafts.js` holds ideas under discussion (citizens, weather, mythical visitors) as data and small scenes, for the "Draft ideas" page of
-the catalogue (`gallery.html#drafts`). The game does not load it.
+The rules are in `js/world.js`, without any drawing, so they can be tested. The figures and their prints are in `js/art.js`, the places and
+the finding in `cast`, `body` and `meet` in `js/scene.js`. All of it is shown at `gallery.html#visitors`, which spoils every secret.
+
+- **Weather** is invented and never depends on the score. Every four local hours the next one is drawn from the `NEXT` table. The saved file
+  keeps `sky`, so a city that was closed for a week catches up step by step. Lightning is a slow glow, never a flash.
+- **Your citizen** (setting `citizen`) lives in a clearing among the trees on the far shore, another one each day, and waves at a double click.
+  It smiles, unless a visitor that has not been found is out: then its mouth is flat. The app explains none of this.
+- **Visitors**: each has its weather and its time of day. One that was never found has a chance to be out (`RARITY`), one at a time, muted
+  and small. A double click finds it: it does a trick, and its print goes to the almanac (`found` in the saved file). From then on it is out
+  whenever its weather and time are right. The light button counts as time.
+- **Places** belong to the shore, the sea and the sky, never to a square. Only the tengu and the phoenix sit on buildings; the tengu takes
+  the tallest cedar when there is none, the phoenix waits for a landmark.
+- **Try it out** in Settings is for testing: any weather at once, and every visitor that suits it. Finds made there are not saved.
 
 ## Deleting a PACT
 

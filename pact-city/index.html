@@ -86,12 +86,15 @@
 
 <section id="census" class="panel solid" role="dialog" aria-modal="true" aria-labelledby="census-title" hidden></section>
 
+<section id="visitor" class="panel solid" role="dialog" aria-modal="true" aria-labelledby="visitor-title" hidden></section>
+
 <section id="settings" class="panel solid" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
   <button type="button" class="close" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
   <h2 id="settings-title">Settings</h2>
   <div id="tabs" role="tablist" aria-label="Settings"></div>
   <div id="tab-city" role="tabpanel" tabindex="-1"></div>
   <div id="tab-display" role="tabpanel" tabindex="-1"></div>
+  <div id="tab-try" role="tabpanel" tabindex="-1"></div>
   <div id="tab-safe" role="tabpanel" tabindex="-1">
   <h3>Keep your city safe</h3>
   <p>Your city lives in this browser and nowhere else. Take a copy now and then, or to move to another device.</p>
@@ -111,6 +114,7 @@
 <div id="toast" class="glass" role="status" aria-live="polite" hidden></div>
 <noscript><p class="nojs">PACiTy needs JavaScript to draw itself.</p></noscript>
 
+<script src="js/world.js"></script>
 <script src="js/model.js"></script>
 <script src="js/light.js"></script>
 <script src="js/iso.js"></script>

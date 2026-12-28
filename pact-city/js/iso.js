@@ -18,6 +18,8 @@
     slot:  { sp: .3,  w: .08, h: .56, b: .2 },
   };
 
+  const SNOW = [242, 246, 253];
+
   class G {
     constructor(ctx, env) { this.ctx = ctx; this.env = env; this.ruin = false; this.wins = []; this.o = [0, 0, S]; }
     pt(x, y, z) { return [(x - y) * C, (x + y) * S - z]; }
@@ -27,6 +29,7 @@
       const e = this.env, k = face === 'L' ? e.kL : face === 'R' ? e.kR : face === 'T' ? e.kT : face;
       let c = typeof hex === 'string' ? rgb(hex) : hex;
       if (this.ruin) { const g = (c[0] + c[1] + c[2]) / 3; c = mixC(mixC(c, [g, g, g], .5), [126, 132, 118], .3); if (this.haunt) c = mixC(c, [70, 62, 98], .42); }
+      if (e.white && (face === 'T' || this.roofing && typeof face === 'number' || this.leafy && face >= .8)) c = mixC(c, SNOW, e.white * (face === 'T' ? .86 : this.leafy ? .74 : .8));
       return [Math.min(255, c[0] * (e.amb[0] + e.sun[0] * k)), Math.min(255, c[1] * (e.amb[1] + e.sun[1] * k)), Math.min(255, c[2] * (e.amb[2] + e.sun[2] * k))];
     }
     col(hex, face, a) { return css(this.tone(hex, face), a); }
@@ -273,5 +276,8 @@
     }
     chochin(x, y, z, r = .07, col = '#d9482f') { const c = this.ctx, [a, b] = this.pt(x, y, z), n = this.env.night > .25 && !this.ruin; if (n) { c.fillStyle = 'rgba(255,170,90,.3)'; c.beginPath(); c.arc(a, b, r * 2.4, 0, 7); c.fill(); } c.fillStyle = n ? '#ff8a55' : this.col(col, .7); c.beginPath(); c.ellipse(a, b, r * .82, r * 1.15, 0, 0, 7); c.fill(); c.fillStyle = this.col('#33303a', .5); c.fillRect(a - r * .45, b - r * 1.25, r * .9, r * .25); c.fillRect(a - r * .45, b + r * 1.02, r * .9, r * .25); }
   }
+  /* Snow lies on whatever is a roof. A steep 'hip' is a wall or a tower, so it stays bare. */
+  for (const n of ['hip', 'gableX', 'gableY', 'loft', 'gable', 'roof8', 'cone', 'dome']) { const f = G.prototype[n]; G.prototype[n] = function (...a) { const was = this.roofing; this.roofing = n !== 'hip' || a[5] < 1.6 * Math.max(a[6], a[7]); try { return f.apply(this, a); } finally { this.roofing = was; } }; }
+
   window.Iso = { G, C, S, E, F, FH: .36 };
 })();
