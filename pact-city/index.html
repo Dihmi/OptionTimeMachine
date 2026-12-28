@@ -42,9 +42,11 @@
   <button class="primary" id="invite-new">Declare a PACT</button>
 </section>
 
-<section id="dock" class="glass" aria-label="Today">
-  <div id="today"></div>
-  <button class="primary" id="new-pact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>New PACT</button>
+<section id="dock" class="glass" aria-label="Your PACTs">
+  <button id="fold" aria-expanded="true" aria-controls="today" aria-label="Show or hide the list of PACTs"><i></i></button>
+  <div class="top"><div id="stats"></div>
+  <button class="primary" id="new-pact" aria-label="New PACT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>New<span>PACT</span></button></div>
+  <ul id="today" aria-label="PACTs under way"></ul>
 </section>
 
 <aside id="card" class="glass panel" role="dialog" aria-labelledby="card-title" hidden></aside>

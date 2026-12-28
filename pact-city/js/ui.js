@@ -36,7 +36,7 @@
   function change(fn) { const before = JSON.stringify(state); const r = fn(); save(); refresh(); return () => { state = JSON.parse(before); state.buildings.forEach(b => scene.stop(b)); save(); refresh(); if (open === 'card') find(cardId) ? renderCard() : close(); }; }
   function refresh() {
     scene.update(state.buildings, today); const own = state.buildings.filter(b => !b.example), ex = state.buildings.length - own.length, empty = !state.buildings.length;
-    $('examples').hidden = !ex; $('invite').hidden = !empty || open === 'sheet'; $('dock').hidden = empty; insets(); renderDock(); ambience();
+    $('examples').hidden = !ex; $('invite').hidden = !empty || open === 'sheet'; $('dock').hidden = empty; renderDock(); insets(); ambience();
     $('index').innerHTML = state.buildings.map(b => `<li><button data-id="${esc(b.id)}">${esc(cap(b.action))}: ${esc(B.plan(b).kind)}, ${statusWord(b)}</button></li>`).join('');
     $('census-dot').hidden = !(own.length && state.lastCensus && M.daysBetween(state.lastCensus, today) >= 28);
   }
@@ -64,15 +64,23 @@
       toast(`You kept your PACT: ${b.action}.`, undo, 9000);
     } else { scene.visit(b); scene.play('fall', b, from); toast('This experiment has ended. The ruin stays, and can be renovated any time.', undo, 9000); if (open === 'card') renderCard(); }
   }
-  const pending = () => state.buildings.filter(b => M.isPending(b, today));
-  let dockSig = '';
+  let dockSig = '', order = [], orderSig = '';
   function renderDock() {
-    const list = pending(), b = list[0], el = $('today'), active = state.buildings.filter(q => M.current(q).status === 'building').length;
-    const sig = b ? [b.id, list.length, today].join() : 'calm' + active; if (sig === dockSig) return; dockSig = sig;
-    $('dock').classList.toggle('has', !!b);
-    el.innerHTML = b ? `<div class="ask enter"><button class="what" data-visit="${esc(b.id)}">Did you ${esc(b.action)} today?</button><p class="meta">Day ${M.dayNumber(b, today)} of ${b.duration}${b.example ? ', example' : ''}${list.length > 1 ? `, then ${plural(list.length - 1, 'more site')}` : ''}</p>${yn(b)}</div>`
-      : `<p class="calm enter">${active ? 'All sites are noted for today.' : 'The city is quiet. Room for a new experiment.'}</p>`;
+    const on = state.buildings.filter(b => M.current(b).status === 'building'), c = M.census(state.buildings), sig = JSON.stringify([today, on.map(b => [b.id, M.current(b)]), c]); if (sig === dockSig) return; dockSig = sig;
+    // waiting sites come first, but rows never jump about while you are checking in
+    const set = today + on.map(b => b.id).sort().join(); if (set !== orderSig) { orderSig = set; order = on.slice().sort((a, b) => M.isPending(b, today) - M.isPending(a, today) || (M.current(a).start < M.current(b).start ? -1 : 1)).map(b => b.id); }
+    $('stats').innerHTML = [[c.building, 'active'], [c.complete, 'completed'], [c.ruin, c.ruin === 1 ? 'ruin' : 'ruins', 'wide'], [c.kept, c.kept === 1 ? 'day kept' : 'days kept']].map(([n, l, k]) => `<div class="${k || ''}"><b>${n}</b>${l}</div>`).join('');
+    const el = $('today'), top = el.scrollTop, had = el.contains(document.activeElement) && document.activeElement.closest('li')?.dataset.row;
+    el.innerHTML = order.map(id => {
+      const b = find(id), a = M.current(b), v = a.checks[today], over = today > M.endOf(b), y = M.kept(b);
+      const state2 = M.isPending(b, today) ? yn(b) : `<button class="noted ${v || ''}" data-visit="${esc(id)}">${over ? 'Fill in blanks' : v === 'y' ? 'Kept today' : 'Rest day'}</button>`;
+      return `<li data-row="${esc(id)}"><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${state2}<div class="meta"><i><u style="width:${Math.min(100, y / b.duration * 100)}%"></u></i>Day ${M.dayNumber(b, today)} of ${b.duration}, ${y} kept${b.example ? ', example' : ''}</div></li>`;
+    }).join('') || '<li class="calm">Nothing under way. Room for a new experiment.</li>';
+    el.scrollTop = top; if (had) [...el.children].find(q => q.dataset.row === had)?.querySelector('.what').focus({ preventScroll: true });
   }
+  const fold = shut => { $('dock').classList.toggle('shut', shut); $('fold').setAttribute('aria-expanded', String(!shut)); };
+  try { fold(localStorage.getItem('pact-city.fold') === '1'); } catch (e) { /* no storage, stay open */ }
+  $('fold').onclick = () => { const shut = !$('dock').classList.contains('shut'); fold(shut); try { localStorage.setItem('pact-city.fold', shut ? '1' : '0'); } catch (e) { /* not remembered */ } insets(); scene.frameCity(); };
   const yn = b => `<div class="yn"><button class="yes" data-yes="${esc(b.id)}">Yes</button><button class="no" data-no="${esc(b.id)}">Not today</button></div>`;
   document.addEventListener('click', e => {
     const q = e.target.closest('[data-yes],[data-no],[data-visit]'); if (!q) return; const d = q.dataset, b = find(d.yes || d.no || d.visit); if (!b) return;
@@ -99,7 +107,12 @@
     if (!open) return; $(open).hidden = true; open = null; $('veil').hidden = true; document.body.classList.remove('busy', 'detail'); cardId = null; scene.select(null); cancelAnimationFrame(prevRaf);
     for (const el of [document.querySelector('header'), $('dock'), $('index'), $('zoom'), $('city')]) el.inert = false; insets(); $('invite').hidden = !!state.buildings.length; if (back && back.isConnected) back.focus({ preventScroll: true });
   }
-  function insets() { const n = innerWidth <= (open === 'card' ? 600 : 720); scene.setInset(open === 'card' ? (n ? { l: 0, r: 0, t: 60, b: innerHeight * .56 } : { l: 0, r: $('card').offsetWidth, t: 60, b: 10 }) : state.buildings.length ? { l: 0, r: 0, t: n ? 120 : 70, b: n ? 190 : 90 } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 }); }
+  const narrow = () => innerWidth <= 600;
+  function insets() {
+    const n = innerWidth <= 720, dock = $('dock').hidden ? 0 : $('dock').offsetHeight + 24;
+    document.documentElement.style.setProperty('--above', (open || !dock ? 20 : dock + 8) + 'px');
+    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 120 : 70, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
+  }
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && open) { e.preventDefault(); if (open === 'card') { close(); scene.frameCity(); } else close(); }
     if (e.key === 'Tab' && open && modal(open)) { const f = [...$(open).querySelectorAll('button,input,textarea')].filter(x => x.offsetParent && !x.disabled), a = f[0], z = f[f.length - 1]; if (!$(open).contains(document.activeElement)) { a.focus(); e.preventDefault(); } else if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
@@ -112,7 +125,7 @@
 
   /* ---------- building card ---------- */
   let cardId = null, asking = false;
-  function showCard(b) { cardId = b.id; asking = false; renderCard(); show('card'); $('card').scrollTop = 0; scene.select(b.plot); scene.visit(b); $('card').querySelector('.close').focus({ preventScroll: true }); }
+  function showCard(b) { cardId = b.id; asking = false; cardP = null; show('card'); renderCard(); $('card').scrollTop = 0; scene.select(b.plot); scene.visit(b); $('card').querySelector('.close').focus({ preventScroll: true }); }
   function story(b) {
     const a = M.current(b), y = M.kept(b), again = b.attempts.length > 1;
     if (a.status === 'complete') return `${again ? 'Restored and completed' : 'Completed'} ${month(a.ended)}: ${y} of ${b.duration} days.`;
@@ -134,9 +147,16 @@
       : st === 'building' ? '<button class="ghost" data-act="ask">Let this one go</button>'
       : st === 'ruin' ? `<button class="primary" data-act="renovate">Renovate, day 1 today</button>${M.canReopen(b, today) ? '<button class="ghost" data-act="reopen">Reopen where I left off</button>' : ''}`
       : '<button class="ghost" data-act="again">Declare a follow-up PACT</button>';
-    el.innerHTML = `<button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.isPending(b, today) ? yn(b) : ''}
+    el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.isPending(b, today) ? yn(b) : ''}
       <div class="figs"><div><b>${y}</b>kept</div><div><b>${n}</b>rest</div>${blank ? `<div><b>${blank}</b>not recorded</div>` : ''}<div><b>${b.minutes}</b>min a day</div></div>
-      ${calendar(b, a, st === 'building')}<p class="key"><i></i><span>Kept</span><i class="n"></i><span>Rest</span>${st === 'building' ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`;
+      ${calendar(b, a, st === 'building')}<p class="key"><i></i><span>Kept</span><i class="n"></i><span>Rest</span>${st === 'building' ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}</div>`; if (open === 'card') paintCard(b);
+  }
+  /* On a phone the card covers the city, so the building comes along, and rises there. */
+  let cardRaf = 0, cardP = null;
+  function paintCard(b) {
+    cancelAnimationFrame(cardRaf); const cv = $('card').querySelector('.scene canvas'); if (!cv || !cv.offsetParent) return;
+    const to = B.progress(b), mode = M.current(b).status, from = cardP && cardP.id === b.id && mode === 'building' ? cardP.p : to, still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(); cardP = { id: b.id, p: to };
+    const go = now => { const q = still || from === to ? 1 : Math.min(1, Math.max(0, now - t0) / 1200), p = from + (to - from) * q; window.Scene.portrait(cv, b, { p: p >= 1 ? 1.01 : p, mode, hour: hour(), bounce: q < 1 ? 1 : 0, fit: Math.max(5, to * B.plan(b).peak + 1.2) }); if (q < 1) cardRaf = requestAnimationFrame(go); }; go(t0);
   }
   $('card').addEventListener('click', e => {
     const b = find(cardId), q = e.target.closest('[data-day],[data-act]'); if (!b || !q) return; const day = q.dataset.day, act = q.dataset.act;
@@ -235,7 +255,7 @@
   setInterval(() => { if (M.keyOf(new Date()) !== today) newDay(); else ambience(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (M.keyOf(new Date()) !== today) newDay(); else ambience(); } });
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { state = M.parse(JSON.parse(e.newValue)); dockSig = ''; refresh(); if (open === 'card') renderCard(); } catch (x) { /* keep what we have */ } } });
-  addEventListener('resize', () => { scene.resize(); insets(); if (!open) scene.frameCity(); if (open === 'sheet') { shownPlan = ''; previewDraft(); } });
+  addEventListener('resize', () => { scene.resize(); insets(); if (!open) scene.frameCity(); if (open === 'card') paintCard(find(cardId)); if (open === 'sheet') { shownPlan = ''; previewDraft(); } });
 
   /* ---------- opening ---------- */
   const events = tidy(); save(); scene.resize(); refresh(); ambience(true); scene.frameCity(true); scene.zoom(.8); scene.step(0); scene.start(); setTimeout(() => { if (!open) scene.frameCity(); }, 60); announce(events);
