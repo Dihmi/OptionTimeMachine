@@ -18,13 +18,11 @@
 <header>
   <div class="mark">
     <h1>PACiTy</h1>
-    <p id="dateline"></p>
-    <p id="examples" hidden>The buildings marked Example are here to show you around. <button class="link" id="clear-examples">Clear them</button></p>
   </div>
   <nav aria-label="City">
     <button class="round glass" id="open-census" aria-label="City almanac" data-tip="Almanac"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zm0 0v13"/></svg><i id="census-dot" hidden></i></button>
     <button class="round glass" id="light" aria-label="Change the light" data-tip="Light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></button>
-    <button class="round glass" id="open-keep" aria-label="Export or import your city" data-tip="Save and restore"><svg viewBox="0 0 24 24"><path d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5M5 16v3.5h14V16"/></svg></button>
+    <button class="round glass" id="open-keep" aria-label="Your city: save, restore, clear examples" data-tip="Your city"><svg viewBox="0 0 24 24"><path d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5M5 16v3.5h14V16"/></svg></button>
   </nav>
 </header>
 
@@ -93,6 +91,7 @@
   <label for="paste" class="small">Or paste the text</label>
   <textarea id="paste" rows="3" spellcheck="false"></textarea>
   <div class="foot left"><button class="ghost" id="use-paste">Restore from text</button></div>
+  <div id="examples" hidden><h3>Example buildings</h3><p>They are here to show you around, and are not part of your story.</p><div class="foot left"><button class="ghost" id="clear-examples">Clear the examples</button></div></div>
   <p id="keep-note" role="status"></p>
 </section>
 

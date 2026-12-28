@@ -27,7 +27,6 @@
   const hour = () => LIGHTS[light][1] ?? (state.buildings.length ? localHour() : 17.4);
   function ambience(instant) {
     const h = hour(); scene.setHour(h, instant); document.body.classList.toggle('night', h < 5.6 || h > 19.2);
-    $('dateline').textContent = `${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${window.Light.nameOf(h)}`;
   }
   $('light').onclick = () => { light = (light + 1) % LIGHTS.length; ambience(); toast(LIGHTS[light][0]); if (open === 'card') renderCard(); };
 
@@ -111,7 +110,7 @@
   function insets() {
     const n = innerWidth <= 720, dock = $('dock').hidden ? 0 : $('dock').offsetHeight + 24;
     document.documentElement.style.setProperty('--above', (open || !dock ? 20 : dock + 8) + 'px');
-    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 120 : 70, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
+    scene.setInset(open === 'card' && !narrow() ? { l: 0, r: $('card').offsetWidth, t: 60, b: 10 } : state.buildings.length ? { l: 0, r: 0, t: n ? 76 : 70, b: dock } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 });
   }
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && open) { e.preventDefault(); if (open === 'card') { close(); scene.frameCity(); } else close(); }
@@ -215,7 +214,7 @@
     close(); scene.visit(b); scene.play('found', b); toast('Ground broken. Your experiment starts today.', undo, 7000); homeTimer = setTimeout(() => { if (!open) scene.frameCity(); }, 4500);
   };
   $('new-pact').onclick = $('invite-new').onclick = () => declare();
-  $('clear-examples').onclick = () => { const undo = change(() => { state.buildings = state.buildings.filter(b => !b.example); }); if (open === 'card' && !find(cardId)) close(); scene.frameCity(); toast('Examples cleared. The ground is yours.', undo); };
+  $('clear-examples').onclick = () => { const undo = change(() => { state.buildings = state.buildings.filter(b => !b.example); }); close(); scene.frameCity(); toast('Examples cleared. The ground is yours.', undo); };
 
   /* ---------- almanac ---------- */
   $('open-census').onclick = () => {

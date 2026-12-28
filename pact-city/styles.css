@@ -31,14 +31,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .primary:hover,.ghost:hover{transform:translateY(-1px)}
 .primary:active,.ghost:active{transform:scale(.97)}
 .primary:disabled{opacity:.45;cursor:default;transform:none}
-.link{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;font-weight:600;min-height:28px}
 
 header{position:fixed;z-index:3;inset:calc(20px + var(--pt)) calc(24px + var(--pr)) auto calc(26px + var(--pl));display:flex;justify-content:space-between;gap:16px;align-items:flex-start;pointer-events:none;color:var(--on-sky)}
 header button{pointer-events:auto}
 h1{font-size:clamp(32px,4.2vw,48px);text-shadow:0 0 24px var(--halo)}
 .mark{transition:opacity .5s}body.near .mark,body.detail .mark{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
-.mark p{font-size:14px;text-shadow:0 0 12px var(--halo),0 0 4px var(--halo);margin-top:4px}
-#examples{max-width:34ch}
 nav{display:flex;gap:8px;flex:none}
 .round{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink);position:relative;transition:transform .3s var(--spring)}
 .round:hover{transform:translateY(-2px)}
