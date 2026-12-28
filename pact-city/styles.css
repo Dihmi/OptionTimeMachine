@@ -1,13 +1,13 @@
 :root{
   --ink:#2c3838;--soft:#5b6460;--line:rgba(60,60,50,.16);--glass:rgba(255,250,240,.78);--solid:#fdf7ea;--well:rgba(120,105,75,.1);
-  --go:#2f5a4c;--go-ink:#fff8e9;--accent:#b4502f;--kept:#3f7462;--rest:#d9a55c;--on-sky:#2a3440;--halo:rgba(255,248,232,.55);
+  --go:#2f5a4c;--go-ink:#fff8e9;--accent:#b4502f;--kept:#3f7462;--kept2:#4a6c88;--band:rgba(74,108,136,.17);--rest:#d9a55c;--on-sky:#2a3440;--halo:rgba(255,248,232,.55);
   --serif:Newsreader,"Iowan Old Style",Georgia,serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px);--pl:env(safe-area-inset-left,0px);--pr:env(safe-area-inset-right,0px);
   --spring:cubic-bezier(.2,1.1,.3,1);color-scheme:light;
 }
 body.night{
   --ink:#f8eeda;--soft:#c3c0cb;--line:rgba(255,240,210,.16);--glass:rgba(32,37,70,.76);--solid:#262b50;--well:rgba(255,240,210,.09);
-  --go:#f2c579;--go-ink:#2a2540;--accent:#ffb48f;--kept:#8cc7ae;--rest:#e5b46c;--on-sky:#fbf0d8;--halo:rgba(20,26,58,.6);color-scheme:dark;
+  --go:#f2c579;--go-ink:#2a2540;--accent:#ffb48f;--kept:#8cc7ae;--kept2:#9dbde6;--band:rgba(157,189,230,.2);--rest:#e5b46c;--on-sky:#fbf0d8;--halo:rgba(20,26,58,.6);color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ h1{font-size:clamp(32px,4.2vw,48px);text-shadow:0 0 24px var(--halo)}
 .mark p{font-size:14px;text-shadow:0 0 12px var(--halo),0 0 4px var(--halo);margin-top:4px}
 #examples{max-width:34ch}
 nav{display:flex;gap:8px}
-.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink);position:relative;transition:transform .3s var(--spring)}
+.round{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink);position:relative;transition:transform .3s var(--spring)}
 .round:hover{transform:translateY(-2px)}
 .round i{position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid var(--solid)}
 @media(hover:hover){.round[data-tip]:hover::after,.round[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:54px;right:0;white-space:nowrap;font-size:13px;font-weight:500;background:var(--solid);padding:4px 10px;border-radius:12px}}
@@ -79,7 +79,7 @@ body.busy #dock{transform:translate(-50%,30px)}
 @keyframes fade{from{opacity:0}}
 .close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;z-index:2}
 .close:hover{background:var(--well)}
-#card{right:calc(20px + var(--pr));top:calc(84px + var(--pt));width:372px;max-height:calc(100% - 108px - var(--pt) - var(--pb));border-radius:28px;padding:24px;animation:slide .5s var(--spring)}
+#card{right:0;top:0;bottom:0;width:calc(clamp(320px,42vw,392px) + var(--pr));border-radius:28px 0 0 28px;padding:calc(24px + var(--pt)) calc(24px + var(--pr)) calc(24px + var(--pb)) 24px;display:flex;flex-direction:column;animation:slide .5s var(--spring)}
 @keyframes slide{from{opacity:0;transform:translateX(30px)}}
 #card .place{font-size:14px;color:var(--soft);padding-right:44px}
 #card h2{font-size:29px;margin:4px 30px 10px 0;overflow-wrap:break-word}
@@ -87,18 +87,25 @@ body.busy #dock{transform:translate(-50%,30px)}
 .figs{display:flex;gap:22px;margin:18px 0 14px}
 .figs div{font-size:13px;color:var(--soft)}.figs b{display:block;font:500 32px/1 var(--serif);color:var(--ink);font-variant-numeric:lining-nums}
 #card .yn{margin:16px 0 4px}#card .yn button{flex:1}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
+.cal{isolation:isolate;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
 .cal span{color:var(--soft);padding-bottom:2px}
-.cal .d{height:32px;border-radius:10px;display:grid;place-items:center;background:var(--well);color:var(--soft);font-variant-numeric:tabular-nums;width:100%}
+.cal .d{position:relative;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--well);color:var(--soft);font-variant-numeric:tabular-nums;width:100%}
 .cal button.d:hover{box-shadow:0 0 0 1.5px var(--soft)}
 .cal .y{background:var(--kept);color:var(--go-ink)}.night .cal .y{color:#1f2b3a}
 .cal .n{background:none;box-shadow:inset 0 0 0 1.5px var(--rest);color:var(--ink)}
-.cal .f{background:none;opacity:.8}.cal .t{outline:2px solid var(--accent);outline-offset:1px}
+/* every other month sits on its own band, so the calendar reads in stripes */
+.cal .alt::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--band)}
+.cal .alt:not(.y){background:none}.cal .alt.y{background:var(--kept2)}
+.cal .f{background:none}.cal .t{outline:2px solid var(--accent);outline-offset:1px}
 .key{font-size:13px;color:var(--soft);margin-top:10px}
+.key i:first-child{background:linear-gradient(90deg,var(--kept) 50%,var(--kept2) 50%)!important}
 .key i{display:inline-block;width:11px;height:11px;border-radius:4px;margin:0 5px 0 0;vertical-align:-1px;background:var(--kept)}
 .key i+*{margin-right:12px}.key i.n{background:none;box-shadow:inset 0 0 0 1.5px var(--rest)}
 .past{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:14px;color:var(--soft)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#card>*{flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:18px}
+nav{transition:transform .5s var(--spring)}
+@media(min-width:601px){body.detail nav{transform:translateX(calc(-1*clamp(320px,42vw,392px)))}}
 .acts button{flex:1 1 auto}
 
 #sheet,#census,#keep{left:50%;top:50%;transform:translate(-50%,-50%);border-radius:32px;animation:pop .5s var(--spring)}
@@ -174,9 +181,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
   #dock.has .primary{background:var(--well);color:var(--ink)}
   .ask{grid-template-columns:minmax(0,1fr)}.yn{grid-column:1;grid-row:auto;margin-top:10px}.yn button{flex:1}
   .calm{text-align:center}
-  #card,#sheet,#census,#keep{left:0;right:0;top:auto;bottom:0;width:auto;transform:none;border-radius:28px 28px 0 0;animation:up .5s var(--spring);padding-bottom:calc(24px + var(--pb))}
+  #sheet,#census,#keep{left:0;right:0;top:auto;bottom:0;width:auto;transform:none;border-radius:28px 28px 0 0;animation:up .5s var(--spring);padding-bottom:calc(24px + var(--pb))}
   @keyframes up{from{transform:translateY(40%);opacity:0}}
-  #card{max-height:56%;padding:20px 20px calc(20px + var(--pb))}#card h2{font-size:26px}
   #sheet{height:calc(100% - 24px - var(--pt));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,34%) minmax(0,1fr);padding-bottom:0}
   #form{padding:20px 20px calc(16px + var(--pb))}#form .close{top:10px;right:10px;background:rgba(255,248,232,.6);color:#2a3440}#form h2{font-size:28px;padding-right:0}
   .steps{padding-top:14px}#sentence{min-height:0;margin:10px 0;font-size:17px}
@@ -184,5 +190,5 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
   #census{height:calc(100% - 24px - var(--pt))}.cols{grid-template-columns:minmax(0,1fr)}.big{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
   #toast{bottom:calc(20px + var(--pb));width:calc(100vw - 32px);justify-content:space-between}
 }
-@media(max-height:520px) and (min-width:721px){#card{top:12px;max-height:calc(100% - 24px)}}
+@media(max-width:600px){#card{left:0;right:0;top:auto;width:auto;max-height:56%;border-radius:28px 28px 0 0;padding:20px 20px calc(20px + var(--pb));animation:up .5s var(--spring)}#card h2{font-size:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}#fanfare{animation:none!important}}

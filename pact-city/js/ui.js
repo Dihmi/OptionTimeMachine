@@ -92,14 +92,14 @@
   let open = null, back = null; const modal = n => n !== 'card';
   function show(name) {
     if (open && open !== name) $(open).hidden = true; if (!open) back = document.activeElement;
-    open = name; $(name).hidden = false; $('veil').hidden = !modal(name); document.body.classList.add('busy');
+    open = name; $(name).hidden = false; $('veil').hidden = !modal(name); document.body.classList.add('busy'); document.body.classList.toggle('detail', name === 'card');
     for (const el of [document.querySelector('header'), $('dock'), $('index'), $('zoom'), $('city')]) el.inert = modal(name); insets();
   }
   function close() {
-    if (!open) return; $(open).hidden = true; open = null; $('veil').hidden = true; document.body.classList.remove('busy'); cardId = null; scene.select(null); cancelAnimationFrame(prevRaf);
+    if (!open) return; $(open).hidden = true; open = null; $('veil').hidden = true; document.body.classList.remove('busy', 'detail'); cardId = null; scene.select(null); cancelAnimationFrame(prevRaf);
     for (const el of [document.querySelector('header'), $('dock'), $('index'), $('zoom'), $('city')]) el.inert = false; insets(); $('invite').hidden = !!state.buildings.length; if (back && back.isConnected) back.focus({ preventScroll: true });
   }
-  function insets() { const n = innerWidth <= 720; scene.setInset(open === 'card' ? (n ? { l: 0, r: 0, t: 60, b: innerHeight * .56 } : { l: 0, r: 392, t: 70, b: 10 }) : state.buildings.length ? { l: 0, r: 0, t: n ? 120 : 70, b: n ? 190 : 90 } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 }); }
+  function insets() { const n = innerWidth <= (open === 'card' ? 600 : 720); scene.setInset(open === 'card' ? (n ? { l: 0, r: 0, t: 60, b: innerHeight * .56 } : { l: 0, r: $('card').offsetWidth, t: 60, b: 10 }) : state.buildings.length ? { l: 0, r: 0, t: n ? 120 : 70, b: n ? 190 : 90 } : { l: 0, r: 0, t: innerHeight * .2, b: innerHeight * .36 }); }
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && open) { e.preventDefault(); if (open === 'card') { close(); scene.frameCity(); } else close(); }
     if (e.key === 'Tab' && open && modal(open)) { const f = [...$(open).querySelectorAll('button,input,textarea')].filter(x => x.offsetParent && !x.disabled), a = f[0], z = f[f.length - 1]; if (!$(open).contains(document.activeElement)) { a.focus(); e.preventDefault(); } else if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
@@ -123,7 +123,7 @@
   }
   function calendar(b, a, edit) {
     const end = M.endOf(b, a), first = (M.toDate(a.start).getDay() + 6) % 7; let h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span aria-hidden="true">${d}</span>`).join('') + '<span></span>'.repeat(first);
-    for (let i = 0; i < b.duration; i++) { const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v === 'y' ? 'kept' : v === 'n' ? 'rest day' : fut ? 'ahead' : 'not recorded'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
+    for (let i = 0; i < b.duration; i++) { const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v === 'y' ? 'kept' : v === 'n' ? 'rest day' : fut ? 'ahead' : 'not recorded'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
     return `<div class="cal">${h}</div>`;
   }
   function renderCard() {
