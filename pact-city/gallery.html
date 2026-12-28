@@ -50,9 +50,12 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 </section>
 <section id="v-growth" hidden>
 <h2>How scoring works</h2>
-<p>Each day of a PACT gets one answer. The score is the days done minus the days missed, so the best score is simply the number of days. How many minutes you spend makes no difference.</p>
+<p>Each day of a PACT gets one answer. The score is the days done minus the days missed, so the best score is simply the number of days. How much you do each time makes no difference.</p>
 <ul class="rules"><li><b>+1</b><span>Done</span><em>You did it. The building rises a step.</em></li><li><b>0</b><span>Rest</span><em>A planned pause. Nothing changes.</em></li><li><b>−1</b><span>Missed</span><em>It did not happen. The building drops a step.</em></li></ul>
 <p>A day left unanswered counts as missed once it is over. You can still correct it until the PACT ends, and for one day after.</p>
+<h3>Not every day?</h3>
+<p><b>Several times a day.</b> Tap Done each time. The day earns its point once all of them are done.</p>
+<p><b>Several times a week.</b> Each day done earns a point, up to the number you chose. The other days are rest. A week that ends short loses one point for each time it lacks. So 3 times a week for 30 days is worth up to 13 points, and a full score still builds the full height.</p>
 <h2>Try it</h2>
 <div class="try"><canvas id="g-view" role="img"></canvas><div>
 <fieldset><legend>Category</legend><div id="g-cat"></div></fieldset>
@@ -140,7 +143,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   strip('g-ends', [[30, 0], [22, 3], [14, 7], [8, 12], [0, 30]].map(([y, m]) => ending(pact('Learning', 30, y, m))));
   strip('g-long', [[90, 0], [66, 9], [42, 21], [24, 36], [0, 90]].map(([y, m]) => ending(pact('Creative', 90, y, m))));
   strip('g-size', Mo.DURATIONS.map(d => { const b = pact('Work', d, d, 0); return [`${d} days`, `${signed(d)}, ${Bu.plan(b).storeys} floors`, b]; }));
-  strip('g-strip', [['Day 1', 'Score 0. The site is fenced, the crane arrives', [0, 0]], ['After 10 done', 'Score +10. A third of the way up', [10, 0]], ['Then 4 missed', 'Score +6. It has come down a little', [10, 4]], ['12 more done', 'Score +18, with 4 rest days along the way', [22, 4]]].map(([t, x, [y, m]]) => [t, x, pact('Learning', 30, y, m, 1)]).concat([['The term ends', 'Score +18 of 30: handsome, 7 floors', pact('Learning', 30, 22, 4)]]));
+  strip('g-strip', [['Day 1', 'Score 0. The site is fenced', [0, 0]], ['After 10 done', 'Score +10. A third of the way up', [10, 0]], ['Then 4 missed', 'Score +6. It has come down a little', [10, 4]], ['12 more done', 'Score +18, with 4 rest days along the way', [22, 4]]].map(([t, x, [y, m]]) => [t, x, pact('Learning', 30, y, m, 1)]).concat([['The term ends', 'Score +18 of 30: handsome, 7 floors', pact('Learning', 30, 22, 4)]]));
   const MEANS = { landmark: 'a landmark, with carp streamers, banners and flower beds', handsome: 'a handsome building, clean and finished', modest: 'a modest building, with some ivy', overgrown: 'overgrown, with vines on every ledge', abandoned: 'abandoned to wild plants and graffiti. One abandoned building in three is haunted instead' };
   function grow() {
     G.done = Math.min(G.done, G.days); G.miss = Math.min(G.miss, G.days - G.done); const b = pact(G.cat, G.days, G.done, G.miss), pl = Bu.plan(b), s = Mo.score(b);

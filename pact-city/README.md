@@ -36,13 +36,17 @@ changes buildings already standing in people's cities.
 
 ## Rules
 
-- **Answers**: done +1, rest 0, missed −1. The score is their sum, so its best value is the number of days. Daily
-  minutes do not count. A past day with no answer becomes missed.
+- **Answers**: done +1, rest 0, missed −1. The score is their sum, so its best value is the number of days. The
+  amount each time does not count. A past day with no answer becomes missed.
+- **Rhythm** (`rhythm: { per, times }`): every day, 2 to 12 times a day, or 1 to 6 times a week. Times a day: the day is done with the
+  last of them (`tally` holds the count until then). Times a week: weeks run from the first day, unanswered days are rest, a week that
+  is over loses a point for each time it lacks, and extra days earn nothing. The best score is `goal(b)`.
+- **Amount** (`each: { amount, unit }` or `null`): for the record only. Units are listed in `UNITS`.
 - **Corrections**: any past day can be changed from the building's card until the term ends, and for one day after.
   Today's answer stays on show in the main bar and on the card, and can be changed all day, even when it was the last one.
 - **Height**: a full score builds 3, 7, 11, 18 or 24 floors for 7, 14, 30, 60 or 90 days. A lower score builds that share
   of them, down to the fewest the design can stand on. While under way, the site follows the score up and down.
-- **Look**, from score ÷ days: landmark (90% and up), handsome (50%), modest (above 0), overgrown (0 and below), abandoned
+- **Look**, from score ÷ best score: landmark (90% and up), handsome (50%), modest (above 0), overgrown (0 and below), abandoned
   (−50% and below).
 - Letting go ends the PACT at its current score. It can be reopened while its term is running; the pause counts as rest.
 - Anything overgrown or abandoned can be renovated: day 1 again, same plot, with the first attempt kept in its history.

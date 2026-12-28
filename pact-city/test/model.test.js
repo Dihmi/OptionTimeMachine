@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const M = require('../js/model.js');
-const make = (o = {}) => M.create({ action: 'row', minutes: 15, duration: 7, category: 'Health', ...o }, [], '2027-03-01');
+const make = (o = {}) => M.create({ action: 'row', each: { amount: 15, unit: 'minutes' }, duration: 7, category: 'Health', ...o }, [], '2027-03-01');
 const log = (b, s) => [...s].forEach((v, i) => v !== '.' && M.check(b, M.addDays('2027-03-01', i), v, '2099-01-01'));
 
 test('dates survive daylight saving and leap days', () => {
@@ -10,7 +10,7 @@ test('dates survive daylight saving and leap days', () => {
 test('done adds a point, rest adds none, missed takes one away', () => {
   const b = make(); log(b, 'yynmyym');
   assert.equal(M.score(b), 2); assert.equal(M.kept(b), 4); assert.equal(M.rested(b), 1); assert.equal(M.missed(b), 2);
-  const c = make({ minutes: 90 }); log(c, 'yynmyym'); assert.equal(M.score(c), 2); assert.equal(M.floors(c), M.floors(b)); // minutes never matter
+  const c = make({ each: { amount: 90, unit: 'pages' } }); log(c, 'yynmyym'); assert.equal(M.score(c), 2); assert.equal(M.floors(c), M.floors(b)); // the amount never matters
 });
 test('the score picks one of five looks', () => {
   const at = s => { const b = make({ duration: 30 }); log(b, s); return M.look(b).id; };
@@ -65,7 +65,7 @@ test('days outside the term, or in the future, cannot be recorded', () => {
   assert.equal(M.check(b, '2027-03-03', 'y', '2027-03-02'), false);
 });
 test('plots are unique and districts fill one at a time', () => {
-  const list = []; for (let i = 0; i < 60; i++) list.push(M.create({ action: 'x', minutes: 5, duration: 7, category: 'Other' }, list, '2027-01-01'));
+  const list = []; for (let i = 0; i < 60; i++) list.push(M.create({ action: 'x', duration: 7, category: 'Other' }, list, '2027-01-01'));
   assert.equal(new Set(list.map(b => b.plot.join())).size, 60);
   assert.equal(list[0].plot.join(), '0,0');
   const names = list.map(b => M.districtOf(b.plot).name);
@@ -82,8 +82,13 @@ test('examples move with the calendar and always leave today open', () => {
   assert.ok(M.isPending(t, '2027-05-01')); assert.equal(M.settle(t, '2027-05-01'), null);
 });
 test('the sheet understands what you typed', () => {
-  assert.equal(M.guessCategory('row for 15 minutes'), 'Health'); assert.equal(M.guessMinutes('row for 15 minutes'), 15);
-  assert.equal(M.guessMinutes('write for an hour'), 60); assert.equal(M.guessMinutes('read half an hour'), 30); assert.equal(M.guessCategory('zzz'), null);
+  assert.equal(M.guessCategory('row for 15 minutes'), 'Health'); const e = t => M.eachText(M.guessEach(t)), r = t => { const q = M.guessRhythm(t); return q && M.rhythmText(q); };
+  assert.equal(e('row for 15 minutes'), '15 minutes'); assert.equal(e('write for an hour'), '1 hour'); assert.equal(e('read half an hour'), '30 minutes'); assert.equal(e('run 5 km'), '5 km'); assert.equal(e('do 20 push-ups'), '20 reps'); assert.equal(e('see a friend'), '');
+  assert.equal(r('run 3 times a week'), '3 times a week'); assert.equal(r('stretch twice a day'), 'twice a day'); assert.equal(r('call mum once a week'), 'once a week'); assert.equal(r('read 20 pages a day'), null); assert.equal(r('swim 9 times a week'), null); assert.equal(r('walk every day'), 'every day');
+  const say = (action, rhythm, each) => M.sentence({ action, rhythm, each, duration: 30 }), W = { per: 'week', times: 3 };
+  assert.equal(say('read', W, { amount: 20, unit: 'pages' }), 'I will read, 20 pages, 3 times a week for 30 days.'); assert.equal(say('run 5 km, 3 times a week', W, { amount: 5, unit: 'km' }), 'I will run 5 km, 3 times a week for 30 days.');
+  assert.equal(say('row for 15 minutes', M.cleanRhythm(), { amount: 15, unit: 'minutes' }), 'I will row for 15 minutes, every day for 30 days.');
+  assert.equal(M.guessCategory('zzz'), null);
 });
 
 test('settings: defaults, valid values only, and they travel with the city', () => {
@@ -93,4 +98,27 @@ test('settings: defaults, valid values only, and they travel with the city', () 
   assert.deepEqual(M.cleanSettings({ labels: 'maybe', name: 7 }), {}); assert.equal([...M.cleanSettings({ name: 'x'.repeat(90) }).name].length, 28);
   delete st.settings; assert.equal(M.setting(M.parse(st), 'labels'), 'fade');
   for (const s of M.SETTINGS) assert.ok(M.TABS.some(t => t[0] === s.tab), s.id);
+});
+
+test('times a week: free days are rest, a short week costs what it lacks, extra days earn nothing', () => {
+  const W = times => ({ rhythm: { per: 'week', times } }), b = make({ ...W(3), duration: 14 }); assert.equal(M.goal(b), 6);
+  for (const d of ['01', '03']) M.check(b, '2027-03-' + d, 'y', '2027-03-' + d); M.settle(b, '2027-03-07');
+  assert.equal(M.score(b), 2); assert.equal(M.missed(b), 0); assert.equal(M.best(b), 6); assert.deepEqual(M.tally(b, '2027-03-07'), { done: 2, of: 3, per: 'week' });
+  M.settle(b, '2027-03-08'); assert.equal(M.missed(b), 1); assert.equal(M.score(b), 1); assert.equal(M.best(b), 4); // two done, one short
+  M.check(b, '2027-03-05', 'y', '2027-03-08'); assert.equal(M.score(b), 3); // corrected
+  for (const d of ['08', '09', '10']) M.check(b, '2027-03-' + d, 'y', '2027-03-' + d); assert.equal(M.score(b), 6); assert.equal(M.isPending(b, '2027-03-11'), false);
+  M.check(b, '2027-03-11', 'y', '2027-03-11'); assert.equal(M.score(b), 6); assert.equal(M.look(b).id, 'landmark'); assert.equal(M.floors(b), M.fullFloors(b));
+  assert.equal(M.settle(b, '2027-03-16'), 'complete'); assert.equal(M.score(b), 6);
+  const none = make(W(2)); assert.equal(M.settle(none, '2027-03-09'), 'ruin'); assert.equal(M.score(none), -2);
+  for (const d of M.DURATIONS) for (let n = 1; n < 7; n++) assert.ok(M.goal(make({ ...W(n), duration: d })) > 0);
+});
+test('times a day: the day counts once all are done', () => {
+  const b = make({ rhythm: { per: 'day', times: 3 } }), t = '2027-03-01'; M.tick(b, t); M.tick(b, t); assert.equal(M.score(b), 0); assert.ok(M.isPending(b, t)); assert.equal(M.tally(b, t).done, 2);
+  assert.deepEqual(M.parse(JSON.parse(JSON.stringify({ app: 'pact-city', version: M.VERSION, buildings: [b] }))).buildings[0], b);
+  M.tick(b, t); assert.equal(M.score(b), 1); assert.equal(M.current(b).tally, undefined); M.check(b, t, 'n', t); assert.equal(M.tally(b, t).done, 0);
+  M.tick(b, '2027-03-02'); M.settle(b, '2027-03-03'); assert.equal(M.current(b).checks['2027-03-02'], 'm'); assert.equal(M.goal(b), 7);
+});
+test('cities saved with daily minutes keep them', () => {
+  const { rhythm, each, ...old } = make(); const r = M.parse({ app: 'pact-city', version: 2, buildings: [{ ...old, minutes: 45 }] }).buildings[0];
+  assert.deepEqual(r.each, { amount: 45, unit: 'minutes' }); assert.equal(M.rhythmText(r.rhythm), 'every day');
 });

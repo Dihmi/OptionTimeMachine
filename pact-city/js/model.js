@@ -4,7 +4,17 @@
 
   const DURATIONS = [7, 14, 30, 60, 90];
   const CATEGORIES = ['Health', 'Learning', 'Work', 'Creative', 'Relationships', 'Other'];
-  const VERSION = 2;
+  const VERSION = 3;
+
+  /* ---- what a PACT asks for. rhythm: how often. each: how much every time, or null ---- */
+  const UNITS = [['minutes', 'minute', 15, 5], ['hours', 'hour', 1, .5], ['pages', 'page', 20, 5], ['words', 'word', 300, 50], ['km', 'km', 3, 1], ['reps', 'rep', 20, 5]]; // id, singular, first value, step
+  const MOST = { day: 12, week: 6 }, DAILY = { per: 'day', times: 1 };
+  const cleanRhythm = r => (r && Object.hasOwn(MOST, r.per) && Number.isInteger(r.times) && r.times >= 1 && r.times <= MOST[r.per] ? { per: r.per, times: r.times } : { ...DAILY });
+  const cleanEach = e => { const n = e && Math.round(e.amount * 10) / 10; return e && UNITS.some(u => u[0] === e.unit) && n > 0 && n <= 99999 ? { amount: n, unit: e.unit } : null; };
+  const rhythm = b => b.rhythm || DAILY, weekly = b => rhythm(b).per === 'week';
+  const rhythmText = ({ per, times }) => (per === 'day' && times === 1 ? 'every day' : `${times === 1 ? 'once' : times === 2 ? 'twice' : times + ' times'} a ${per}`);
+  const eachText = e => (e ? `${e.amount.toLocaleString('en')} ${e.amount === 1 ? UNITS.find(u => u[0] === e.unit)[1] : e.unit}` : '');
+  const minutesOf = b => (b.each ? { minutes: 1, hours: 60 }[b.each.unit] * b.each.amount || 0 : 0) * (weekly(b) ? 1 : rhythm(b).times); // time on a day that is done
 
   /* ---- settings: the one list. An entry here gets its control in the panel, its default, its saving and its check on import.
      To act on a value, add a function under the same id to APPLY in ui.js. ---- */
@@ -36,11 +46,19 @@
   const count = (a, v) => Object.values(a.checks).filter(x => x === v).length;
   const kept = (b, a = current(b)) => count(a, 'y');
   const rested = (b, a = current(b)) => count(a, 'n');
-  const missed = (b, a = current(b)) => count(a, 'm');
+  /* Weeks of a weekly PACT run from its first day. A last, shorter week asks for its share. A week is over once all its days have
+     an answer; whatever it then lacks was missed. Days beyond the number asked for are welcome, but earn nothing. */
+  function weeks(b, a = current(b)) {
+    const out = []; for (let i = 0; i < b.duration; i += 7) { const days = Math.min(7, b.duration - i), w = { from: i, days, ask: Math.round(rhythm(b).times * days / 7), done: 0, open: 0 }; for (let j = i; j < i + days; j++) { const v = a.checks[addDays(a.start, j)]; if (v === 'y') w.done++; else if (!v) w.open++; } out.push(w); }
+    return out;
+  }
+  const missed = (b, a = current(b)) => (weekly(b) ? weeks(b, a).reduce((s, w) => s + (w.open ? 0 : Math.max(0, w.ask - w.done)), 0) : count(a, 'm'));
+  const goal = b => (weekly(b) ? weeks(b, { start: '2027-01-01', checks: {} }).reduce((s, w) => s + w.ask, 0) : b.duration); // the best score there is
 
-  /* ---- the score: done +1, rest 0, missed -1. Its best value is the number of days, whatever the daily minutes ---- */
-  const score = (b, a = current(b)) => kept(b, a) - missed(b, a);
-  const rating = (b, a = current(b)) => score(b, a) / b.duration; // -1 to 1
+  /* ---- the score: done +1, rest 0, missed -1. Its best value is the number of days asked for, whatever the amount each time ---- */
+  const score = (b, a = current(b)) => (weekly(b) ? weeks(b, a).reduce((s, w) => s + Math.min(w.done, w.ask), 0) : kept(b, a)) - missed(b, a);
+  const best = (b, a = current(b)) => (weekly(b) ? weeks(b, a).reduce((s, w) => { const n = Math.min(w.ask, w.done + w.open); return s + n - (w.ask - n); }, 0) : score(b, a) + b.duration - Object.keys(a.checks).length); // still within reach
+  const rating = (b, a = current(b)) => score(b, a) / goal(b); // -1 to 1
   const LOOKS = [['landmark', 'Landmark', .9], ['handsome', 'Handsome', .5], ['modest', 'Modest', 1e-9], ['overgrown', 'Overgrown', -.5 + 1e-9], ['abandoned', 'Abandoned', -9]];
   const lookAt = r => { const [id, name] = LOOKS.find(l => r >= l[2]); return { id, name }; };
   const look = (b, a = current(b)) => lookAt(rating(b, a));
@@ -52,19 +70,26 @@
   const floors = (b, a = current(b)) => Math.max([2, 4, 8][band(b.duration)], Math.round(fullFloors(b) * Math.max(0, rating(b, a))));
   const totalKept = b => b.attempts.reduce((s, a) => s + count(a, 'y'), 0);
   const dayNumber = (b, today) => Math.max(1, Math.min(b.duration, daysBetween(current(b).start, today) + 1));
+  /* Where a day or week that asks for more than one stands: { done, of, per }, or null for a plain daily PACT. */
+  function tally(b, today) {
+    const a = current(b), r = rhythm(b); if (today < a.start || today > endOf(b)) return null;
+    if (weekly(b)) { const w = weeks(b)[Math.floor(daysBetween(a.start, today) / 7)]; return { done: w.done, of: w.ask, per: 'week' }; }
+    return r.times > 1 ? { done: a.checks[today] === 'y' ? r.times : a.tally?.[today] || 0, of: r.times, per: 'day' } : null;
+  }
+  const weekMet = (b, today) => { const w = weekly(b) && tally(b, today); return !!w && w.done >= w.of; };
   const isPending = (b, today) => {
     const a = current(b);
-    return a.status === 'building' && today >= a.start && today <= endOf(b) && !a.checks[today];
+    return a.status === 'building' && today >= a.start && today <= endOf(b) && !a.checks[today] && !weekMet(b, today);
   };
 
   const fillBlanks = (a, from, to, v) => { for (let k = from; k < to; k = addDays(k, 1)) if (!a.checks[k]) a.checks[k] = v; };
 
-  /* A day that passes unanswered becomes a missed day, which can still be corrected. When the term is over, the score
+  /* A day that passes unanswered becomes a missed day (rest, in a weekly PACT), which can still be corrected. When the term is over, the score
      decides what stands: closed at once if the last day is answered on the day, otherwise after one day for corrections. */
   function settle(b, today) {
     const a = current(b), end = endOf(b);
     if (a.status !== 'building') return null;
-    fillBlanks(a, a.start, today > end ? addDays(end, 1) : today, 'm');
+    fillBlanks(a, a.start, today > end ? addDays(end, 1) : today, weekly(b) ? 'n' : 'm');
     if (!(today === end && a.checks[end]) && today <= addDays(end, 1)) return null;
     a.status = outcomeOf(b); a.ended = end; return a.status;
   }
@@ -77,8 +102,14 @@
     const a = current(b);
     if (!canCorrect(b, today) || day < a.start || day > endOf(b) || day > today) return false;
     if (value) a.checks[day] = value; else delete a.checks[day];
+    if (a.tally) { delete a.tally[day]; if (!Object.keys(a.tally).length) delete a.tally; }
     if (a.status !== 'building') a.status = outcomeOf(b);
     return true;
+  }
+  /* One of several times today. The day is done with the last of them. */
+  function tick(b, today) {
+    const q = tally(b, today); if (!q || q.per !== 'day' || q.done + 1 >= q.of || current(b).status !== 'building') return check(b, today, 'y', today);
+    if (!check(b, today, null, today)) return false; const a = current(b); a.tally = { ...a.tally, [today]: q.done + 1 }; return true;
   }
   function abandon(b, today) { const a = current(b); if (a.status === 'building') Object.assign(a, { status: outcomeOf(b), ended: today, reason: 'abandoned' }); }
   const canReopen = (b, today) => { const a = current(b); return a.status !== 'building' && a.reason && a.reason !== 'short' && today <= endOf(b); };
@@ -112,10 +143,10 @@
   })();
   const nextPlot = list => { const used = new Set(list.map(b => b.plot.join())); return order.find(p => !used.has(p.join())).slice(); };
 
-  function create({ action, minutes, duration, category, plot }, list, today) {
+  function create({ action, rhythm, each, duration, category, plot }, list, today) {
     return {
       id: 'b' + Math.random().toString(36).slice(2, 10) + list.length,
-      action: cleanAction(action), minutes, duration, category,
+      action: cleanAction(action), rhythm: cleanRhythm(rhythm), each: cleanEach(each), duration, category,
       seed: Math.floor(Math.random() * 1e9),
       plot: plot && !list.some(b => b.plot.join() === plot.join()) ? plot.slice() : nextPlot(list),
       attempts: [newAttempt(today)],
@@ -128,11 +159,11 @@
     const fill = (start, n, no, miss = []) => { const c = {}; for (let i = 0; i < n; i++) c[addDays(start, i)] = miss.includes(i) ? 'm' : no.includes(i) ? 'n' : 'y'; return c; };
     const s1 = addDays(today, -52), s2 = addDays(today, -38), s3 = addDays(today, -74);
     return [
-      { id: 'ex-library', example: true, action: 'read 20 pages before bed', minutes: 30, duration: 30, category: 'Learning', seed: 11, plot: [0, 0],
+      { id: 'ex-library', example: true, action: 'read 20 pages before bed', rhythm: { ...DAILY }, each: { amount: 20, unit: 'pages' }, duration: 30, category: 'Learning', seed: 11, plot: [0, 0],
         attempts: [{ start: s1, checks: fill(s1, 30, [6, 14, 25]), status: 'complete', ended: addDays(s1, 29) }] },
-      { id: 'ex-tower', example: true, action: 'write one page of the business plan', minutes: 45, duration: 60, category: 'Work', seed: 4, plot: [0, -1],
+      { id: 'ex-tower', example: true, action: 'write one page of the business plan', rhythm: { ...DAILY }, each: { amount: 45, unit: 'minutes' }, duration: 60, category: 'Work', seed: 4, plot: [0, -1],
         attempts: [{ start: s2, checks: fill(s2, 38, [4, 11, 19, 33], [20]), status: 'building', ended: null }] },
-      { id: 'ex-ruin', example: true, action: 'sketch something on the tram', minutes: 20, duration: 30, category: 'Creative', seed: 8, plot: [-1, 0],
+      { id: 'ex-ruin', example: true, action: 'sketch something on the tram', rhythm: { ...DAILY }, each: { amount: 20, unit: 'minutes' }, duration: 30, category: 'Creative', seed: 8, plot: [-1, 0],
         attempts: [{ start: s3, checks: fill(s3, 30, [3, 8], [2, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]), status: 'ruin', ended: addDays(s3, 29) }] },
     ];
   }
@@ -143,7 +174,7 @@
       a.start = addDays(a.start, n);
       if (a.ended) a.ended = addDays(a.ended, n);
       if (a.reopened) a.reopened = addDays(a.reopened, n);
-      a.checks = Object.fromEntries(Object.entries(a.checks).map(([k, v]) => [addDays(k, n), v]));
+      a.checks = Object.fromEntries(Object.entries(a.checks).map(([k, v]) => [addDays(k, n), v])); delete a.tally;
     }
     // a site whose day was recorded yesterday would now have today filled in: leave today open
     if (n > 0) for (const b of state.buildings) if (b.example && current(b).status === 'building') delete current(b).checks[today];
@@ -171,7 +202,7 @@
       if (!action) bad('it has no action');
       if (!DURATIONS.includes(b.duration)) bad('its duration is unknown');
       if (!CATEGORIES.includes(b.category)) bad('its category is unknown');
-      if (!(b.minutes >= 1 && b.minutes <= 600)) bad('its daily minutes are out of range');
+      const each = cleanEach(b.each === undefined ? { amount: b.minutes, unit: 'minutes' } : b.each), rhythm = cleanRhythm(b.rhythm); // files before version 3 have daily minutes
       if (!Array.isArray(b.attempts) || !b.attempts.length) bad('it has no dates');
       const attempts = b.attempts.map((a, i) => {
         if (!a || !isKey(a.start) || !['building', 'complete', 'ruin'].includes(a.status)) bad('its dates are damaged');
@@ -182,6 +213,7 @@
         const o = { start: a.start, checks, status: a.status, ended: a.status === 'building' ? null : a.ended };
         if (['lapsed', 'abandoned', 'short'].includes(a.reason)) o.reason = a.reason;
         if (isKey(a.reopened)) o.reopened = a.reopened;
+        const t = Object.entries(a.tally || {}).filter(([k, v]) => rhythm.per === 'day' && isKey(k) && k >= a.start && k <= end && checks[k] !== 'y' && Number.isInteger(v) && v > 0 && v < rhythm.times); if (t.length) o.tally = Object.fromEntries(t);
         return o;
       });
       let plot = Array.isArray(b.plot) && b.plot.length === 2 && b.plot.every(v => Number.isInteger(v) && Math.abs(v) <= 11) ? b.plot.slice() : null;
@@ -189,7 +221,7 @@
       else plots.add(plot.join());
       let id = typeof b.id === 'string' && /^[\w-]{1,40}$/.test(b.id) && !ids.has(b.id) ? b.id : 'i' + n + '-' + Math.random().toString(36).slice(2, 8);
       ids.add(id);
-      const o = { id, action, minutes: Math.round(b.minutes), duration: b.duration, category: b.category, seed: Number.isFinite(b.seed) ? Math.abs(Math.floor(b.seed)) : n, plot, attempts };
+      const o = { id, action, rhythm, each, duration: b.duration, category: b.category, seed: Number.isFinite(b.seed) ? Math.abs(Math.floor(b.seed)) : n, plot, attempts };
       if (b.example === true) o.example = true;
       out.push(o);
     });
@@ -209,12 +241,23 @@
     if (has('work|code|email|inbox|plan|business|client|portfolio|sales|ship|deep work|invoice|network|report|project')) return 'Work';
     return null;
   }
-  function guessMinutes(text) {
-    const h = /(\d+(?:\.\d+)?|an|one|half an?)\s*(?:hours?|hrs?)\b/i.exec(text), m = /(\d+)\s*-?\s*(?:minutes?|mins?|min)\b/i.exec(text);
-    if (m) return Math.max(1, Math.min(180, +m[1]));
-    if (h) return /half/i.test(h[1]) ? 30 : Math.max(1, Math.min(180, Math.round((parseFloat(h[1]) || 1) * 60)));
-    return null;
+  function guessEach(text) {
+    if (/\bhalf an? hour/i.test(text)) return { amount: 30, unit: 'minutes' };
+    const m = /(\d+(?:\.\d+)?|\ban?|\bone)\s*-?\s*(minutes?|mins?|hours?|hrs?|pages?|words?|km|kilomet(?:er|re)s?|reps?|push-?ups?|squats?|sit-?ups?)\b/i.exec(text); if (!m) return null;
+    const w = m[2].toLowerCase(), unit = /^min/.test(w) ? 'minutes' : /^h/.test(w) ? 'hours' : /^page/.test(w) ? 'pages' : /^word/.test(w) ? 'words' : /^k/.test(w) ? 'km' : 'reps';
+    return cleanEach({ amount: parseFloat(m[1]) || 1, unit });
   }
+  function guessRhythm(text) {
+    const m = /\b(once|twice|(\d+|two|three|four|five|six)\s*(?:times|x))\s*(?:a|per|each|every)\s*(day|week)\b/i.exec(text); if (!m) return /\bevery ?day\b|\bdaily\b/i.test(text) ? { ...DAILY } : null;
+    const w = (m[2] || m[1]).toLowerCase(), times = +w || { once: 1, twice: 2, two: 2, three: 3, four: 4, five: 5, six: 6 }[w], per = m[3].toLowerCase();
+    return per === 'week' && times === 7 ? { ...DAILY } : times <= MOST[per] ? { per, times } : null;
+  }
+  /* The amount and rhythm of a PACT, leaving out what its action already says. */
+  function unsaid(b) {
+    const { action, each } = b, r = rhythm(b), g = guessRhythm(action), e = guessEach(action), n = each && new RegExp(`(^|[^\\d.])${String(each.amount).replace('.', '\\.')}(?![\\d.])`).test(action);
+    return [each && !n && !(e && e.amount === each.amount && e.unit === each.unit) && eachText(each), !(g && g.per === r.per && g.times === r.times) && rhythmText(r)].filter(Boolean);
+  }
+  const sentence = (b, term = true) => `I will ${[b.action, ...unsaid(b)].join(', ')}${term ? ` for ${b.duration} days` : ''}.`;
 
   /* ---- the almanac ---- */
   function census(list) {
@@ -222,9 +265,9 @@
     const d = new Map();
     for (const b of list) {
       const st = current(b).status, k = totalKept(b);
-      c[st]++; c.kept += k; c.minutes += k * b.minutes;
+      c[st]++; c.kept += k; c.minutes += k * minutesOf(b);
       if (st === 'complete' && b.attempts.length > 1) c.renovated++;
-      c.byCategory[b.category] = (c.byCategory[b.category] || 0) + k * b.minutes;
+      c.byCategory[b.category] = (c.byCategory[b.category] || 0) + k;
       for (const a of b.attempts) for (const [day, v] of Object.entries(a.checks)) if (v === 'y') c.weekday[(toDate(day).getDay() + 6) % 7]++;
       const q = districtOf(b.plot);
       if (!d.has(q.id)) d.set(q.id, { name: q.name, complete: 0, building: 0, ruin: 0 });
@@ -234,9 +277,9 @@
     return c;
   }
 
-  const api = { DURATIONS, CATEGORIES, VERSION, keyOf, toDate, addDays, daysBetween, current, endOf, kept, rested, missed, score, rating, LOOKS, look, lookAt, band, fullFloors, floors, totalKept, dayNumber,
+  const api = { DURATIONS, CATEGORIES, VERSION, keyOf, toDate, addDays, daysBetween, current, endOf, kept, rested, missed, score, best, goal, rating, weekly, weeks, tally, tick, rhythm, rhythmText, eachText, UNITS, MOST, cleanRhythm, cleanEach, LOOKS, look, lookAt, band, fullFloors, floors, totalKept, dayNumber,
     isPending, canCorrect, answersToday, settle, check, abandon, canReopen, reopen, renovate, districtOf, nextPlot, create, cleanAction, examples,
-    shiftExamples, fresh, parse, TABS, SETTINGS, cleanSettings, setting, guessCategory, guessMinutes, census };
+    shiftExamples, fresh, parse, TABS, SETTINGS, cleanSettings, setting, guessCategory, guessEach, guessRhythm, sentence, unsaid, census };
   root.Model = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -75,16 +75,17 @@
   /* ---------- the daily check-in ---------- */
   const SAY = {
     y: ['Another step up for the city.', 'The site hums along.', 'Up she goes.', 'Noted, and built.', 'A few more windows lit.'],
-    n: ['Rest day. The site waits.', 'Noted. The crane takes a tea break.', 'A quiet day on site. Nothing gained, nothing lost.'],
+    n: ['Rest day. The site waits.', 'Noted. The builders take a tea break.', 'A quiet day on site. Nothing gained, nothing lost.'],
     m: ['Missed, and noted. The site settles by one point.', 'Recorded. That is useful data too.', 'One point down. Tomorrow is a new day on site.'],
   }, WORD = { y: 'Done', n: 'Rest', m: 'Missed' }, said = { y: 0, n: 0, m: 0 };
-  const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, ICON = { y: svg('m5 12.500 4.500 4.500L19 7.500'), n: svg('M9 6v12M15 6v12'), m: svg('m7 7 10 10M17 7 7 17'), crane: svg('M8 20V4M5 20h6M4 7.500h16M8 4l8 3.500M17 7.500V12M15 12h4v3h-4z'), roof: svg('M3 10c4 0 7-2 9-5 2 3 5 5 9 5M6 10v9M18 10v9M4 19h16M10 19v-5h4v5'), leaf: svg('M5 19c0-9 5-14 15-14 0 10-5 14-11 14-2 0-3-.7-4-2M5 20c2-5 5-8 9-10'), tick: svg('M4 6h16v14H4zM8 3.500V8M16 3.500V8m-7.500 5.500L11 16l4.500-4.500') };
+  const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, ICON = { y: svg('m5 12.500 4.500 4.500L19 7.500'), n: svg('M9 6v12M15 6v12'), m: svg('m7 7 10 10M17 7 7 17'), rise: svg('M4 20h16M6 20v-5h4v5M10 20V10h4v10M14 20V5h4v15'), roof: svg('M3 10c4 0 7-2 9-5 2 3 5 5 9 5M6 10v9M18 10v9M4 19h16M10 19v-5h4v5'), leaf: svg('M5 19c0-9 5-14 15-14 0 10-5 14-11 14-2 0-3-.7-4-2M5 20c2-5 5-8 9-10'), tick: svg('M4 6h16v14H4zM8 3.500V8M16 3.500V8m-7.500 5.500L11 16l4.500-4.500') };
   const signed = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
   function record(b, v, day = today) {
     const from = B.progress(b), was = M.current(b).checks[day], closed = M.current(b).status !== 'building'; let res;
-    const undo = change(() => { M.check(b, day, v, today); res = M.settle(b, today); });
+    const undo = change(() => { if (v === 'y' && day === today) M.tick(b, today); else M.check(b, day, v, today); res = M.settle(b, today); }), q = day === today && v === 'y' && M.tally(b, today);
     if (res) return outcome(b, res, from, undo);
     const up = B.progress(b) - from; if (up > 0) scene.play('yes', b, from); else if (up < 0) scene.play('down', b, from); else if (v === 'n') scene.rest(b);
+    if (q && !closed) return toast(q.per === 'day' ? (q.done < q.of ? `${q.done} of ${q.of} today.` : `All ${q.of} done today. Up she goes.`) : q.done < q.of ? `${q.done} of ${q.of} this week.` : q.done === q.of ? 'That is this week done. Any more is a bonus.' : 'A bonus day. This week was already done.', undo);
     toast(closed ? `Changed to ${WORD[v].toLowerCase()}. It ends at ${signed(M.score(b))}.` : was ? `Changed to ${WORD[v].toLowerCase()}.` : SAY[v][said[v]++ % SAY[v].length], undo);
   }
   let fanTimer = 0;
@@ -92,7 +93,7 @@
     const kind = B.plan(b).kind;
     if (res === 'complete') {
       close(); scene.visit(b); scene.play('finish', b, Math.min(.85, from ? .85 : 0)); clearTimeout(fanTimer);
-      fanTimer = setTimeout(() => { const f = $('fanfare'); f.innerHTML = `<h2>${esc(kind)}, ${M.look(b).id === 'landmark' ? 'a landmark' : 'finished'}</h2><p>${signed(M.score(b))} of ${b.duration} points. It stands for good.</p>`; f.hidden = false; fanTimer = setTimeout(() => { f.hidden = true; }, 7000); }, 1900);
+      fanTimer = setTimeout(() => { const f = $('fanfare'); f.innerHTML = `<h2>${esc(kind)}, ${M.look(b).id === 'landmark' ? 'a landmark' : 'finished'}</h2><p>${signed(M.score(b))} of ${M.goal(b)} points. It stands for good.</p>`; f.hidden = false; fanTimer = setTimeout(() => { f.hidden = true; }, 7000); }, 1900);
       toast(`${M.look(b).name}: ${b.action}.`, undo, 9000);
     } else { scene.visit(b); scene.play('fall', b, from); toast('This experiment has ended. Nature takes over, and you can renovate any time.', undo, 9000); if (open === 'card') renderCard(); }
   }
@@ -101,12 +102,12 @@
     const on = state.buildings.filter(b => M.current(b).status === 'building' || M.answersToday(b, today)), c = M.census(state.buildings), sig = JSON.stringify([today, on.map(b => [b.id, M.current(b)]), c]); if (sig === dockSig) return; dockSig = sig;
     // waiting sites come first, but rows never jump about while you are checking in
     const set = today + on.map(b => b.id).sort().join(); if (set !== orderSig) { orderSig = set; order = on.slice().sort((a, b) => M.isPending(b, today) - M.isPending(a, today) || (M.current(a).start < M.current(b).start ? -1 : 1)).map(b => b.id); }
-    $('stats').innerHTML = [['crane', c.building, 'Active'], ['roof', c.complete, 'Completed'], ['leaf', c.ruin, 'Gone wild'], ['tick', c.kept, c.kept === 1 ? 'Day done' : 'Days done']].map(([i, n, l]) => `<div><b>${ICON[i]}${n.toLocaleString('en')}</b>${l}</div>`).join('');
+    $('stats').innerHTML = [['rise', c.building, 'Active'], ['roof', c.complete, 'Completed'], ['leaf', c.ruin, 'Gone wild'], ['tick', c.kept, c.kept === 1 ? 'Day done' : 'Days done']].map(([i, n, l]) => `<div><b>${ICON[i]}${n.toLocaleString('en')}</b>${l}</div>`).join('');
     const el = $('today'), top = el.scrollTop, had = el.contains(document.activeElement) && document.activeElement.closest('li')?.dataset.row, mark = document.activeElement?.dataset.mark;
     el.innerHTML = order.map(id => {
       const b = find(id), y = M.score(b), done = M.current(b).status !== 'building', day = today > M.endOf(b) ? 'Term over' : done ? 'Finished today' : `Day ${M.dayNumber(b, today)} of ${b.duration}`;
-      const act = M.answersToday(b, today) ? yn(b) : `<button class="noted" data-visit="${esc(id)}">Last corrections</button>`;
-      return `<li data-row="${esc(id)}"><button class="thumb" data-visit="${esc(id)}" tabindex="-1" aria-hidden="true"><canvas></canvas></button><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${act}<div class="prog" role="img" aria-label="${day}, score ${signed(y)}" title="${day}, score ${signed(y)}"><u style="width:${Math.max(0, y / b.duration * 100)}%"></u></div></li>`;
+      const w = !done && counted(b), act = M.answersToday(b, today) ? yn(b) : `<button class="noted" data-visit="${esc(id)}">Last corrections</button>`;
+      return `<li data-row="${esc(id)}"><button class="thumb" data-visit="${esc(id)}" tabindex="-1" aria-hidden="true"><canvas></canvas></button><button class="what" data-visit="${esc(id)}">${esc(cap(b.action))}</button>${act}<div class="under"><div class="prog" role="img" aria-label="${day}, score ${signed(y)}" title="${day}, score ${signed(y)}"><u style="width:${Math.max(0, y / M.goal(b) * 100)}%"></u></div>${w ? `<small>${w}</small>` : ''}</div></li>`;
     }).join('') || '<li class="calm">Nothing under way. Room for a new experiment.</li>';
     thumbs(); el.scrollTop = top; if (had) { const li = [...el.children].find(q => q.dataset.row === had); (mark && li?.querySelector(`[data-mark="${mark}"]`) || li?.querySelector('.what'))?.focus({ preventScroll: true }); }
   }
@@ -118,7 +119,8 @@
   const fold = shut => { $('dock').classList.toggle('shut', shut); $('fold').setAttribute('aria-expanded', String(!shut)); };
   try { fold(localStorage.getItem('pact-city.fold') === '1'); } catch (e) { /* no storage, stay open */ }
   $('fold').onclick = () => { const shut = !$('dock').classList.contains('shut'); fold(shut); try { localStorage.setItem('pact-city.fold', shut ? '1' : '0'); } catch (e) { /* not remembered */ } insets(); thumbs(); scene.frameCity(); };
-  const yn = b => `<div class="yn" role="group" aria-label="${esc(cap(b.action))}, today">${[['y', 'yes'], ['n', 'no'], ['m', 'miss']].map(([v, c]) => `<button class="${c}" data-mark="${v}" data-b="${esc(b.id)}" aria-pressed="${M.current(b).checks[today] === v}">${ICON[v]}${WORD[v]}</button>`).join('')}</div>`;
+  const counted = b => { const q = M.tally(b, today); return q && q.of ? `${q.done} of ${q.of} ${q.per === 'day' ? 'today' : 'this week'}` : ''; };
+  const yn = b => `<div class="yn${M.weekly(b) ? ' two' : ''}" role="group" aria-label="${esc(cap(b.action))}, today">${[['y', 'yes'], ['n', 'no'], ['m', 'miss']].filter(q => q[0] !== 'm' || !M.weekly(b)).map(([v, c]) => `<button class="${c}" data-mark="${v}" data-b="${esc(b.id)}" aria-pressed="${M.current(b).checks[today] === v}">${ICON[v]}${WORD[v]}</button>`).join('')}</div>`;
   document.addEventListener('click', e => {
     const q = e.target.closest('[data-mark],[data-visit]'); if (!q) return; const d = q.dataset, b = find(d.b || d.visit); if (!b) return;
     if (d.visit) return showCard(b); if (M.answersToday(b, today) && M.current(b).checks[today] !== d.mark) { if (open !== 'card') { scene.visit(b); clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!open && $('fanfare').hidden) scene.frameCity(); }, 4200); } record(b, d.mark); if (open === 'card') { renderCard(); $('card').querySelector(`[data-mark="${d.mark}"]`)?.focus({ preventScroll: true }); } }
@@ -180,7 +182,7 @@
     const a = M.current(b), again = b.attempts.length > 1;
     if (a.status !== 'building') return `${B.mood(b) === 'haunted' ? 'Haunted: a friendly ghost has moved in' : KIND[M.look(b).id]}. ${a.reason === 'abandoned' ? 'Let go' : again ? 'Renovation ended' : 'Ended'} ${month(a.ended)}${a.status === 'ruin' ? ', and the plot is still yours' : ''}.`;
     const end = M.endOf(b); if (today > end) return 'The term has ended. Correct any day below, and the building settles tomorrow.';
-    const left = b.duration - Object.keys(a.checks).length, best = M.score(b) + left, look = M.lookAt(best / b.duration);
+    const best = M.best(b), look = M.lookAt(best / M.goal(b));
     return `Day ${M.dayNumber(b, today)} of ${b.duration}, ${again ? 'renovating' : 'building'} until ${short(end)}. ${best > 0 ? `You can still reach ${signed(best)}: ${/^[aeiou]/.test(look.id) ? 'an' : 'a'} ${look.id === 'landmark' ? 'landmark' : look.id + ' building'}.` : 'Every day done still lifts it.'}`;
   }
   function calendar(b, a, edit) {
@@ -189,20 +191,21 @@
     const rows = Math.ceil((first + b.duration) / 7), names = Array.from({ length: rows }, () => []);
     for (let i = 0, was = ''; i < b.duration; i++) { const k = M.addDays(a.start, i), m = k.slice(0, 7); if (m === was) continue; was = m; let r = Math.floor((first + i) / 7); if (names[r].length && r + 1 < rows) r++; names[r].push(`<em class="${+k.slice(5, 7) % 2 ? '' : 'alt'}">${esc(fmt(k, { month: 'short' }))}</em>`); }
     const label = r => `<span class="mon" aria-hidden="true">${names[r].join('')}</span>`; h += label(0) + '<span></span>'.repeat(first);
-    for (let i = 0; i < b.duration; i++) { if (i && (first + i) % 7 === 0) h += label((first + i) / 7); const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v ? WORD[v].toLowerCase() : fut ? 'ahead' : 'not answered yet'}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
+    for (let i = 0; i < b.duration; i++) { if (i && (first + i) % 7 === 0) h += label((first + i) / 7); const k = M.addDays(a.start, i), v = a.checks[k], fut = k > today, cls = `d ${+k.slice(5, 7) % 2 ? '' : 'alt'} ${v || ''} ${fut ? 'f' : ''} ${k === today && k <= end ? 't' : ''}`, lab = `${full(k)}: ${v ? WORD[v].toLowerCase() : fut ? 'ahead' : 'not answered yet'}${v !== 'y' && a.tally?.[k] ? `, ${a.tally[k]} of ${M.rhythm(b).times} times` : ''}`; h += edit && !fut ? `<button class="${cls}" data-day="${k}" aria-label="${esc(lab)}. Change" title="${esc(lab)}">${+k.slice(8)}</button>` : `<div class="${cls}" title="${esc(lab)}">${+k.slice(8)}</div>`; }
     return `<div class="cal">${h}</div>`;
   }
   function renderCard() {
     const b = find(cardId), el = $('card'); if (!b) return close(); const a = M.current(b), st = a.status, d = M.districtOf(b.plot), y = M.kept(b), n = M.rested(b), m = M.missed(b), s = M.score(b);
-    const past = b.attempts.slice(0, -1).map(q => `<p>First built from ${full(q.start)}: ${signed(M.score(b, q))} of ${b.duration} points, then gone wild.</p>`).join('');
+    const terms = cap(M.unsaid(b).reverse().join(', '));
+    const past = b.attempts.slice(0, -1).map(q => `<p>First built from ${full(q.start)}: ${signed(M.score(b, q))} of ${M.goal(b)} points, then gone wild.</p>`).join('');
     const reopen = M.canReopen(b, today) ? '<button class="ghost" data-act="reopen">Reopen where I left off</button>' : '', acts = asking === 'delete' ? `<p>Delete this PACT? Its building and all its days leave the city.${st === 'building' ? ' To stop but keep the building, let it go instead.' : ''}</p><button class="ghost" data-act="keep">Keep it</button><button class="primary" data-act="delete">Delete</button>`
       : asking ? `<p>Let this one go? ${s > 0 ? `It keeps its ${plural(s, 'point')} and is finished at that size.` : 'Nature takes over, and it keeps its place in the city.'}</p><button class="ghost" data-act="keep">Keep building</button><button class="primary" data-act="drop">Let it go</button>`
       : st === 'building' ? '<button class="ghost" data-act="ask">Let this one go</button>'
       : st === 'ruin' ? `<button class="primary" data-act="renovate">Renovate, day 1 today</button>${reopen}`
       : `<button class="ghost" data-act="again">Declare a follow-up PACT</button>${reopen}`;
-    el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2><p class="story">${esc(story(b))}</p>${M.answersToday(b, today) ? `<p class="small">Today</p>${yn(b)}` : ''}
-      <div class="figs"><div class="score"><b>${signed(s)}</b>of ${b.duration} points</div><div><b>${y}</b>done</div><div><b>${n}</b>rest</div><div><b>${m}</b>missed</div></div>
-      ${calendar(b, a, M.canCorrect(b, today))}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span><i class="m"></i><span>Missed</span>${M.canCorrect(b, today) ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}${asking ? '' : '<button class="plain" data-act="askdelete">Delete this PACT</button>'}</div>`; if (open === 'card') paintCard(b);
+    el.innerHTML = `<div class="scene"><canvas aria-hidden="true"></canvas></div><button type="button" class="close" data-close aria-label="Close">${X}</button><p class="place">${esc(B.plan(b).kind)}, ${esc(d.name)}${b.example ? ' (example)' : ''}</p><h2 id="card-title">I will ${esc(b.action)}</h2>${terms ? `<p class="terms">${esc(terms)}</p>` : ''}<p class="story">${esc(story(b))}</p>${M.answersToday(b, today) ? `<p class="small">Today${st === 'building' && counted(b) ? `, ${counted(b)}` : ''}</p>${yn(b)}` : ''}
+      <div class="figs"><div class="score"><b>${signed(s)}</b>of ${M.goal(b)} points</div><div><b>${y}</b>done</div><div><b>${n}</b>rest</div><div><b>${m}</b>missed</div></div>
+      ${calendar(b, a, M.canCorrect(b, today))}<p class="key"><i></i><span>Done</span><i class="n"></i><span>Rest</span>${M.weekly(b) ? '' : '<i class="m"></i><span>Missed</span>'}${M.canCorrect(b, today) ? 'Tap a day to change it' : `${short(a.start)} to ${short(M.endOf(b))}`}</p>${past ? `<div class="past">${past}</div>` : ''}<div class="acts">${acts}${asking ? '' : '<button class="plain" data-act="askdelete">Delete this PACT</button>'}</div>`; if (open === 'card') paintCard(b);
   }
   /* On a phone the card covers the city, so the building comes along, and rises there. */
   let cardRaf = 0, cardP = null;
@@ -213,52 +216,61 @@
   }
   $('card').addEventListener('click', e => {
     const b = find(cardId), q = e.target.closest('[data-day],[data-act]'); if (!b || !q) return; const day = q.dataset.day, act = q.dataset.act;
-    if (day) { record(b, { y: 'n', n: 'm', m: 'y' }[M.current(b).checks[day]] || 'y', day); if (open === 'card') { const s = $('card').scrollTop; renderCard(); $('card').scrollTop = s; $('card').querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true }); } return; }
+    if (day) { record(b, (M.weekly(b) ? { y: 'n' } : { y: 'n', n: 'm', m: 'y' })[M.current(b).checks[day]] || 'y', day); if (open === 'card') { const s = $('card').scrollTop; renderCard(); $('card').scrollTop = s; $('card').querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true }); } return; }
     if (act === 'ask' || act === 'askdelete' || act === 'keep') { const was = asking; asking = act === 'keep' ? false : act === 'ask' ? 'drop' : 'delete'; renderCard(); $('card').scrollTop = 1e6; $('card').querySelector(`[data-act="${asking ? 'keep' : was === 'delete' ? 'askdelete' : 'ask'}"]`)?.focus({ preventScroll: true }); return; }
     if (act === 'delete') { close(); const undo = change(() => { state.buildings = state.buildings.filter(o => o.id !== b.id); }); scene.gone(b); $('invite').hidden = !!state.buildings.length; insets(); scene.frameCity(); document.querySelector(state.buildings.length ? '#new-pact' : '#invite-new').focus({ preventScroll: true }); toast('PACT deleted.', () => { undo(); $('invite').hidden = !!state.buildings.length; insets(); const o = find(b.id); if (o) { scene.play('found', o); scene.frameCity(); } }, 9000); return; }
     if (act === 'drop') { asking = false; const from = B.progress(b), undo = change(() => M.abandon(b, today)), stands = M.current(b).status === 'complete'; if (stands) scene.play('finish', b, Math.min(.85, from ? .85 : 0)); else scene.play('fall', b); toast(stands ? 'Let go. What you built stands.' : 'Let go. A record, not a reset.', undo); }
     if (act === 'renovate') { const undo = change(() => { M.renovate(b, today); }); scene.play('found', b); toast('Back on site. Day one of the restoration.', undo); }
     if (act === 'reopen') { const undo = change(() => M.reopen(b, today)); scene.play('found', b); toast('Welcome back. The site is open again.', undo); }
-    if (act === 'again') return declare({ action: b.action, minutes: b.minutes, duration: b.duration, category: b.category });
+    if (act === 'again') return declare({ action: b.action, rhythm: b.rhythm, each: b.each, duration: b.duration, category: b.category });
     renderCard(); scene.visit(b); $('card').querySelector('.close').focus({ preventScroll: true });
   });
 
   /* ---------- declaring a PACT ---------- */
-  const MIN = [5, 10, 15, 20, 25, 30, 45, 60, 75, 90, 120, 180], IDEAS = ['row for 15 minutes', 'read 20 pages', 'draw one small thing', 'write for 45 minutes', 'call someone I love', 'walk without my phone'];
+  const IDEAS = ['row for 15 minutes', 'read 20 pages', 'run 5 km, 3 times a week', 'stretch twice a day', 'draw one small thing', 'call someone I love once a week'];
   const ABOUT = { Health: 'Hot springs, dojos, forest towers', Learning: 'Schoolhouses, libraries, sky temples', Work: 'Timber frames, castle towers', Creative: 'Kilns, theatres, pavilions', Relationships: 'Tea houses, inns, lantern lanes', Other: 'Bell towers, pagodas, great gates' };
-  const TITLES = ['What will you try?', 'For how long?', 'Where does it belong?'];
+  const TITLES = ['What will you try?', 'How often?', 'For how long?', 'Where does it belong?'];
   let draft = null, prevRaf = 0, shownPlan = '';
   $('ideas').innerHTML = IDEAS.map(t => `<button type="button">${t}</button>`).join('');
   $('f-duration').innerHTML = M.DURATIONS.map(d => `<button type="button" data-v="${d}"><b>${d}</b>days</button>`).join('');
   $('f-category').innerHTML = M.CATEGORIES.map(c => `<button type="button" data-v="${c}"><b>${c}</b>${ABOUT[c]}</button>`).join('');
-  const nearest = m => MIN.reduce((a, v, i) => (Math.abs(v - m) < Math.abs(MIN[a] - m) ? i : a), 0);
+  const PER = [['daily', 'Every day'], ['day', 'Times a day'], ['week', 'Times a week']], perOf = r => (r.per === 'day' && r.times === 1 ? 'daily' : r.per);
+  $('f-per').innerHTML = PER.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
+  $('f-unit').innerHTML = [['', 'No amount'], ...M.UNITS.map(u => [u[0], u[0]])].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
   function declare(o = {}) {
-    clearTimeout(homeTimer); draft = { step: 0, action: '', minutes: 15, duration: 14, category: null, seed: Math.floor(Math.random() * 1e9), touchedMin: !!o.minutes, touchedCat: !!o.category, ...o };
+    clearTimeout(homeTimer); draft = { step: 0, action: '', rhythm: M.cleanRhythm(), each: null, duration: 14, category: null, seed: Math.floor(Math.random() * 1e9), touchedEach: !!o.each, touchedRhythm: !!o.rhythm, touchedCat: !!o.category, ...o };
     $('f-action').value = draft.action; $('invite').hidden = true; show('sheet'); shownPlan = ''; paintSheet(); $('f-action').focus({ preventScroll: true });
   }
   function paintSheet() {
     const d = draft; document.querySelectorAll('.step').forEach((s, i) => { s.hidden = i !== d.step; }); $('sheet-title').textContent = TITLES[d.step];
-    for (const [id, v] of [['f-duration', d.duration], ['f-category', d.category]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.dataset.v === String(v));
-    $('f-minutes').value = nearest(d.minutes); $('f-minutes').setAttribute('aria-valuetext', d.minutes + ' minutes'); $('minutes-out').textContent = `${d.minutes} minutes`;
-    $('size-note').textContent = `Worth up to ${d.duration} points, one for each day done. A full score builds ${M.fullFloors(d)} floors. The minutes are for you, not for the score.`;
-    $('back').style.visibility = d.step ? '' : 'hidden'; $('next').textContent = d.step < 2 ? 'Next' : 'Break ground'; $('next').disabled = d.step === 0 ? !M.cleanAction(d.action) : d.step === 2 ? !d.category : false;
-    const act = M.cleanAction(d.action); $('sentence').textContent = d.step && act ? `I will ${act}, every day for ${d.duration} days.` : ''; previewDraft();
+    for (const [id, v] of [['f-per', perOf(d.rhythm)], ['f-unit', d.each ? d.each.unit : ''], ['f-duration', d.duration], ['f-category', d.category]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.dataset.v === String(v));
+    const { per, times } = d.rhythm, kind = perOf(d.rhythm); $('times').hidden = kind === 'daily'; $('times-out').textContent = cap(M.rhythmText(d.rhythm)); $('t-less').disabled = times <= (per === 'day' ? 2 : 1); $('t-more').disabled = times >= M.MOST[per];
+    $('amount').hidden = !d.each; if (d.each) { if (document.activeElement !== $('f-amount')) $('f-amount').value = d.each.amount; $('amount-unit').textContent = M.eachText(d.each).split(' ').pop() + (kind === 'daily' ? ' a day' : ' each time'); }
+    $('often-note').textContent = `${{ daily: 'One point for each day done.', day: `One point for each day with all ${times} done.`, week: 'One point each time, on different days. Weeks count from the day you start.' }[kind]}`;
+    $('size-note').textContent = `Worth up to ${M.goal(d)} points. A full score builds ${M.fullFloors(d)} floors.`;
+    $('back').style.visibility = d.step ? '' : 'hidden'; $('next').textContent = d.step < 3 ? 'Next' : 'Break ground'; $('next').disabled = d.step === 0 ? !M.cleanAction(d.action) : d.step === 3 ? !d.category : false;
+    const act = M.cleanAction(d.action); $('sentence').textContent = d.step && act ? M.sentence({ ...d, action: act }, d.step > 1) : ''; previewDraft();
   }
   function previewDraft() {
-    const b = { ...draft, category: draft.category || M.guessCategory(draft.action) || 'Other', id: 'draft', attempts: [{ start: today, checks: Object.fromEntries(Array.from({ length: draft.duration }, (_, i) => [M.addDays(today, i), 'y'])), status: 'complete' }] }, pl = B.plan(b), sig = [b.category, b.duration, b.minutes].join(); if (sig === shownPlan) return; shownPlan = sig;
+    const b = { ...draft, category: draft.category || M.guessCategory(draft.action) || 'Other', id: 'draft', attempts: [{ start: today, checks: Object.fromEntries(Array.from({ length: draft.duration }, (_, i) => [M.addDays(today, i), 'y'])), status: 'complete' }] }, pl = B.plan(b), sig = [b.category, b.duration].join(); if (sig === shownPlan) return; shownPlan = sig;
     $('preview-kind').textContent = pl.kind; cancelAnimationFrame(prevRaf); const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fit = Math.max(5.5, pl.peak * .62 + 3.6); // small stays small, so sizes can be compared
     const go = now => { const q = still ? 1 : Math.min(1, (now - t0) / 1300); window.Scene.portrait($('preview'), b, { p: q < 1 ? q : 1.01, mode: q < 1 ? 'building-preview' : 'complete', bounce: q < 1 ? 1 : 0, fit: Math.max(fit, pl.peak) }); if (q < 1) prevRaf = requestAnimationFrame(go); }; prevRaf = requestAnimationFrame(go);
   }
-  function infer() { const d = draft; if (!d.touchedCat) d.category = M.guessCategory(d.action); if (!d.touchedMin) { const m = M.guessMinutes(d.action); if (m) d.minutes = m; } }
+  function infer() { const d = draft; if (!d.touchedCat) d.category = M.guessCategory(d.action); if (!d.touchedEach) d.each = M.guessEach(d.action); if (!d.touchedRhythm) d.rhythm = M.cleanRhythm(M.guessRhythm(d.action)); }
   $('f-action').addEventListener('input', e => { draft.action = e.target.value; infer(); paintSheet(); });
   $('ideas').onclick = e => { if (e.target.tagName !== 'BUTTON') return; draft.action = $('f-action').value = e.target.textContent; infer(); paintSheet(); };
   $('f-duration').onclick = e => { const q = e.target.closest('button'); if (q) { draft.duration = +q.dataset.v; paintSheet(); } };
   $('f-category').onclick = e => { const q = e.target.closest('button'); if (q) { draft.category = q.dataset.v; draft.touchedCat = true; paintSheet(); } };
-  $('f-minutes').oninput = e => { draft.minutes = MIN[e.target.value]; draft.touchedMin = true; paintSheet(); };
+  $('f-per').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v || v === perOf(draft.rhythm)) return; draft.rhythm = v === 'daily' ? M.cleanRhythm() : { per: v, times: 3 }; draft.touchedRhythm = true; paintSheet(); };
+  for (const [id, n] of [['t-less', -1], ['t-more', 1]]) $(id).onclick = () => { draft.rhythm = { ...draft.rhythm, times: draft.rhythm.times + n }; draft.touchedRhythm = true; paintSheet(); };
+  const setEach = e => { draft.each = M.cleanEach(e); draft.touchedEach = true; paintSheet(); };
+  $('f-unit').onclick = e => { const q = e.target.closest('button'); if (!q) return; const u = M.UNITS.find(o => o[0] === q.dataset.v); if (!u || !draft.each || draft.each.unit !== u[0]) setEach(u && { amount: u[2], unit: u[0] }); };
+  for (const [id, n] of [['a-less', -1], ['a-more', 1]]) $(id).onclick = () => { const { amount, unit } = draft.each, s = M.UNITS.find(o => o[0] === unit)[3]; setEach({ unit, amount: Math.max(s, n < 0 ? Math.ceil(amount / s - 1) * s : Math.floor(amount / s + 1) * s) }); };
+  $('f-amount').oninput = e => { const v = M.cleanEach({ amount: +e.target.value, unit: draft.each.unit }); if (v) setEach(v); }; $('f-amount').onblur = () => paintSheet();
   $('back').onclick = () => { draft.step--; paintSheet(); if (!draft.step) $('f-action').focus(); };
   $('form').onsubmit = e => {
-    e.preventDefault(); if ($('next').disabled) return; if (draft.step < 2) { draft.step++; paintSheet(); const f = document.querySelector('.step:not([hidden]) [aria-pressed=true]') || document.querySelector('.step:not([hidden]) button'); f.focus({ preventScroll: true }); $('form').scrollTop = 0; return; }
+    e.preventDefault(); if ($('next').disabled) return; if (draft.step < 3) { draft.step++; paintSheet(); const f = document.querySelector('.step:not([hidden]) [aria-pressed=true]') || document.querySelector('.step:not([hidden]) button'); f.focus({ preventScroll: true }); $('form').scrollTop = 0; return; }
     let b; const d = draft, undo = change(() => { b = M.create(d, state.buildings, today); b.seed = d.seed; state.buildings.push(b); });
     close(); scene.visit(b); scene.play('found', b); toast('Ground broken. Your experiment starts today.', undo, 7000); homeTimer = setTimeout(() => { if (!open) scene.frameCity(); }, 4500);
   };
@@ -269,13 +281,12 @@
   $('open-census').onclick = () => {
     const l = state.buildings, c = M.census(l), el = $('census'), ex = l.some(b => b.example), hrs = Math.round(c.minutes / 60), first = l.length ? l.map(b => b.attempts[0].start).sort()[0] : null;
     const cats = Object.entries(c.byCategory).filter(q => q[1]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...cats.map(q => q[1])), mw = Math.max(1, ...c.weekday), DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], best = c.weekday.indexOf(mw);
-    const time = m => (m < 90 ? `${m} min` : `${Math.round(m / 60)} h`);
     const note = c.kept < 7 ? 'A young city. The records will grow more interesting with every day, done or not.' : `${DAY[best]}s have seen the most building. An observation, not an instruction.`;
     const sorted = l.slice().sort((a, b) => (a.attempts[0].start < b.attempts[0].start ? -1 : 1));
     el.innerHTML = `<button type="button" class="close" data-close aria-label="Close">${X}</button><h2 id="census-title">City almanac</h2><p class="sub">${esc(month(today))} edition${first ? `, founded ${esc(full(first))}` : ''}${ex ? '. Example buildings are counted until you clear them' : ''}.</p>
       ${l.length ? `<div class="sky" tabindex="0" aria-label="Every building, in order of founding">${sorted.map(b => `<button data-id="${esc(b.id)}"><canvas data-w="118" data-h="210"></canvas>${esc(cap(b.action.length > 34 ? b.action.slice(0, 32).trim() + '…' : b.action))}</button>`).join('')}</div>` : ''}
-      <div class="big"><div><b>${c.complete}</b>${c.complete === 1 ? 'building' : 'buildings'} finished${c.renovated ? `, ${c.renovated} restored` : ''}</div><div><b>${c.building}</b>under construction</div><div><b>${c.ruin}</b>gone wild, open to renovation</div><div><b>${c.kept}</b>${c.kept === 1 ? 'day' : 'days'} done, about ${plural(hrs, 'hour')}</div></div>
-      <div class="cols"><section><h3>Where the energy went</h3>${cats.map(([n, m]) => `<div class="bar"><span>${n}</span><i style="width:${m / mx * 100}%"></i><em>${time(m)}</em></div>`).join('') || '<p class="sub">Nothing recorded yet.</p>'}</section>
+      <div class="big"><div><b>${c.complete}</b>${c.complete === 1 ? 'building' : 'buildings'} finished${c.renovated ? `, ${c.renovated} restored` : ''}</div><div><b>${c.building}</b>under construction</div><div><b>${c.ruin}</b>gone wild, open to renovation</div><div><b>${c.kept}</b>${c.kept === 1 ? 'day' : 'days'} done${hrs ? `, about ${plural(hrs, 'hour')}` : ''}</div></div>
+      <div class="cols"><section><h3>Days done, by category</h3>${cats.map(([n, m]) => `<div class="bar"><span>${n}</span><i style="width:${m / mx * 100}%"></i><em>${m}</em></div>`).join('') || '<p class="sub">Nothing recorded yet.</p>'}</section>
       <section><h3>Days done, by weekday</h3>${c.weekday.map((v, i) => `<div class="bar w"><span>${DAY[i].slice(0, 3)}</span><i style="width:${v / mw * 100}%"></i><em>${v}</em></div>`).join('')}</section>
       <section><h3>Districts</h3>${c.districts.map(d => `<div class="dist">${esc(d.name)}<span>${[d.complete && `${d.complete} finished`, d.building && `${d.building} rising`, d.ruin && `${d.ruin} gone wild`].filter(Boolean).join(', ')}</span></div>`).join('') || '<p class="sub">One empty plot, and plenty of light.</p>'}</section>
       <section><h3>From the surveyor</h3><p class="note" style="margin-top:0">${esc(note)}</p></section></div>`;

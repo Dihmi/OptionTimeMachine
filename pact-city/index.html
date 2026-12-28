@@ -65,12 +65,17 @@
         <div class="chips" id="ideas" aria-label="Ideas"></div>
       </div>
       <div class="step" data-step="1" hidden>
-        <fieldset><legend>Every day, for</legend><div class="seg" id="f-duration"></div></fieldset>
-        <label class="row" for="f-minutes"><span>Daily effort</span><output id="minutes-out"></output></label>
-        <input id="f-minutes" type="range" min="0" max="11" step="1">
-        <p class="hint" id="size-note"></p>
+        <fieldset><legend>I will do it</legend><div class="seg three" id="f-per"></div></fieldset>
+        <div class="count" id="times" hidden><button type="button" id="t-less" aria-label="Fewer times">−</button><output id="times-out" aria-live="polite"></output><button type="button" id="t-more" aria-label="More times">+</button></div>
+        <fieldset><legend>How much each time, if you like</legend><div class="chips" id="f-unit"></div></fieldset>
+        <div class="count" id="amount" hidden><button type="button" id="a-less" aria-label="Less">−</button><label><input id="f-amount" type="number" inputmode="decimal" min="0.1" max="99999" step="any" aria-label="Amount"> <span id="amount-unit"></span></label><button type="button" id="a-more" aria-label="More">+</button></div>
+        <p class="hint" id="often-note"></p>
       </div>
       <div class="step" data-step="2" hidden>
+        <fieldset><legend>For</legend><div class="seg" id="f-duration"></div></fieldset>
+        <p class="hint" id="size-note"></p>
+      </div>
+      <div class="step" data-step="3" hidden>
         <fieldset><legend>It belongs to</legend><div class="cats" id="f-category"></div></fieldset>
       </div>
     </div>

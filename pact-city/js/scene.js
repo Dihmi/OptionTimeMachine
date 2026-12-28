@@ -202,22 +202,6 @@
       const mood = mode === 'ruin' ? B.mood(b) : ''; B.structure(g, pl, p, { mode, ruin: lvl, bounce, mood });
       if (mode === 'building') B.siteStuff(g, pl); else if (p >= .97) B.dress(g, pl, mood || M.look(b).id);
     }
-    function mast(g, b, h) { // tower crane, back corner
-      const X = -1.62, Y = -1.62, c = '#dca044'; for (const [a, d] of [[0, 0], [.16, 0], [0, .16], [.16, .16]]) g.post(X + a, Y + d, 0, h, .03, c);
-      const pts = []; for (let i = 0, z = 0; z < h; i++, z += .26) pts.push([X + (i % 2 ? .16 : 0), Y + .16, z]); g.line(pts, g.col(c, .8), .022);
-      const pts2 = []; for (let i = 0, z = 0; z < h; i++, z += .26) pts2.push([X + .16, Y + (i % 2 ? .16 : 0), z]); g.line(pts2, g.col(c, .2), .022);
-    }
-    function jib(g, b, h, ang, reach, drop) {
-      const X = -1.54, Y = -1.54, c = '#dca044', ca = Math.cos(ang), sa = Math.sin(ang), L = 3.1, col = g.col(c, .8), dk = g.col(c, .1);
-      const q = (r, z) => [X + ca * r, Y + sa * r, z]; g.box(X - .12, Y - .12, h, .24, .24, .2, '#f3e6cd'); g.line([q(0, h), q(0, h + .75)], col, .05);
-      g.line([q(-1, h + .2), q(L, h + .2)], col, .045); g.line([q(0, h + .4), q(L, h + .26)], col, .025);
-      const z = []; for (let i = 0; i <= 14; i++) z.push(q(L * i / 14, i % 2 ? h + .2 : h + .4 - .14 * i / 14)); g.line(z, dk, .018);
-      g.line([q(0, h + .75), q(L * .75, h + .3)], dk, .015); g.line([q(0, h + .75), q(-1, h + .2)], dk, .015);
-      const w = q(-.9, h); g.box(w[0] - .1, w[1] - .1, h - .08, .2, .2, .26, '#8a9a90');
-      g.line([q(reach, h + .2), q(reach, h + .2 - drop)], dk, .014); const l = q(reach, h - drop); g.box(l[0] - .15, l[1] - .06, l[2], .3, .12, .1, '#c9785a');
-      if (env.night > .3) glow(...g.pt(...q(0, h + .8)), .45, .6 * (.6 + .4 * Math.sin(t * 3)), '#ff8f6b');
-    }
-
     /* ---------- light ---------- */
     const halo = {};
     function glow(x, y, r, a, col = '#ffc46e') {
@@ -341,10 +325,8 @@
       const b = byPlot.get(p.join()), [cx, cy] = cen(p), [u, v] = proj(cx, cy, .05), trees = plotTrees(p);
       const tr = front => { for (const q of trees) { const f = q.x - cx + q.y - cy > (b ? .2 : 99); if (f === front) { const [a, c] = proj(q.x, q.y, .05); tree(q.k, a, c, q.s, q.r); } } };
       tr(false); if (!b) return;
-      const pl = B.plan(b), a = M.current(b), mode = a.status, an = anims.get(b.id), target = B.progress(b); let p0 = target;
+      const pl = B.plan(b), mode = M.current(b).status, an = anims.get(b.id), target = B.progress(b); let p0 = target;
       ctx.save(); ctx.translate(u, v);
-      const crane = mode === 'building' || (an && an.kind === 'finish'); let ch = 0, gone = 0;
-      if (crane) { ch = Math.max(2.1, (B.plan(b).top) * .55 + 1.4, target * pl.top + 1.5); if (an && an.kind === 'found') ch *= ease(clamp((an.t - .3) / 1.1, 0, 1)); if (an && an.kind === 'finish') { gone = smooth(clamp((an.t - 1.4) / 1, 0, 1)); ctx.globalAlpha = 1 - gone; } mast(g, b, ch); ctx.globalAlpha = 1; }
       if (an && an.kind === 'finish') rays(pl, an);
       if (env.night > .05 && mode === 'complete') { ctx.save(); ctx.scale(1, .55); glow(0, 0, 4.2, env.night * .3); ctx.restore(); }
       if (an) {
@@ -361,7 +343,6 @@
       }
       if (mode === 'complete' && !an) alive(g, b, pl);
       if (spooky) spirits(b, pl, true); else if (mode === 'ruin' && !an) quiet(g, b, pl, target);
-      if (crane && ch > .5) { ctx.globalAlpha = 1 - gone; const rest = a.checks[today] === 'n', T = calm.matches || rest ? b.seed : t * .22 + b.seed; jib(g, b, ch, .78 + Math.sin(T) * .75, 1.5 + Math.sin(T * 1.7) * .7, Math.min(ch - .4, .7 + Math.sin(T * 2.3) * .35)); ctx.globalAlpha = 1; }
       ctx.restore(); tr(true);
     }
     function twinkle(o, seed) { for (let i = 0; i < 5; i++) { const per = 5 + i * 1.7, n = Math.floor((t + seed % 50) / per), ph = ((t + seed % 50) / per) % 1, w = o.wins[Math.floor(hash(n * 1.3 + i * 17 + seed % 97) * o.wins.length)], a = Math.min(1, ph * 9, (1 - ph) * 9); ctx.save(); ctx.transform(w[3], w[2], 0, -1, w[0], w[1]); ctx.globalAlpha = a * .95; ctx.fillStyle = hash(n + i) < .6 ? '#ffd68c' : css(mixC(env.glass, [20, 26, 50], .4)); ctx.fillRect(w[4], w[5], w[6], w[7]); ctx.restore(); } }
