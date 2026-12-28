@@ -62,3 +62,8 @@ Data lives in `localStorage` under `pact-city.v1`. If a saved city cannot be rea
 Every setting is one entry in `SETTINGS` in `js/model.js`: id, tab, type (`text` or `choice`), label, help, options and default. The panel,
 saving, export and the check on import all follow from it. To make a value do something, add a function with the same id to `APPLY` in
 `js/ui.js`. A new tab is one entry in `TABS` plus an empty `tab-<id>` panel in `index.html`; a new type is one function in `CONTROL`.
+
+## Draft ideas
+
+`js/drafts.js` holds ideas under discussion (citizens, weather, mythical visitors) as data and sketches, for the "Draft ideas" page of
+the catalogue (`gallery.html#drafts`). The game does not load it.
