@@ -22,6 +22,7 @@
   const SETTINGS = [
     { id: 'name', tab: 'city', type: 'text', label: 'City name', help: 'Shown at the top left. Leave it empty to show PACiTy.', max: 28, value: '' },
     { id: 'labels', tab: 'display', type: 'choice', label: 'Labels on buildings', help: 'With the first option, click the city or double tap it to bring the labels back.', options: [['fade', 'Vanish after 10 seconds'], ['on', 'Always on'], ['off', 'Always off']], value: 'fade' },
+    { id: 'trial', tab: 'city', type: 'choice', label: 'Test characters', help: 'A trial, until the real rules are in. Three characters are in your city: zoom in and look for them.', value: 'hiding', options: [['hiding', 'Hiding, before you find them'], ['found', 'Found'], ['off', 'Off']] },
   ];
   const tidyText = (v, max) => [...String(v).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim()].slice(0, max).join('').trim();
   function cleanSettings(o) { // keeps known settings with valid values that differ from the default

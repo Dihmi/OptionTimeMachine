@@ -35,6 +35,7 @@
   const APPLY = {
     name(v) { const h = document.querySelector('h1'); h.classList.toggle('named', !!v); if (v) { h.textContent = v; h.removeAttribute('aria-label'); } else { h.innerHTML = LOGO; h.setAttribute('aria-label', 'PACiTy'); } document.title = v ? `${v}, PACiTy` : 'PACiTy'; },
     labels(v) { scene.labels(v); },
+    trial(v) { scene.trial(v); }, // the test characters, until the real rules are in
   }, applied = {};
   function applySettings() { for (const { id } of M.SETTINGS) { const v = M.setting(state, id); if (applied[id] !== v) { applied[id] = v; APPLY[id]?.(v); } } }
   function setSetting(id, v) { state.settings = M.cleanSettings({ ...state.settings, [id]: v }); save(); applySettings(); }

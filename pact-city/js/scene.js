@@ -287,6 +287,22 @@
 
     /* ---------- characters: from afar a few strong shapes, close up the figure of their own print ---------- */
     let guests = []; // { id, x, y, tall, flat, hidden, wet }
+    /* The trial: three characters, always there. Each takes the first spot of the day that no building or tree covers. */
+    let trial = 'off';
+    function covered(x, y, r = .2) {
+      const [u, v] = proj(x, y), d = x + y;
+      for (const b of list) { const [cx, cy] = cen(b.plot), [bu, bv] = proj(cx, cy), f = B.plan(b).foot; if (cx + cy <= d - .5) continue; if (u + r > bu + (f.x - f.Y) * C && u - r < bu + (f.X - f.y) * C && v > bv - B.plan(b).peak - 1 && v < bv + 2) return true; }
+      for (const q of [...wild, ...shown.flatMap(plotTrees)]) { if (q.x + q.y <= d) continue; const [a, b] = proj(q.x, q.y); if (Math.abs(a - u) < .62 * q.s + r && b > v && b - 1.55 * q.s < v) return true; }
+      return false;
+    }
+    function cast() {
+      guests = []; if (trial === 'off' || !window.Art || !list.length) return; const hiding = trial === 'hiding', r = rng([...today].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)), mix = l => l.map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+      const kerb = []; for (const p of shown) { const [x, y] = cen(p); for (const o of [-1.1, -.4, .3, 1]) kerb.push([x + 1.98, y + o], [x + o, y + 1.98]); }
+      const pick = (l, away) => { const far = l.filter(q => !away || Math.hypot(q[0] - away[0], q[1] - away[1]) > 3); return far.find(q => !covered(...q)) || far[0] || l[0]; };
+      const ponds = shown.filter(p => !byPlot.has(p.join()) && parkKind(p) === 0).flatMap(p => { const [x, y] = cen(p); return [[x - .62, y + .68], [x - .1, y + .78]]; }), G = bounds.goal, sea = [[G.x + G.a * .55, G.y + G.b + .75], [G.x + G.a + .75, G.y + G.b * .55]]; // no pond left: the kappa moves to the shallows
+      const one = pick(mix(kerb)), two = pick(mix(kerb), one), pond = mix(ponds).find(q => !covered(...q)) || mix(sea)[0];
+      guests = [{ id: 'gardener', x: one[0], y: one[1], tall: .42, flat: hiding }, { id: 'foxes', x: two[0], y: two[1], tall: .44 }, { id: 'kappa', x: pond[0], y: pond[1], tall: .4, wet: 1, hidden: hiding }];
+    }
     function figure(g, q) {
       const A = window.Art, { box: [bx, by, bw, bh], foot } = A.BODY[q.id], u = q.tall / 342, z = cam.z, px = q.tall * z, near = smooth(clamp((px - 58) / 30, 0, 1)), [x, y] = proj(q.x, q.y, q.wet ? -.02 : .05), deep = q.hidden && A.BODY[q.id].hides || by + bh;
       const get = n => sprite(`tfig ${q.id} ${n}`, [n, q.flat, q.hidden].join(), Math.min(1000, z) * dpr, { w: (bw + 20) * u, h: (bh + 20) * u, ax: (foot - bx + 10) * u, ay: (deep - by + 10) * u, draw(p) {
@@ -527,7 +543,8 @@
     function visit(b) { const [u, v] = proj(...cen(b.plot)), h = builtHeight(b) + 2; const avail = H - inset.t - inset.b; cam.tx = u; cam.ty = v - h / 2 + .6; cam.tz = clamp(Math.min((W - inset.l - inset.r) / 9.5, avail / (h + 4.5)), 18, 84); cam.vx = cam.vy = 0; }
     const heart = (b, h = 0) => { const [u, v] = proj(...cen(b.plot)); return [u, v - h]; };
     const api = {
-      update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; showNames(); layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; },
+      update(l, day) { list = l; today = day; const n = l.map(b => b.id + b.plot).join(); if (n !== api.sig) { api.sig = n; showNames(); layout(); for (const key of sprites.keys()) if (key[0] !== 't' && !key.startsWith('base') && !l.some(b => b.id === key)) sprites.delete(key); } treeCache.clear(); dirtyLand = true; cast(); },
+      trial(v) { trial = v; cast(); }, guests: () => guests.map(q => ({ ...q })),
       setHour, resize, frameCity, visit, step,
       setInset(o) { Object.assign(inset, o); }, select(p) { selected = p; }, hint(p) { hover = p; }, bare(on) { bare = on; showNames(); }, showNames, labels(mode) { if (mode !== nameMode) { nameMode = mode; showNames(); } },
       play(kind, b, fromP) { anims.set(b.id, { kind, t: 0, dt: 0, from: fromP || 0 }); const h = builtHeight(b); if (kind === 'yes') { burst(...heart(b, h), 14, 'spark'); burst(...heart(b), 12, 'dust'); } if (kind === 'found' || kind === 'fall') burst(...heart(b), 22, 'dust'); if (kind === 'finish') setTimeout(() => { const q = heart(b, B.plan(b).peak); burst(q[0], q[1], 90, 'conf'); burst(q[0], q[1] + 1, 60, 'conf'); }, calm.matches ? 0 : 2100); },
