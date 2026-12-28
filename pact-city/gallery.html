@@ -33,6 +33,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 .asks{padding:0;margin:20px 0 0;list-style:none;counter-reset:q;max-width:860px}.asks li{counter-increment:q;display:grid;grid-template-columns:52px 1fr;border-top:1px solid var(--well);padding:16px 0}.asks li::before{content:counter(q);font:500 32px/1 "Shippori Mincho",Georgia,serif;color:var(--go);font-variant-numeric:lining-nums}.asks b{font:500 21px/1.25 "Shippori Mincho",Georgia,serif}.asks p{margin-top:4px}
 @media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.idea h2{font-size:30px}}
 .scroll{overflow-x:auto;margin-top:16px}table{border-collapse:collapse;width:100%;max-width:1000px;font-variant-numeric:tabular-nums lining-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--well);white-space:nowrap;font-size:15px}thead th{color:var(--soft);font-weight:500;font-size:14px}tbody th{font-weight:700}td{min-width:92px}td i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--go);margin-bottom:4px}td.t{color:var(--soft);vertical-align:bottom}#d-odds tbody th{vertical-align:bottom}
+.grid{border-collapse:separate;border-spacing:3px;margin-left:-3px}.grid td,.grid th{border:0;padding:10px 12px}.grid tbody th,.grid th:first-child{padding-left:0}.grid td{border-radius:4px;min-width:84px;text-align:center}.grid thead th:not(:first-child){text-align:center}.grid .no{color:var(--soft)}
+.week td{color:#23262f}.w-clear{background:#fbe3ae}.w-breeze{background:#d5e6cf}.w-clouds{background:#d6d8d8}.w-rain{background:#a9c0d2}.week .w-storm{background:#3b4468;color:#fff8ec}.w-fog{background:#ece9e2}.w-snow{background:#fff;box-shadow:inset 0 0 0 1px #cfd8e6}.w-sunshower{background:linear-gradient(90deg,#f3bdb2,#f8e0a4,#bfe0c4,#b5cfe8)}
 .pickers .bar{position:static;margin:0;padding:0}.pickers fieldset{margin:0}
 </style>
 </head>
@@ -70,19 +72,28 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 <div class="strip" id="g-strip"></div>
 </section>
 <section id="v-drafts" hidden>
-<p>Second round, with your decisions worked in. Nothing on this page is in the game yet. It gives away every secret, so keep it away from anyone who should discover them alone.</p>
+<p>Third round, with your decisions worked in. Nothing on this page is in the game yet. It gives away every secret, so keep it away from anyone who should discover them alone.</p>
 <div class="idea"><h2>1. A citizen who is you</h2>
 <p>You pick a character in Settings, titled only "Your citizen". It spends each day somewhere else in the city, always in plain view. Double click it and it waves. The game never mentions any of this.</p>
 <div class="cards" id="d-people"></div>
 <h3>The face is the hint</h3>
-<p>Your citizen normally smiles. A flat mouth means that a visitor you have not found yet is in the city right now. It is the only hint in the game, and you have to find your citizen and zoom in to read it.</p>
+<p>Your citizen normally smiles. A flat mouth means that a visitor you have not found yet is in the city right now. Creatures you have already found do not count. It is the only hint in the game, and you have to find your citizen and zoom in to read it.</p>
 <div class="cards" id="d-faces"></div></div>
 <div class="idea"><h2>2. Weather</h2>
-<p>Invented by the game, changing every three hours and following the seasons. It never depends on your score. Lightning is a slow glow, never a flash.</p>
+<p>Invented by the game, deciding every four hours what comes next, and following the seasons. It never depends on your score. Lightning is a slow glow, never a flash.</p>
 <div class="cards sky" id="d-sky"></div>
-<h3>How likely is each one?</h3>
-<p>The chance for each three-hour spell. Storms and rainbows are now much rarer: over the year storms went from 5.5% to about 2%, and rainbows from 2.5% to 1%. The last column is for someone who opens the app twice a day.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Chance of each kind of weather"><table id="d-odds"></table></div></div>
+<h3>What can follow what</h3>
+<p>The sky never jumps. Each row is the weather now, and the numbers are the chances of what comes four hours later. A dash means it cannot happen.</p>
+<div class="pickers"><div class="bar"><div id="d-season" role="group" aria-label="Season"></div></div></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Chance of what comes next"><table id="d-next" class="grid"></table></div>
+<ul class="pts" style="margin-top:18px"><li><b>A rainbow only follows rain</b>, and only by daylight. After dark the rain simply goes on.</li><li><b>A storm builds up</b> from an overcast sky or from rain, never from a clear or windy one. It ends in rain or clouds.</li><li><b>Rain and snow need clouds first.</b> Snow falls in winter only.</li><li><b>Some skies can stay</b> for another four hours. Storms, mist and rainbows never do.</li></ul>
+<h3>A week of it</h3>
+<p>Drawn from the table above. Read each day from left to right.</p>
+<div class="bar" style="position:static;margin:0;padding:12px 0 0"><button id="d-again">Another week</button></div>
+<div class="scroll" tabindex="0" role="region" aria-label="An example week"><table id="d-week" class="grid week"></table></div>
+<h3>How often you would see each one</h3>
+<p>Worked out from the table above. Storms, mist and rainbows now each take 5% of the year. The last column is for someone who opens the app around 8 and around 21.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Share of each kind of weather"><table id="d-odds"></table></div></div>
 <div class="idea"><h2>3. Mythical visitors</h2>
 <p>Sixteen creatures, each tied to a weather and to one or more of the four times on the game's light button. The portrait is what you win. "In the city" shows how little of it you would see before that.</p>
 <div class="pickers"><div class="bar"><div id="d-look" role="group" aria-label="View"></div><button id="d-show" aria-pressed="false">Show me where</button></div>
@@ -90,16 +101,15 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 <p id="d-says" aria-live="polite"></p>
 <div class="cards" id="d-myth"></div>
 <h3>How it would work</h3>
-<ul class="pts"><li><b>Before you find it.</b> When its weather and time are right, there is a chance that it is there: 30% for common and uncommon ones, 35% for rare ones, 60% for the two legends. Only one undiscovered creature hides at a time.</li><li><b>Finding it.</b> Double click it. It looks at you, does its own small trick and becomes a trophy. Anywhere else, a double click still brings the labels back.</li><li><b>After that.</b> It is always there whenever its weather and time are right, and no longer hard to see. Several can be out together.</li><li><b>The light button counts.</b> Switching to night brings out the night creatures, as long as the weather suits them. The weather itself cannot be forced.</li><li><b>Trophies.</b> No points. The shelf appears with your first find and never says how many are left.</li></ul>
+<ul class="pts"><li><b>Before you find it.</b> When its weather and time are right, there is a chance that it is there: 30% for common and uncommon ones, 35% for rare ones, 15% for the two legends. Storms and rainbows are now common enough that the sea dragon and the fox wedding needed a smaller chance to stay special. Only one undiscovered creature hides at a time.</li><li><b>Finding it.</b> Double click it. It looks at you, does its own small trick and becomes a trophy. Anywhere else, a double click still brings the labels back.</li><li><b>After that.</b> It is always there whenever its weather and time are right, and no longer hard to see. Several can be out together.</li><li><b>The light button counts.</b> Switching to night brings out the night creatures, as long as the weather suits them. The weather itself cannot be forced.</li><li><b>Trophies.</b> No points. The shelf appears with your first find and never says how many are left.</li></ul>
 <h3>How long would it take?</h3>
 <p>I ran these rules through 1,500 simulated players for each row. They open the app twice a day, around 8 and 21, and spot a hidden creature one time in three. The numbers are typical finds out of sixteen.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Typical finds"><table><thead><tr><th scope="col">Player</th><th scope="col">First week</th><th scope="col">First month</th><th scope="col">Three months</th><th scope="col">First year</th></tr></thead><tbody><tr><th scope="row">Never uses the light button</th><td>1</td><td>4</td><td>7</td><td>10</td></tr><tr><th scope="row">Tries all four times at every visit</th><td>4</td><td>9</td><td>13</td><td>16</td></tr></tbody></table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Typical finds"><table><thead><tr><th scope="col">Player</th><th scope="col">First week</th><th scope="col">First month</th><th scope="col">Three months</th><th scope="col">First year</th></tr></thead><tbody><tr><th scope="row">Never uses the light button</th><td>1</td><td>4</td><td>7</td><td>11</td></tr><tr><th scope="row">Tries all four times at every visit</th><td>3</td><td>9</td><td>13</td><td>16</td></tr></tbody></table></div>
 <p>So fixed times work: the light button puts every creature within reach. Without it, the tanuki, the lantern cat, the tengu and the phoenix chick would never appear for this player.</p></div>
 <div class="idea"><h2>Still open</h2>
 <ol class="asks">
-<li><div><b>Should the flat mouth be only for creatures you have not found?</b><p>I suggest yes. Found creatures come back every time, so otherwise your citizen would hardly ever smile again.</p></div></li>
-<li><div><b>Are they hidden well enough, or too well?</b><p>Look at "In the city" first, then press "Show me where". Tell me which ones to make easier or harder.</p></div></li>
-<li><div><b>Is the paper bat right?</b><p>It replaces the ghost and hangs in a row of dark lanterns, away from the haunted house, which already has bats flying around it.</p></div></li>
+<li><div><b>Is the weather right now?</b><p>Try a few weeks in each season. If one kind comes too often or too rarely, tell me which, and I will solve the numbers again.</p></div></li>
+<li><div><b>Is the dream eater easy enough to spot?</b><p>It is now a paler cloud of its own, with a trunk, ears and a sleeping eye. Look under "In the city".</p></div></li>
 </ol>
 <h3>Order of work</h3>
 <p>Weather first, then your citizen, then the creatures with the trophy shelf.</p></div>
@@ -145,8 +155,17 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
   const sample = pact('Relationships', 30, 30, 0); for (const w of D.WEATHER) skies.push([figure('d-sky', w.name, w.text), w.id]);
   for (const q of D.CREATURES) { const c = figure('d-myth', q.name, ''), t = c.nextElementSibling; for (const [tag, x] of [['em', q.rarity[0].toUpperCase() + q.rarity.slice(1)], ['span', q.place + '.'], ['span', q.when + '.']]) { const e = document.createElement(tag); e.textContent = x; t.append(e); } c.setAttribute('aria-label', q.name); myths.push([c.parentNode, q, c]); }
   { // odds: one hue, bar length and number say the same thing
-    const cap = q => q[0].toUpperCase() + q.slice(1), seasons = ['spring', 'summer', 'autumn', 'winter'], num = v => v ? (Number.isInteger(v) ? v : v < 5 ? v.toFixed(v * 4 % 2 ? 2 : 1) : v.toFixed(1)) + '%' : '\u2013', bar = v => `<td><i style="width:${v / 46 * 100}%"></i>${num(v)}</td>`;
-    $('d-odds').innerHTML = `<thead><tr><th scope="col">Weather</th>${seasons.map(q => `<th scope="col">${cap(q)}</th>`).join('')}<th scope="col">Whole year</th><th scope="col">You would see it</th></tr></thead><tbody>` + D.WEATHER.map(w => { const y = seasons.reduce((a, q) => a + w.share[q], 0) / 4, n = 50 / y; return `<tr><th scope="row">${w.name}</th>${seasons.map(q => bar(w.share[q])).join('')}${bar(y)}<td class="t">${w.id === 'snow' ? 'Every 4 days in winter' : n < 1.5 ? 'Most days' : `Every ${Math.round(n)} days`}</td></tr>`; }).join('') + '</tbody>';
+    const cap = q => q[0].toUpperCase() + q.slice(1), SEEN = { clear: 'Every 2 days', breeze: 'Every 4 days', clouds: 'Every 3 days', rain: 'Every 4 days', storm: 'Every 10 days', fog: 'Every 10 days', snow: 'Every 4 days in winter', sunshower: 'Every 11 days' }, bar = v => `<td><i style="width:${v / 40 * 100}%"></i>${v ? Math.round(v) + '%' : '\u2013'}</td>`, NAME = Object.fromEntries(D.WEATHER.map(w => [w.id, w.id === 'sunshower' ? 'Rainbow' : w.id === 'storm' ? 'Storm' : w.name]));
+    $('d-odds').innerHTML = `<thead><tr><th scope="col">Weather</th>${D.SEASONS.map(q => `<th scope="col">${cap(q)}</th>`).join('')}<th scope="col">Whole year</th><th scope="col">You would see it</th></tr></thead><tbody>` + D.WEATHER.map(w => `<tr><th scope="row">${w.name}</th>${D.SEASONS.map(q => bar(w.share[q])).join('')}${bar(D.SEASONS.reduce((a, q) => a + w.share[q], 0) / 4)}<td class="t">${SEEN[w.id]}</td></tr>`).join('') + '</tbody>';
+    let season = 'summer'; const week = () => {
+      let w = 'clear'; for (let i = 0; i < 12; i++) w = D.nextWeather(season, w, i % 6, Math.random());
+      $('d-week').innerHTML = `<thead><tr><td></td>${[0, 4, 8, 12, 16, 20].map(h => `<th scope="col">${String(h).padStart(2, '0')}:00</th>`).join('')}</tr></thead><tbody>` + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => `<tr><th scope="row">${d}</th>${[0, 1, 2, 3, 4, 5].map(b => { w = D.nextWeather(season, w, b, Math.random()); return `<td class="w-${w}">${NAME[w]}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+    }, next = () => {
+      const t = D.NEXT[season], cols = D.WEATHER.filter(w => t[w.id]);
+      $('d-next').innerHTML = `<thead><tr><th scope="col">Now</th>${cols.map(w => `<th scope="col">${NAME[w.id]}</th>`).join('')}</tr></thead><tbody>` + cols.map(a => `<tr><th scope="row">${NAME[a.id]}</th>${cols.map(b => { const v = t[a.id][b.id]; return v ? `<td title="${NAME[a.id]}, then ${NAME[b.id].toLowerCase()}: ${v}%" style="background:color-mix(in srgb,var(--go) ${Math.round(8 + v * .45)}%,var(--bg))">${v}%</td>` : '<td class="no">\u2013</td>'; }).join('')}</tr>`).join('') + '</tbody>';
+      for (const q of $('d-season').children) q.setAttribute('aria-pressed', q.dataset.v === season); week();
+    };
+    for (const v of ['spring', 'summer', 'autumn', 'winter']) { const q = document.createElement('button'); q.textContent = cap(v); q.dataset.v = v; q.onclick = () => { season = v; next(); }; $('d-season').append(q); } $('d-again').onclick = week; next();
   }
   const press = (id, v) => { for (const q of $(id).children) q.setAttribute('aria-pressed', q.dataset.v === v); }, TIME = Object.fromEntries(D.TIMES);
   const who = () => {
