@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PACT City catalogue</title>
+<meta name="claude:search" content="A catalogue of every building design in PACT City, the habit tracker drawn as an isometric city. Rows by category, from small to landmark. Switch between finished, under construction and ruin, change the light, and step through colour variations. Also: building gallery, contact sheet, design reference.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+:root{--bg:#fdf7ea;--ink:#2c3838;--soft:#5b6460;--well:#efe6d3;--go:#2f5a4c;--goink:#fff8e9;--sky:linear-gradient(#a9c3c6,#f0cda2 70%,#fbe0b2);color-scheme:light}
+body.night{--bg:#1d2246;--ink:#f8eeda;--soft:#c3c0cb;--well:#30365f;--go:#f2c579;--goink:#2a2540;--sky:linear-gradient(#141d44,#343868 60%,#6d5a86);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:32px 20px 60px}h1,h2{font:500 44px/1.05 Newsreader,Georgia,serif;margin:0;letter-spacing:-.012em}h2{font-size:28px;margin:36px 0 12px}
+p{margin:8px 0 0;max-width:62ch;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 20px;padding:14px 0;margin-top:14px}.bar div{display:flex;gap:4px;flex-wrap:wrap}
+button{font:600 15px "Instrument Sans",system-ui,sans-serif;color:inherit;background:var(--well);border:0;min-height:44px;padding:0 16px;border-radius:22px;cursor:pointer}button[aria-pressed=true]{background:var(--go);color:var(--goink)}:focus-visible{outline:2.5px solid #b4502f;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}figure{margin:0}canvas{display:block;width:100%;height:330px;border-radius:22px;background:var(--sky)}figcaption{padding:8px 4px 0;font-size:14px;color:var(--soft)}figcaption b{display:block;font:500 19px/1.2 Newsreader,Georgia,serif;color:var(--ink)}
+</style>
+</head>
+<body><main>
+<h1>PACT City catalogue</h1>
+<p>Every building the city can grow, drawn by the same code as the app. Category sets the family, commitment sets the size, and each PACT's own number picks the design and colours.</p>
+<div class="bar"><div id="mode" role="group" aria-label="State"></div><div id="light" role="group" aria-label="Light"></div><button id="vary">Next colours</button></div>
+<div id="rows"></div>
+</main>
+<script src="js/model.js"></script><script src="js/light.js"></script><script src="js/iso.js"></script><script src="js/buildings.js"></script><script src="js/scene.js"></script>
+<script>
+{
+  // [days, minutes a day, 0 or 1: which of two designs, where a size has two]
+  const S = [7, 10], M = [30, 30], L = [90, 60];
+  const SHOW = { Health: [[S, 0], [M, 1], [M, 0], [L, 0]], Learning: [[S, 0], [M, 0], [L, 0]], Work: [[S, 0], [M, 0], [L, 0]], Creative: [[S, 0], [M, 0], [L, 0]], Relationships: [[S, 1], [S, 0], [M, 0], [L, 0]], Other: [[S, 0], [M, 1], [M, 0], [L, 0]] };
+  const MODES = { Finished: ['complete', 1.01], 'Under construction': ['building', .55], Ruin: ['ruin', .6] }, LIGHT = { Midday: 12.6, 'Golden hour': 17, Night: 21.6 };
+  const $ = id => document.getElementById(id), items = [];
+  let mode = 'Finished', light = 'Golden hour', step = 0;
+  for (const [category, list] of Object.entries(SHOW)) {
+    const h = document.createElement('h2'), r = document.createElement('div'); h.textContent = category; r.className = 'row'; $('rows').append(h, r);
+    for (const [[duration, minutes], pick] of list) { const f = document.createElement('figure'), c = document.createElement('canvas'), t = document.createElement('figcaption'), n = document.createElement('b'); t.append(n, `For example, ${duration} days of ${minutes} minutes`); f.append(c, t); r.append(f); items.push({ c, n, pick, category, duration, minutes }); }
+  }
+  const draw = () => {
+    document.body.classList.toggle('night', light === 'Night');
+    for (const i of items) { const b = { category: i.category, duration: i.duration, minutes: i.minutes, seed: 10 + step * 2 + i.pick, attempts: [{ start: '2027-01-01', checks: {}, status: 'complete' }] }, k = window.Build.plan(b).kind; i.n.textContent = k; i.c.setAttribute('role', 'img'); i.c.setAttribute('aria-label', `${k}, ${mode}`); window.Scene.portrait(i.c, b, { mode: MODES[mode][0], p: MODES[mode][1], hour: LIGHT[light] }); }
+    for (const [id, v] of [['mode', mode], ['light', light]]) for (const q of $(id).children) q.setAttribute('aria-pressed', q.textContent === v);
+  };
+  const group = (id, o, set) => { for (const k of Object.keys(o)) { const q = document.createElement('button'); q.textContent = k; q.onclick = () => { set(k); draw(); }; $(id).append(q); } };
+  group('mode', MODES, v => { mode = v; }); group('light', LIGHT, v => { light = v; }); $('vary').onclick = () => { step++; draw(); };
+  addEventListener('resize', draw); draw();
+}
+</script></body></html>

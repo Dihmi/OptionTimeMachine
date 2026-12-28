@@ -19,6 +19,16 @@ node --test test/*.test.js    # rules: dates, completion, lapsing, import
 | `js/scene.js` | Camera, sea and sky, streets, traffic, animation, gestures. |
 | `js/ui.js` | Panels, check-ins, storage, export and import. |
 
+## Building designs
+
+Open `gallery.html` to see every design finished, under construction or in ruins, in any light.
+
+Each design is a block in `FAMILY` in `js/buildings.js`, chosen by category, then storeys (`n`: up to 3 is small, up to
+11 is mid-size, above that is a landmark), then `p.seed` where a size has more than one. To add one, stack storeys with
+`p.floors()` or `p.drum()`, add roofs with `p.add()`, put gardens and doors in `p.fin()`, and name it with `p.kind`.
+Construction, ruins, night windows and shadows then follow by themselves. Changing which seed picks which design also
+changes buildings already standing in people's cities.
+
 ## Rules
 
 - **Finished**: at least 70% of the days kept when the term ends. Construction stops short of the roof until then.
