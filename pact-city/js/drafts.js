@@ -2,7 +2,6 @@
    The rules are written as data, so that they can be tried out in a simulation before anything is built. */
 (function (root) {
   'use strict';
-  const SEASONS = ['winter', 'spring', 'summer', 'autumn'], seasonOf = month => SEASONS[Math.floor((month % 12) / 3)]; // month 1..12
   const WEATHER = [
     { id: 'clear', name: 'Clear', text: 'What you see today.' },
     { id: 'breeze', name: 'Windy', text: 'Petals and leaves stream past, banners snap, boats lean over.' },
@@ -10,58 +9,31 @@
     { id: 'rain', name: 'Rain', text: 'Wet, shining streets, rings on the ponds, everyone under an umbrella.' },
     { id: 'storm', name: 'Thunderstorm', text: 'Dark sky, high waves, distant lightning. The glow is slow and soft, never a flash.' },
     { id: 'fog', name: 'Mist', text: 'Only the upper roofs rise out of a white sea. Lanterns glow through it.' },
-    { id: 'snow', name: 'Snow', text: 'Falls in winter only. Roofs and trees slowly turn white, and stay white for a day.' },
-    { id: 'sunshower', name: 'Sunshower and rainbow', text: 'A few last drops in the sun, and a rainbow. Only ever after rain, and only by daylight.' },
+    { id: 'snow', name: 'Snow', text: 'Roofs and trees slowly turn white, and stay white for a day.' },
+    { id: 'sunshower', name: 'Sunshower and rainbow', text: 'A few last drops in the sun, and a rainbow. It follows rain, and needs daylight.' },
   ];
-  /* The sky changes every four hours. From each weather, the chance out of 100 of what comes next; what is not listed cannot follow.
-     The numbers were solved so that storms, mist and rainbows each take 5% of the year. A rainbow needs daylight: after dark, that share is more rain. */
+  /* Every four hours the sky decides what comes next. From each weather, the chances out of 100; what is not listed cannot follow.
+     Every weather can stay, the rainbow least of all. The numbers were solved so that storms, mist and rainbows each take 5% of the time.
+     A rainbow needs daylight: after dark the rain goes on instead, and a rainbow that would have stayed clears up. */
   const NEXT = {
-    spring: {
-      clear: { clear: 43, breeze: 25, clouds: 23, fog: 9 },
-      breeze: { clear: 57, breeze: 13, clouds: 30 },
-      clouds: { clear: 21, breeze: 12, clouds: 8, rain: 41, storm: 14, fog: 4 },
-      rain: { clouds: 12, rain: 16, storm: 14, fog: 6, sunshower: 52 },
-      storm: { clouds: 27, rain: 73 },
-      fog: { clear: 74, clouds: 26 },
-      sunshower: { clear: 64, breeze: 25, clouds: 11 }
-    },
-    summer: {
-      clear: { clear: 51, breeze: 22, clouds: 21, fog: 6 },
-      breeze: { clear: 63, breeze: 11, clouds: 26 },
-      clouds: { clear: 22, breeze: 9, clouds: 7, rain: 30, storm: 30, fog: 2 },
-      rain: { clouds: 7, rain: 9, storm: 25, fog: 3, sunshower: 56 },
-      storm: { clouds: 28, rain: 72 },
-      fog: { clear: 79, clouds: 21 },
-      sunshower: { clear: 71, breeze: 20, clouds: 9 }
-    },
-    autumn: {
-      clear: { clear: 37, breeze: 29, clouds: 21, fog: 13 },
-      breeze: { clear: 52, breeze: 17, clouds: 31 },
-      clouds: { clear: 18, breeze: 14, clouds: 8, rain: 40, storm: 13, fog: 7 },
-      rain: { clouds: 13, rain: 18, storm: 15, fog: 10, sunshower: 44 },
-      storm: { clouds: 26, rain: 74 },
-      fog: { clear: 72, clouds: 28 },
-      sunshower: { clear: 58, breeze: 31, clouds: 11 }
-    },
-    winter: {
-      clear: { clear: 39, breeze: 27, clouds: 24, fog: 10 },
-      breeze: { clear: 53, breeze: 14, clouds: 33 },
-      clouds: { clear: 18, breeze: 12, clouds: 8, rain: 27, storm: 2, fog: 4, snow: 29 },
-      rain: { clouds: 21, rain: 19, storm: 5, fog: 10, sunshower: 45 },
-      storm: { clouds: 35, rain: 65 },
-      fog: { clear: 71, clouds: 29 },
-      snow: { clear: 21, clouds: 27, snow: 52 },
-      sunshower: { clear: 60, breeze: 27, clouds: 13 }
-    }
+    clear: { clear: 40, breeze: 27, clouds: 24, fog: 9 },
+    breeze: { clear: 58, breeze: 20, clouds: 22 },
+    clouds: { clear: 18, breeze: 8, clouds: 15, rain: 33, storm: 10, fog: 2, snow: 14 },
+    rain: { clouds: 11, rain: 20, storm: 17, fog: 5, sunshower: 47 },
+    storm: { clouds: 19, rain: 69, storm: 12 },
+    fog: { clear: 68, clouds: 17, fog: 15 },
+    snow: { clear: 37, clouds: 28, snow: 35 },
+    sunshower: { clear: 67, breeze: 19, clouds: 9, sunshower: 5 }
   };
   const SPELL = 4, daylight = b => b >= 1 && b <= 4; // spells 04:00 to 20:00
-  function nextWeather(season, from, spell, r) { // r: 0 to 1
-    let x = r * 100, to = 'clouds'; for (const [w, n] of Object.entries(NEXT[season][from] || NEXT[season].clouds)) { to = w; if ((x -= n) < 0) break; } return to === 'sunshower' && !daylight(spell) ? 'rain' : to;
+  const settle = (from, to, b) => to === 'sunshower' && !daylight(b) ? from === 'rain' ? 'rain' : 'clear' : to;
+  function nextWeather(from, spell, r) { // r: 0 to 1
+    let x = r * 100, to = from; for (const [w, n] of Object.entries(NEXT[from])) { to = w; if ((x -= n) < 0) break; } return settle(from, to, spell);
   }
-  function shares(season) { // the share of the time that the table above gives to each weather
-    let v = { clear: 1 }, all = {}; for (let d = 0; d < 120; d++) { all = {}; for (let b = 0; b < 6; b++) { const n = {}; for (const a in v) for (const [w, q] of Object.entries(NEXT[season][a])) { const to = w === 'sunshower' && !daylight(b) ? 'rain' : w; n[to] = (n[to] || 0) + v[a] * q / 100; } v = n; for (const w in v) all[w] = (all[w] || 0) + v[w] * 100 / 6; } } return all;
+  { // the share of the time that the table gives to each weather
+    let v = { clear: 1 }, all = {}; for (let d = 0; d < 120; d++) { all = {}; for (let b = 0; b < 6; b++) { const n = {}; for (const a in v) for (const [w, q] of Object.entries(NEXT[a])) { const to = settle(a, w, b); n[to] = (n[to] || 0) + v[a] * q / 100; } v = n; for (const w in v) all[w] = (all[w] || 0) + v[w] * 100 / 6; } }
+    for (const w of WEATHER) w.share = all[w.id];
   }
-  for (const w of WEATHER) { w.share = {}; } for (const q of SEASONS) { const a = shares(q); for (const w of WEATHER) w.share[q] = a[w.id] || 0; }
   /* The four times are the ones on the game's own light button, so that every creature can be reached with it. */
   const TIMES = [['dawn', 'Dawn', '05:00 to 09:00'], ['day', 'Day', '09:00 to 16:00'], ['golden', 'Golden hour', '16:00 to 19:00'], ['night', 'Night', '19:00 to 05:00']], timeOf = h => h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'golden' : 'night';
   const RARITY = { common: .3, uncommon: .3, rare: .35, legendary: .15 }; // chance per spell of weather, until it has been found; after that, always
@@ -75,7 +47,7 @@
     c('devils', 'Little devils', 'uncommon', 'Posing as roof ornaments', 'Thunderstorm, from dawn to golden hour', ['storm'], ['dawn', 'day', 'golden']),
     c('tengu', 'Tengu', 'uncommon', 'Balancing on the spire of your tallest tower', 'Windy, by day', ['breeze'], ['day']),
     c('fairy', 'Tree fairy', 'uncommon', 'One firefly that has wings', 'Mist, at golden hour or night', ['fog'], ['golden', 'night']),
-    c('baku', 'Dream eater', 'rare', 'A night cloud with a trunk', 'Clear, at night', ['clear'], ['night']),
+    c('comet', 'Comet carp', 'rare', 'A slow shooting star, with fins', 'Clear, at night', ['clear'], ['night']),
     c('moonrabbit', 'Moon rabbit', 'rare', 'A shadow among the craters of the moon', 'Clear, at night, within two days of the real full moon', ['clear'], ['night'], q => q.moon),
     c('angel', 'Angel', 'rare', 'White on white, at the edge of a cloud', 'Dawn or day, when rain or a storm has just cleared', ['clear', 'breeze', 'clouds'], ['dawn', 'day'], q => ['rain', 'storm', 'sunshower'].includes(q.before)),
     c('snowspirit', 'Snow spirit', 'rare', 'Beside the snowy bushes, just outside the lamplight', 'Snow, at night', ['snow'], ['night']),
@@ -89,7 +61,6 @@
   /* ---------------- sketches: 120 by 90 units ---------------- */
   function kit(c) {
     const k = {
-      c,
       E(x, y, rx, ry, f, rot = 0) { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); },
       P(d, f, s, w = 1) { const p = new Path2D(d); if (f) { c.fillStyle = f; c.fill(p); } if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(p); } },
       R(x, y, w, h, f) { c.fillStyle = f; c.fillRect(x, y, w, h); },
@@ -116,7 +87,17 @@
     devils(k) { k.sky('#3a4460', '#8c8599'); k.cloud(24, 10, 1.300, '#2f3750'); k.cloud(92, 14, 1.200, '#39415c'); k.P('M100 18l-7 13 5 0-6 14', 0, '#ffe79a', 1.600); k.roof(58); const imp = (x, f, d) => { k.E(x, 50, 6.500, 7.500, f); k.P(`M${x - 6.500} 51h13l-1 6h-11z`, '#e6b64a'); k.P(`M${x - 4} 52l1 4M${x} 52v4M${x + 4} 52l-1 4`, 0, '#3a2f3c', 1); k.E(x, 37, 8, 7.500, f); k.P(`M${x - 6} 32q-2-6 1-8q2 3 3 6zM${x + 6} 32q2-6-1-8q-2 3-3 6z`, '#f6ead0'); k.P(`M${x - 7} 33q7-7 14 0q-7-2-14 0`, '#2f3040'); k.eyes(x, 37, 3, 1.200); k.P(`M${x - 3} 40.500q3 3 6 0z`, '#5a1f1a'); k.P(`M${x - 2} 40.800l.8 1.500 .8-1.300zM${x + 2} 40.800l-.8 1.500-.8-1.300z`, '#fff'); k.P(`M${x + d * 5} 47L${x + d * 13} ${40}`, 0, f, 2.600); k.P(`M${x + d * 12} 41l${d * 6}-6`, 0, '#e9d3a6', 1.300); k.P(`M${x - 3} 57v3M${x + 3} 57v3`, 0, f, 2.600); }; imp(38, '#d9584a', 1); imp(82, '#5a83bd', -1); k.E(60, 50, 9.500, 9, '#8f3b2c'); k.E(60, 47, 7.500, 6, '#f7ead0'); k.E(60, 47, 2.400, 2, '#33425f'); k.rain(.4); },
     tengu(k) { k.sky('#a9c9cf', '#f7e4c0'); for (const y of [16, 32, 70]) k.P(`M4 ${y}q20-7 38 0t30-4`, 0, 'rgba(255,255,255,.65)', 1); k.P('M60 92V56', 0, '#b98a35', 3); for (let i = 0; i < 4; i++) k.E(60, 64 + i * 7, 7 + i, 2.200, '#dcb04e'); k.P('M48 36C30 20 18 26 10 40C20 36 22 42 24 46C30 42 34 46 36 50C42 46 46 48 49 50Z', '#3b4152'); k.P('M72 36C90 20 102 26 110 40C100 36 98 42 96 46C90 42 86 46 84 50C78 46 74 48 71 50Z', '#3b4152'); k.P('M50 38Q60 32 70 38L73 56Q60 61 47 56Z', '#f7efde'); k.P('M50 38L62 57M70 38L58 57', 0, '#c9bfa8', .8); k.P('M48 50h24', 0, '#6d4a7c', 3); k.E(60, 27, 9, 8.500, '#cf4b33'); k.P('M51 25Q50 12 60 14Q70 12 69 25Q60 18 51 25Z', '#f3efe6'); k.P('M57 16l3-6 3 6z', '#23252e'); k.P('M60 28L78 31.500L60 32Z', '#e0644c'); k.P('M54 24l4 1.500M66 24l-3.500 1.500', 0, '#f3efe6', 1.700); k.eyes(60, 27, 3.500, 1); k.P('M54 33Q60 42 66 33Q60 36 54 33', '#f3efe6'); k.P('M72 50l10 8', 0, '#cf4b33', 2.600); k.P('M82 58C84 48 92 46 95 52C94 60 88 63 82 58Z', '#5f9a57'); k.P('M55 57v5M65 57v5', 0, '#cf4b33', 2.400); k.P('M51 63h8M61 63h8', 0, '#6b4c3a', 2); },
     fairy(k) { k.sky('#5c6f8f', '#c9cfd8'); k.R(-60, 72, 260, 60, '#6f8f78'); k.pine(60, 82, 1.900); k.glow(66, 42, 28, '255,238,160', .75); k.P('M66 42C54 28 46 32 50 42C52 47 60 46 66 44ZM66 42C78 28 86 32 82 42C80 47 72 46 66 44ZM66 44C58 48 55 55 60 56C64 56 66 50 66 45ZM66 44C74 48 77 55 72 56C68 56 66 50 66 45Z', 'rgba(222,246,255,.85)', 'rgba(255,255,255,.9)', .5); k.P('M62.500 43h7l3 11q-6.500 3-13 0z', '#9ccf8b'); k.E(66, 38, 5, 4.800, '#fbe3cd'); k.P('M61 38Q60 31 66 32Q72 31 71 38Q68 34 61 38Z', '#e39a55'); k.E(66, 31.500, 2.200, 2, '#e39a55'); k.eyes(66, 38.800, 1.900, .7); k.blush(66, 40.300, 3, .9); k.P('M71 46l5-3', 0, '#fbe3cd', 1.200); k.P('M76 43l3-6', 0, '#b98a55', .8); k.E(79.300, 36.500, 1.600, 1.600, '#fff6c9'); for (let i = 0; i < 10; i++) k.E(40 + (i * 17.700) % 52, 22 + (i * 11.300) % 42, .8, .8, '#fff3b0'); for (const y of [60, 70, 79]) k.cloud(30 + y % 40, y, 1.900, 'rgba(240,243,248,.5)'); },
-    baku(k) { k.sky('#141b45', '#40386c'); k.stars(); k.roof(74, '#2c3558'); k.E(60, 45, 23, 14, '#7a78a8'); k.E(60, 48, 17, 9, '#a9a5cc'); k.P('M42 52l-2 12h7l1-9zM72 54l0 11h7l1-13z', '#6a6898'); k.E(86, 38, 12, 11, '#7a78a8'); k.P('M95 38C106 40 106 54 99 56C97 53 100 47 92 46Z', '#7a78a8'); k.P('M80 29l-3-8 7 4zM91 28l3-8-7 5z', '#5b5988'); k.P('M89 46q4 3 7-1', 0, '#fbf5e8', 2.200); k.P('M82 37q2 2 4 0M91 37q2 1.800 3.800 0', 0, '#1f2346', .9); k.P('M38 41C28 38 28 28 36 26C34 31 38 34 42 36', '#dcb04e'); k.P('M50 32q3-4 6 0M60 31q3-4 6 0M56 38q3-4 6 0', 0, '#dcb04e', 1.200); for (const [x, y, r] of [[104, 62, 2], [98, 68, 3.200], [84, 72, 5]]) k.E(x, y, r, r * .8, 'rgba(214,226,255,.45)'); k.P('M82 71.500q2-3 4 0q-2 3.500-4 0', '#ffe39a'); k.glow(60, 45, 40, '190,180,255', .2); },
+    comet(k) {
+      k.sky('#10183f', '#463c74'); k.stars(); k.roof(80, '#2c3558');
+      for (const [d, a, w] of [['M58 40Q90 26 128 -4', .1, 26], ['M58 41Q88 30 126 6', .16, 15], ['M58 42Q84 34 116 14', .24, 7]]) k.P(d, 0, `rgba(255,226,150,${a})`, w);
+      k.glow(44, 48, 40, '255,222,140', .55);
+      k.P('M62 40C74 24 88 20 100 18C92 25 90 30 92 35C82 36 72 42 64 47Z', '#f3b24a'); k.P('M63 42C76 32 86 27 96 21M64 44C74 38 82 35 90 34', 0, 'rgba(255,246,214,.75)', .8);
+      k.P('M45 36C50 26 60 26 65 30C60 32 58 35 59 39Z', '#e8743c'); k.P('M44 58C46 68 54 71 60 69C56 66 54 61 55 56Z', '#f3b24a');
+      k.P('M22 54C24 40 44 32 66 41C64 53 42 66 22 54Z', '#fff4d6'); k.P('M34 40.500C40 36.500 50 36 57 38C54 44 42 46 34 40.500Z', '#e8604c'); k.P('M50 50C54 46 60 44 65 43C62 48 57 52 51 54Z', '#e8604c');
+      for (const [x, y] of [[41, 50], [46, 48], [51, 46.500], [44, 54], [49, 52]]) k.P(`M${x} ${y - 2}q-3 1.800-1 4`, 0, 'rgba(200,140,70,.6)', .7);
+      k.E(30, 49, 2.300, 2.500, '#2b2d42'); k.E(29.300, 48.200, .8, .8, '#fff'); k.E(33, 53, 2, 1.100, 'rgba(226,110,110,.5)'); k.P('M22.500 54.500q2.500 1.200 4.500 0', 0, '#a8643c', .9); k.P('M24 56C20 59 18 60 15 59M27 57.500C25 62 23 64 20 65', 0, '#f3b24a', .9);
+      for (const [x, y, r] of [[78, 48, 1.300], [88, 42, 1], [98, 30, 1.400], [72, 56, .9], [108, 24, 1], [84, 14, 1.100]]) k.P(`M${x} ${y - r * 2.200}L${x + r * .6} ${y - r * .6}L${x + r * 2.200} ${y}L${x + r * .6} ${y + r * .6}L${x} ${y + r * 2.200}L${x - r * .6} ${y + r * .6}L${x - r * 2.200} ${y}L${x - r * .6} ${y - r * .6}Z`, '#fff3c2');
+    },
     moonrabbit(k) { k.sky('#0f1739', '#3b3a72'); k.stars(); k.glow(60, 44, 56, '255,240,196', .5); k.E(60, 44, 35, 35, '#f8efd2'); for (const [x, y, r] of [[42, 28, 5], [84, 34, 4], [44, 62, 6], [78, 66, 3.500]]) k.E(x, y, r, r * .8, '#e9dcb4'); const f = '#8f86a0'; k.E(48, 53, 8, 10, f); k.E(51, 39, 6.500, 6, f); k.P('M47 35C40 24 43 19 46 20C50 24 51 30 51 34ZM52 34C51 23 55 18 58 20C60 25 57 31 55 35Z', f); k.E(40, 59, 3, 3, '#b7afc6'); k.E(53.500, 38.500, 1, 1.200, '#2b2d42'); k.E(56.500, 40.500, .9, .7, '#d9849a'); k.P('M53 48L64 42', 0, f, 3); k.P('M63 53L65 30', 0, '#a9784f', 1.800); k.R(60, 25, 11, 6.500, '#8f5f43'); k.P('M57 56h20l-3 12h-14z', '#a9784f'); k.E(67, 56, 10, 3, '#8f5f43'); k.E(67, 55, 6.500, 2.400, '#fffaf0'); },
     angel(k) { k.sky('#8fc0d6', '#fdf0d2'); k.P('M-4 78A66 66 0 0 1 124 78', 0, 'rgba(226,110,110,.35)', 4); k.P('M0 80A62 62 0 0 1 120 80', 0, 'rgba(240,200,90,.35)', 4); k.P('M4 82A58 58 0 0 1 116 82', 0, 'rgba(100,170,200,.35)', 4); k.glow(60, 36, 34, '255,250,226', .8); k.P('M53 42C38 26 24 30 26 46C30 45 31 50 35 51C38 50 41 54 45 54C48 52 51 52 53 50ZM67 42C82 26 96 30 94 46C90 45 89 50 85 51C82 50 79 54 75 54C72 52 69 52 67 50Z', '#fffdf6', '#e4d9c0', .6); k.P('M54 40h12l5 20h-22z', '#fdf3df'); k.P('M54 47h12', 0, '#dcb04e', 1.400); k.E(60, 31, 8, 7.800, '#c68e68'); k.P('M51.500 33C50 20 70 20 68.500 33C66 28 62 27 58 27C55 28 53 30 51.500 33Z', '#4a3226'); k.eyes(60, 32, 3, 1); k.blush(60, 34.500, 4.800, 1.400); k.P('M58 35.500q2 1.600 4 0', 0, '#5a2f24', .7); k.P('M52 17.500a8 2.400 0 1 0 16 0a8 2.400 0 1 0-16 0', 0, '#f0c44e', 1.500); k.P('M55 60v7M65 60v7', 0, '#c68e68', 2.600); k.cloud(60, 62, 1.500, '#fff'); k.cloud(36, 74, 1.400, 'rgba(255,255,255,.85)'); k.cloud(92, 77, 1.300, 'rgba(255,255,255,.85)'); k.P('M55 60v5M65 60v5', 0, '#c68e68', 2.600); },
     snowspirit(k) { k.sky('#1d2a52', '#8e9bc0'); k.R(-60, 70, 260, 60, '#e9eef8'); k.P('M88 78V28', 0, '#3c3a40', 2); k.glow(88, 25, 32, '255,214,140', .8); k.R(83.500, 18, 9, 14, '#ffe3a4'); k.P('M79 19L88 11L97 19Z', '#c2432e'); k.E(54, 79, 20, 4, 'rgba(120,140,190,.4)'); k.P('M46 40C42 56 36 70 38 78Q54 83 70 78C72 70 66 56 62 40Z', '#f7f9ff'); k.P('M46 40L56 60M62 40L52 60', 0, '#c3d0ec', 1); k.P('M43 54h22l1 5h-24z', '#8fb0dc'); k.P('M45 46C38 50 38 60 47 60M63 46C70 50 70 60 61 60', 0, '#e6ecfa', 5); k.P('M43 34C40 16 68 16 65 34C67 44 66 50 64 52C64 44 62 38 61 32H47C46 38 44 44 44 52C42 50 41 44 43 34Z', '#2f3658'); k.E(54, 32, 7.800, 8, '#fdf3ee'); k.P('M46 30C48 22 60 22 62 30C58 26 50 26 46 30Z', '#2f3658'); k.P('M49.500 32.500q1.600 1.400 3.200 0M55.500 32.500q1.600 1.400 3.200 0', 0, '#2b2d42', .9); k.blush(54, 35.300, 4.800, 1.300); k.E(54, 37, 1.100, .8, '#cf5a5a'); k.P('M62 23l5-2M64.500 20v5M62.500 20l4 4', 0, '#cfe6ff', .9); for (let i = 0; i < 34; i++) k.E((i * 41.300) % 122, (i * 17.900) % 88, .7 + i % 3 * .3, .7 + i % 3 * .3, 'rgba(255,255,255,.9)'); },
@@ -153,7 +134,7 @@
     devils: [60, 27, 21, k => { k.sky('#39425e', '#7f7a90'); k.cloud(24, 10, 1.500, '#2f3750'); k.cloud(94, 8, 1.600, '#343c57'); k.roof(34, '#36496c'); for (const x of [36, 84]) k.P(`M${x - 2} 32q-1-6 2-9q3 3 2 9z`, '#8d7a4c'); const d = (x, f) => { k.E(x, 29.500, 1.900, 2.600, f); k.E(x, 26, 2, 1.800, f); k.P(`M${x - 1.700} 25.200l-.3-2.200 1.200 1.300zM${x + 1.700} 25.200l.3-2.200-1.200 1.300z`, '#b9ac84'); k.E(x - .7, 26, .3, .35, '#f3e4b5'); k.E(x + .7, 26, .3, .35, '#f3e4b5'); }; d(52, '#8a5148'); d(68, '#4f6386'); k.E(60, 30, 2.200, 2.200, '#5f3a34'); k.rain(.5); }],
     tengu: [58, 13, 6, k => { k.sky('#accad0', '#f5e5c4'); for (const y of [20, 40]) k.P(`M4 ${y}q14-5 28 0t24-3`, 0, 'rgba(255,255,255,.6)', .8); block(k, 24, 94, 26, 26, '#e9dcc2', 1); block(k, 96, 94, 30, 32, '#cf5b43', 1, '#4a7a72'); for (let i = 0; i < 4; i++) block(k, 58, 94 - i * 15, 30 - i * 4, 8, i % 2 ? '#e9dcc2' : '#cf5b43', 1); k.P('M58 33V17', 0, '#b98a35', 1.200); for (let i = 0; i < 4; i++) k.E(58, 21 + i * 2.600, 1.600 + i * .4, .6, '#dcb04e'); k.P('M57.600 13.600C55.400 13.200 55 16 56 18.800L57.600 17.500ZM58.400 13.600C60.600 13.200 61 16 60 18.800L58.400 17.500Z', '#a98f58'); k.E(58, 15.700, 1.100, 1.900, '#d2b574'); k.E(58, 12.900, 1.050, 1, '#b9803f'); k.P('M58.300 12.900l2 .4-2 .1z', '#b9803f'); k.P('M57.500 12l.5-1 .5 1z', '#7d6637'); }],
     fairy: [44, 45, 5, k => { k.sky('#4b5d7e', '#b3bdc9'); k.R(-60, 74, 260, 60, '#647f70'); k.pine(24, 80, 1.300); k.pine(52, 86, 1.700); k.pine(88, 82, 1.500); for (const y of [66, 76, 86]) k.cloud(20 + (y * 7) % 60, y, 2.600, 'rgba(235,239,245,.4)'); for (const [x, y] of [[18, 44], [31, 58], [61, 38], [57, 62], [72, 52], [84, 44], [97, 56], [101, 36], [38, 30], [78, 68]]) { k.glow(x, y, 4, '255,240,160', .6); k.E(x, y, .6, .6, '#fff6c9'); } k.glow(44, 45, 5, '255,240,160', .7); k.P('M44 45q-3-3-3.200-.6q.6 1.600 3.200.8q3 .8 3.200-.8q-.2-2.400-3.200.6', 'rgba(232,248,255,.8)'); k.P('M43.500 45h1l.6 2.400h-2.200z', '#b5d99b'); k.E(44, 44.300, .7, .7, '#fff3dc'); }],
-    baku: [71, 34, 20, k => { k.sky('#141b45', '#40386c'); k.stars(); const f = 'rgba(112,108,162,.72)', b = '#8683b8'; k.cloud(20, 16, 1.200, f); k.cloud(24, 50, 1, f); k.cloud(106, 60, 1.100, f); k.cloud(106, 12, 1, f); k.P('M60 40h4.500v6h-4.500zM76 40h4.500v6h-4.500z', '#716ea4'); for (const [x, y, w, h] of [[53, 31, 32, 11], [57, 26, 24, 10], [64, 22.500, 13, 8]]) { k.c.fillStyle = b; k.c.beginPath(); k.c.roundRect(x, y, w, h, 5); k.c.fill(); } k.P('M54 34q-4-1-4.500-5', 0, b, 1.600); k.E(86, 31, 6, 5.500, b); k.P('M90 29.500C95.500 30.500 96 39 92 41.500C90.500 40 92 36 88.500 35.500Z', b); k.P('M82.500 27l-1-4.500 4 2.300zM87.500 26l1.500-4 1.500 4.600z', '#716ea4'); k.P('M86.500 31q1.300 1.300 2.600 0', 0, '#24224d', .8); k.P('M88 35.300q1.800 1.500 3-.3', 0, '#f0ead8', .8); k.P('M59 28q8-4 16-2', 0, 'rgba(226,224,250,.45)', .7); for (const [x, w, h, y] of [[16, 28, 14, 96], [48, 24, 20, 98], [80, 30, 13, 96], [110, 24, 18, 98]]) block(k, x, y, w, h, '#4a4a78', 1, '#2c3558'); }],
+    comet: [68, 30, 10, k => { k.sky('#141b45', '#40386c'); k.stars(); k.cloud(24, 52, 1.100, 'rgba(112,108,162,.55)'); k.cloud(102, 56, 1.100, 'rgba(112,108,162,.55)'); const star = (x, y, z) => { for (const [n, a] of [[1, .25], [.65, .35], [.3, .6]]) k.P(`M${x} ${y}l${16 * z * n} ${-7 * z * n}`, 0, `rgba(255,236,180,${a})`, .7 * z); k.E(x, y, .9 * z, .9 * z, '#fff6d8'); }; star(22, 24, 1); star(42, 40, .8); star(96, 34, .9); star(48, 12, .8); for (const [w, a, n] of [[2.400, .1, .9], [1.400, .2, .75], [.7, .45, .55]]) k.P(`M68 29.500L${68 + 24 * n} ${29.500 - 11 * n}`, 0, `rgba(255,226,150,${a})`, w); k.glow(65, 31, 5, '255,226,150', .22); k.P('M68 29.500q3.500-4 6-4.300q-1.300 1.800-.8 3.300q-2.700.4-4.700 2.200z', '#f0b75a'); k.P('M65 29q1.500-2.300 3.300-1.700l-.8 1.900z', '#e08a4c'); k.P('M61 32.200C62 29.300 66 28 69.300 29.600C68.500 32.200 64.500 34.200 61 32.200Z', '#fff1cc'); k.P('M64 29.700q2-1 3.500-.5q-1.300 1.300-3.500.5z', '#e57a55'); k.E(62.700, 31.400, .45, .5, '#2b2d42'); for (const [x, w, h, y] of [[16, 28, 14, 96], [48, 24, 20, 98], [80, 30, 13, 96], [110, 24, 18, 98]]) block(k, x, y, w, h, '#4a4a78', 1, '#2c3558'); }],
     moonrabbit: [77, 28, 7, k => { k.sky('#0f1739', '#3b3a72'); k.stars(); k.glow(80, 27, 40, '255,240,196', .4); k.E(80, 27, 14, 14, '#f8efd2'); const f = '#eadfbb'; for (const [x, y, r] of [[87, 20, 2.600], [89, 31, 2], [82, 37, 2.400], [72, 18, 1.600]]) k.E(x, y, r, r * .85, f); k.E(76, 31, 2.300, 2.900, f); k.E(77, 27, 1.800, 1.600, f); k.P('M75.800 26C73.800 22.500 74.800 21 75.700 21.500C77 23 77 24.700 77 25.800ZM77.300 25.700C77 22.500 78.200 21 79 21.700C79.500 23.300 78.700 25 78.200 26Z', f); k.P('M78 30l3-2M80.800 32.500v-7', 0, f, .8); k.P('M79 33h4l-.7 2.800h-2.600z', f); block(k, 20, 98, 32, 26, '#4a4a78', 1, '#2c3558'); block(k, 60, 98, 28, 18, '#4a4a78', 1, '#2c3558'); block(k, 100, 98, 34, 22, '#4a4a78', 1, '#2c3558'); }],
     angel: [83, 27, 6, k => { k.sky('#93c3d7', '#fbf0d6'); k.P('M8 92A60 60 0 0 1 112 92', 0, 'rgba(226,110,110,.2)', 3); k.P('M11 93A57 57 0 0 1 109 93', 0, 'rgba(100,170,200,.2)', 3); for (const [x, y, z] of [[26, 20, 1.300], [70, 30, 1.500], [104, 52, 1.300], [36, 56, 1.500]]) k.cloud(x, y, z, 'rgba(255,255,255,.88)'); k.P('M82.500 26.500C79 22.500 76.500 24 77.500 27.500C79 28.500 81 28.500 82.500 28ZM84 26.500C87.500 22.500 90 24 89 27.500C87.500 28.500 85.500 28.500 84 28Z', '#fff', '#dfe8ea', .3); k.P('M82.300 26h2l.9 4.500h-3.800z', '#fbf6ea'); k.E(83.300, 24.800, 1.200, 1.200, '#dcb594'); k.P('M82 24.600q1.300-1.700 2.600 0', 0, '#a98468', .6); k.P('M81.900 22.800a1.400.4 0 1 0 2.800 0a1.400.4 0 1 0-2.800 0', 0, '#ecd694', .35); k.P('M82.700 30.500v1.700M84 30.500v1.700', 0, '#dcb594', .6); block(k, 24, 98, 30, 12, '#e9dcc2', 1); block(k, 92, 98, 32, 14, '#cf5b43', 1); }],
     snowspirit: [47, 64, 7, k => { k.sky('#1d2a52', '#7f8db4'); block(k, 26, 60, 32, 20, '#54567f', 1, '#c9d3e8'); block(k, 66, 58, 28, 14, '#54567f', 1, '#c9d3e8'); block(k, 104, 60, 30, 24, '#54567f', 1, '#c9d3e8'); k.R(-60, 58, 260, 60, '#dfe6f3'); for (const x of [18, 78]) { k.P(`M${x} 76V48`, 0, '#3c3a40', 1.200); k.glow(x, 46, 18, '255,214,140', .75); k.R(x - 2, 43, 4, 5.500, '#ffe3a4'); k.P(`M${x - 4} 43.500l4-3.500 4 3.500z`, '#eef2fa'); } for (const [x, y, r] of [[34, 68, 5], [41, 69, 4], [54, 69, 4.600], [96, 70, 5.500], [104, 71, 4]]) { k.E(x, y, r, r * .8, '#b9c5de'); k.E(x - .5, y - 1.200, r * .85, r * .5, '#f5f8ff'); } k.P('M45.500 62C44.700 66 43.700 69 44 71.500Q47 73 50 71.500C50.300 69 49.300 66 48.500 62Z', '#eef2fb'); k.P('M45.300 62C44.300 57.500 49.700 57.500 48.700 62C49 64 48.800 65 48.400 65.400L48 61H46L45.600 65.400C45.200 65 45 64 45.300 62Z', '#7f89ab'); k.E(47, 61.300, 1.200, 1.300, '#f6efee'); k.P('M46 61.400h.7M47.300 61.400h.7', 0, '#59607f', .3); for (let i = 0; i < 70; i++) k.E((i * 41.300) % 122, (i * 17.900) % 88, .5 + i % 3 * .25, .5 + i % 3 * .25, 'rgba(255,255,255,.9)'); }],
@@ -190,6 +171,6 @@
     if (id === 'clouds') { c.fillStyle = 'rgba(70,80,96,.12)'; c.fillRect(0, 0, w, h); }
   }
 
-  const api = { WEATHER, CREATURES, PEOPLE, RARITY, TIMES, SEASONS, timeOf, seasonOf, NEXT, SPELL, nextWeather, sketch, hide, weather };
+  const api = { WEATHER, CREATURES, PEOPLE, RARITY, TIMES, timeOf, NEXT, SPELL, nextWeather, sketch, hide, weather };
   if (typeof module !== 'undefined') module.exports = api; else root.Drafts = api;
 })(typeof window !== 'undefined' ? window : globalThis);
